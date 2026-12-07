@@ -1,0 +1,1479 @@
+{
+  "nav": {
+    "dashboard": "Tableau de bord",
+    "sectionAccounts": "Comptes",
+    "users": "Utilisateurs",
+    "partners": "Partenaires",
+    "sectionCatalog": "Catalogue",
+    "establishments": "Établissements",
+    "events": "Événements",
+    "rentals": "Locations et contrats",
+    "media": "Médias",
+    "sectionOperations": "Opérations",
+    "bookings": "Réservations",
+    "penalties": "Annulations et pénalités",
+    "payments": "Paiements et reversements",
+    "sectionSupport": "Support",
+    "claims": "Réclamations",
+    "assistant": "Assistant IA",
+    "sectionPlatform": "Plateforme",
+    "categories": "Catégories et lieux",
+    "contents": "Contenus",
+    "emails": "Notifications et emails",
+    "roles": "Rôles et permissions",
+    "settings": "Paramètres",
+    "audit": "Journal d'audit",
+    "profile": "Profil"
+  },
+  "common": {
+    "admin": "Administration",
+    "actionDone": "Action enregistrée.",
+    "actionError": "L'action n'a pas pu être effectuée. Réessayez.",
+    "forbiddenModule": "Votre rôle ne donne pas accès à ce module.",
+    "reason": "Motif",
+    "reasonDetails": "Précisions",
+    "reasonPlaceholder": "Expliquez la décision : ce motif est conservé dans le journal d'audit.",
+    "choose": "Choisir…",
+    "auditNotice": "Cette action sera enregistrée dans le journal d'audit (auteur, date, motif).",
+    "history": "Historique des actions",
+    "noHistory": "Aucune action enregistrée.",
+    "allStatuses": "Tous les statuts",
+    "all": "Tous",
+    "yes": "Oui",
+    "no": "Non",
+    "demoLocal": "Démo : modification conservée jusqu'au rechargement de la page.",
+    "notFound": "Élément introuvable.",
+    "createdAt": "Créé le",
+    "updatedAt": "Mis à jour",
+    "status": "Statut",
+    "actions": "Actions",
+    "open": "Ouvrir",
+    "name": "Nom",
+    "email": "Email",
+    "phone": "Téléphone",
+    "city": "Ville",
+    "date": "Date",
+    "amount": "Montant",
+    "reference": "Référence",
+    "client": "Client",
+    "partner": "Partenaire",
+    "none": "—",
+    "editLanguage": "Langue d'édition",
+    "missingTranslation": "Traduction manquante",
+    "missingTranslationList": "Traduction à compléter : {{langs}}. Les deux langues sont obligatoires pour enregistrer."
+  },
+  "errors": {
+    "notFound": "Élément introuvable.",
+    "alreadyApproved": "Vous avez déjà validé ce décaissement : une seconde personne doit le valider.",
+    "notAllowed": "Action non autorisée pour votre rôle.",
+    "categoryKeyTaken": "Cette clé existe déjà pour ce type de catégorie.",
+    "categoryInUse": "Catégorie utilisée par des offres : désactivez-la plutôt que de la supprimer.",
+    "placeInUse": "Lieu rattaché à des offres : il ne peut pas être supprimé."
+  },
+  "auditObjects": {
+    "user": "Utilisateur",
+    "partner": "Partenaire",
+    "establishment": "Établissement",
+    "event": "Événement",
+    "listing": "Annonce",
+    "media": "Média",
+    "booking": "Réservation",
+    "cancellation": "Annulation",
+    "payment": "Paiement",
+    "payout": "Décaissement",
+    "claim": "Réclamation",
+    "conversation": "Conversation",
+    "knowledge": "Article FAQ",
+    "category": "Catégorie",
+    "place": "Lieu",
+    "content": "Contenu",
+    "emailTemplate": "Modèle d'email",
+    "role": "Rôle",
+    "settings": "Paramètres"
+  },
+  "auditActions": {
+    "userEnable": "Compte activé",
+    "userDisable": "Compte désactivé",
+    "userResetPassword": "Mot de passe réinitialisé",
+    "partnerValidate": "Partenaire validé",
+    "partnerBlock": "Partenaire bloqué",
+    "partnerUnblock": "Partenaire débloqué",
+    "establishmentValidate": "Établissement validé",
+    "establishmentReject": "Établissement refusé",
+    "establishmentRequestChanges": "Corrections demandées",
+    "establishmentDisable": "Établissement désactivé",
+    "eventValidate": "Événement validé",
+    "eventReject": "Événement refusé",
+    "eventFeature": "Événement mis en avant",
+    "eventUnfeature": "Mise en avant retirée",
+    "eventQuota": "Quota d'hébergements modifié",
+    "listingValidate": "Annonce validée",
+    "listingReject": "Annonce refusée",
+    "mediaApprove": "Média accepté",
+    "mediaReject": "Média refusé",
+    "mediaRequirements": "Exigences médias modifiées",
+    "bookingCancel": "Annulation exceptionnelle",
+    "bookingModify": "Modification exceptionnelle",
+    "bookingRehouse": "Client relogé",
+    "penaltyWaive": "Pénalité levée",
+    "cancellationForceMajeure": "Qualifiée en force majeure",
+    "payoutApprove": "Décaissement validé",
+    "payoutRetry": "Décaissement relancé",
+    "paymentReconcile": "Rapprochement bancaire",
+    "refundCreate": "Remboursement émis",
+    "claimReply": "Réponse envoyée",
+    "claimRequestInfo": "Informations demandées au client",
+    "claimAssign": "Réclamation assignée",
+    "claimForward": "Transmise au partenaire",
+    "claimResolve": "Réclamation résolue",
+    "claimClose": "Réclamation clôturée",
+    "claimReject": "Réclamation rejetée",
+    "assistantTakeover": "Conversation reprise par un agent",
+    "assistantReply": "Réponse d'un agent",
+    "assistantClose": "Conversation clôturée",
+    "assistantSettings": "Paramètres de l'assistant modifiés",
+    "knowledgeCreate": "Article FAQ créé",
+    "knowledgeUpdate": "Article FAQ modifié",
+    "knowledgeDelete": "Article FAQ supprimé",
+    "categoryCreate": "Catégorie créée",
+    "categoryUpdate": "Catégorie modifiée",
+    "categoryDelete": "Catégorie supprimée",
+    "placeCreate": "Lieu créé",
+    "placeUpdate": "Lieu modifié",
+    "placeDelete": "Lieu supprimé",
+    "contentUpdate": "Contenu modifié",
+    "emailTemplateUpdate": "Modèle d'email modifié",
+    "rolesUpdate": "Permissions modifiées",
+    "adminRoleAssign": "Rôle attribué",
+    "settingsUpdate": "Paramètres modifiés",
+    "profileUpdate": "Profil modifié"
+  },
+  "dashboard": {
+    "title": "Tableau de bord",
+    "subtitle": "Bonjour {{name}}, voici l'activité de la plateforme.",
+    "range": "Du {{from}} au {{to}} · comparaison avec la période précédente de même durée",
+    "hoursValue": "{{value}} h",
+    "outOf5": "{{value}} / 5",
+    "chart": {
+      "title": "Évolution de l'activité",
+      "byDay": "Réservations et encaissements par jour",
+      "byMonth": "Réservations et encaissements par mois",
+      "bookings": "Réservations",
+      "collected": "Encaissements",
+      "aria": "Graphique d'évolution : {{bookings}} réservations et {{amount}} encaissés sur la période affichée."
+    },
+    "queue": {
+      "title": "File de validation",
+      "subtitle_one": "{{count}} élément en attente de votre décision",
+      "subtitle_other": "{{count}} éléments en attente de votre décision",
+      "empty": "Rien à valider pour le moment.",
+      "partners": "Partenaires",
+      "establishments": "Établissements",
+      "events": "Événements",
+      "listings": "Annonces de location"
+    },
+    "blocks": {
+      "catalog": "Catalogue",
+      "activity": "Activité",
+      "finance": "Finances",
+      "reliability": "Fiabilité des partenaires",
+      "support": "Support",
+      "assistant": "Assistant IA",
+      "agency": "Agence immobilière"
+    },
+    "cards": {
+      "users": "Utilisateurs",
+      "partnersActive": "Partenaires actifs",
+      "partnersPending": "Partenaires en attente",
+      "partnersBlocked": "Partenaires bloqués",
+      "establishments": "Établissements",
+      "events": "Événements",
+      "listings": "Biens en location",
+      "bookings": "Réservations",
+      "modifications": "Modifications",
+      "cancellationsClient": "Annulations par les clients",
+      "cancellationsPartner": "Annulations par les partenaires",
+      "cancellationsAdmin": "Annulations exceptionnelles",
+      "ticketsSold": "Billets vendus",
+      "collected": "Encaissements",
+      "payouts": "Reversements",
+      "refunds": "Remboursements",
+      "serviceFees": "Frais de service perçus",
+      "pendingApproval": "Décaissements à valider",
+      "penalties": "Pénalités appliquées",
+      "blockedPartners": "Partenaires bloqués",
+      "atThreshold": "Partenaires au seuil",
+      "atThresholdHint": "3 annulations : bloqués à la suivante",
+      "openClaims": "Réclamations ouvertes",
+      "firstResponse": "Délai moyen de 1re réponse",
+      "overdue48h": "Dépassements du délai de 48 h",
+      "conversations": "Conversations",
+      "aiResolution": "Résolues sans agent",
+      "transfers": "Transferts à un agent",
+      "satisfaction": "Satisfaction",
+      "rentsCollected": "Loyers encaissés",
+      "unpaid": "Loyers impayés",
+      "leasesToSign": "Contrats à signer"
+    }
+  },
+  "roles": {
+    "title": "Rôles et permissions",
+    "subtitle": "Ce que chaque rôle de l'équipe peut consulter, gérer et valider.",
+    "saved": "Matrice des permissions enregistrée.",
+    "warningTitle": "Modification locale en démo",
+    "warningBody": "Les changements de la matrice sont conservés jusqu'au rechargement de la page ; leur enregistrement définitif passe par l'API. Les droits réellement appliqués dans la démo restent ceux de la matrice par défaut.",
+    "matrixTitle": "Matrice des permissions",
+    "matrixSubtitle": "Cliquez sur une pastille pour accorder ou retirer un niveau d'accès.",
+    "module": "Module",
+    "levels": {
+      "view": "Consulter",
+      "manage": "Gérer (créer, modifier, supprimer)",
+      "validate": "Valider, approuver"
+    },
+    "levelsShort": {
+      "view": "C",
+      "manage": "G",
+      "validate": "V"
+    },
+    "cellLabel": "{{level}} — {{module}} — {{role}}",
+    "modules": {
+      "dashboard": "Tableau de bord",
+      "users": "Utilisateurs",
+      "partners": "Partenaires",
+      "partnerUnblock": "Déblocage des partenaires",
+      "catalog": "Catalogue",
+      "bookings": "Réservations",
+      "penalties": "Annulations et pénalités",
+      "rentals": "Locations et contrats",
+      "claims": "Réclamations",
+      "assistant": "Assistant IA",
+      "payments": "Paiements et reversements",
+      "referential": "Catégories, lieux et contenus",
+      "notifications": "Notifications et emails",
+      "roles": "Rôles, permissions et paramètres",
+      "audit": "Journal d'audit"
+    },
+    "moduleHints": {
+      "dashboard": "Indicateurs et file de validation",
+      "users": "Comptes clients et partenaires",
+      "partners": "Validation et blocage des comptes",
+      "partnerUnblock": "Lever un blocage après annulations",
+      "catalog": "Établissements, événements, médias",
+      "bookings": "Modification et annulation exceptionnelles",
+      "penalties": "Levée de pénalité, force majeure",
+      "rentals": "Annonces, candidatures, baux, loyers",
+      "claims": "Traitement des réclamations",
+      "assistant": "Conversations et base de connaissances",
+      "payments": "Encaissements, reversements, remboursements",
+      "referential": "Référentiels et pages informatives",
+      "notifications": "Modèles des emails système",
+      "roles": "Administration de la plateforme",
+      "audit": "Traçabilité des actions sensibles"
+    },
+    "you": "(vous)",
+    "role": "Rôle",
+    "assign": "Changer de rôle",
+    "assigned": "Rôle attribué.",
+    "adminsTitle": "Équipe Paradis Direct",
+    "adminsSubtitle": "Comptes ayant accès au back-office et rôle attribué.",
+    "assignTitle": "Rôle de {{name}}",
+    "newRole": "Nouveau rôle",
+    "assignBody": "Le nouveau rôle s'applique à la prochaine connexion de l'administrateur."
+  },
+  "settings": {
+    "title": "Paramètres",
+    "subtitle": "Délais, pénalités, frais de service et règles de paiement de la plateforme.",
+    "saved": "Paramètres enregistrés.",
+    "demoNotice": "Valeurs par défaut issues des règles du cahier des charges. En démo, les modifications sont conservées jusqu'au rechargement de la page ; en production, elles sont enregistrées par l'API et s'appliquent aux nouvelles réservations.",
+    "restoreDefaults": "Valeurs par défaut",
+    "summaryTitle": "Règles qui s'appliqueront",
+    "summary": {
+      "client": "Le client modifie ou annule gratuitement jusqu'à {{free}} h avant l'arrivée, puis avec une pénalité de {{rate}} % du séjour jusqu'à {{limit}} h.",
+      "partner": "Un partenaire peut annuler {{tolerance}} fois sur {{months}} mois ; il est bloqué à la {{next}}e annulation.",
+      "approval": "Les décaissements à partir de {{amount}} demandent une double validation.",
+      "expiry": "Un paiement non finalisé expire au bout de {{minutes}} minutes."
+    },
+    "units": {
+      "hours": "heures",
+      "percent": "%",
+      "count": "nombre",
+      "months": "mois",
+      "amount": "FCFA",
+      "minutes": "minutes"
+    },
+    "errors": {
+      "invalid": "Saisissez un nombre positif.",
+      "percentMax": "Le taux ne peut pas dépasser 100 %.",
+      "integer": "Saisissez un nombre entier.",
+      "limitOrder": "Doit être inférieur au délai de modification gratuite."
+    },
+    "sections": {
+      "delays": {
+        "title": "Délais",
+        "subtitle": "Fenêtres de modification et d'annulation, délai de réponse du support."
+      },
+      "penalties": {
+        "title": "Pénalités et compteur",
+        "subtitle": "Pénalités des clients et des partenaires, compteur d'annulations."
+      },
+      "fees": {
+        "title": "Frais de service",
+        "subtitle": "Toujours à la charge du client, par type de paiement."
+      },
+      "payments": {
+        "title": "Paiements",
+        "subtitle": "Double validation des décaissements et expiration des paiements."
+      }
+    },
+    "fields": {
+      "clientFreeChangeHours": {
+        "label": "Modification et annulation gratuites",
+        "hint": "Avant l'arrivée"
+      },
+      "cancellationLimitHours": {
+        "label": "Limite d'annulation",
+        "hint": "Avant l'arrivée, client et partenaire"
+      },
+      "claimFirstResponseHours": {
+        "label": "Première réponse à une réclamation",
+        "hint": "Heures ouvrées"
+      },
+      "clientLatePenaltyRate": {
+        "label": "Pénalité client tardive",
+        "hint": "Part du séjour retenue"
+      },
+      "partnerPenaltyRate": {
+        "label": "Pénalité partenaire",
+        "hint": "Part du séjour annulé"
+      },
+      "partnerCancellationTolerance": {
+        "label": "Annulations tolérées",
+        "hint": "Blocage à la suivante"
+      },
+      "partnerCancellationWindowMonths": {
+        "label": "Période du compteur",
+        "hint": "Période glissante"
+      },
+      "serviceFeeStayRate": {
+        "label": "Séjour",
+        "hint": "Sur le prix du séjour"
+      },
+      "serviceFeeTicketRate": {
+        "label": "Billet",
+        "hint": "Sur le prix des billets"
+      },
+      "serviceFeeRentRate": {
+        "label": "Loyer",
+        "hint": "Sur le loyer charges comprises"
+      },
+      "payoutApprovalThreshold": {
+        "label": "Seuil de double validation",
+        "hint": "Montant net du décaissement"
+      },
+      "pendingPaymentExpiryMinutes": {
+        "label": "Expiration d'un paiement en attente",
+        "hint": "Créneau libéré ensuite"
+      }
+    }
+  },
+  "audit": {
+    "title": "Journal d'audit",
+    "subtitle": "Toutes les actions sensibles : auteur, date, objet et motif.",
+    "search": "Rechercher un objet, un auteur, un motif…",
+    "allActions": "Toutes les actions",
+    "allActors": "Tous les auteurs",
+    "allObjects": "Tous les objets",
+    "columns": {
+      "date": "Date",
+      "actor": "Auteur",
+      "action": "Action",
+      "object": "Objet",
+      "objectType": "Type d'objet",
+      "reason": "Motif"
+    }
+  },
+  "profile": {
+    "title": "Mon profil",
+    "subtitle": "Vos informations, votre rôle et la sécurité de votre compte.",
+    "language": "Langue préférée",
+    "languages": {
+      "fr": "Français",
+      "en": "Anglais"
+    },
+    "role": "Rôle",
+    "memberSince": "Membre depuis",
+    "roleReadOnly": "Votre rôle est attribué par un super-administrateur.",
+    "manageRoles": "Gérer les rôles",
+    "password": {
+      "title": "Mot de passe",
+      "subtitle": "Choisissez un mot de passe que vous n'utilisez nulle part ailleurs.",
+      "current": "Mot de passe actuel",
+      "new": "Nouveau mot de passe",
+      "confirm": "Confirmer le nouveau mot de passe",
+      "hint": "8 caractères minimum.",
+      "submit": "Changer le mot de passe",
+      "saved": "Mot de passe modifié.",
+      "errors": {
+        "currentRequired": "Saisissez votre mot de passe actuel.",
+        "tooShort": "8 caractères minimum.",
+        "same": "Le nouveau mot de passe doit être différent de l'actuel.",
+        "mismatch": "Les deux mots de passe ne correspondent pas."
+      }
+    },
+    "recentTitle": "Mes dernières actions",
+    "recentEmpty": "Aucune action enregistrée."
+  },
+  "users": {
+    "title": "Utilisateurs",
+    "subtitle": "Comptes clients, partenaires et administrateurs.",
+    "searchPlaceholder": "Rechercher un nom, un email, une société…",
+    "allRoles": "Tous les rôles",
+    "exportFile": "utilisateurs",
+    "columns": {
+      "roles": "Rôles",
+      "createdAt": "Inscription",
+      "dates": "Dates du séjour",
+      "category": "Catégorie"
+    },
+    "enabled": "Compte activé.",
+    "disabled": "Compte désactivé.",
+    "resetDone": "Email de réinitialisation envoyé à {{email}}.",
+    "actions": {
+      "resetPassword": "Réinitialiser le mot de passe",
+      "enable": "Activer le compte",
+      "disable": "Désactiver le compte"
+    },
+    "blockedHint": "Compte partenaire bloqué : le déblocage se fait depuis la fiche partenaire.",
+    "openPartner": "Voir la fiche partenaire",
+    "info": "Informations",
+    "language": "Langue préférée",
+    "languages": {
+      "fr": "Français",
+      "en": "Anglais"
+    },
+    "adminRole": "Rôle d'administration",
+    "id": "Identifiant",
+    "bookings": "Réservations",
+    "claims": "Réclamations",
+    "count_one": "{{count}} élément",
+    "count_other": "{{count}} éléments",
+    "noBookings": "Aucune réservation.",
+    "noClaims": "Aucune réclamation.",
+    "partnerProfile": "Profil partenaire",
+    "dialogs": {
+      "enableTitle": "Activer le compte de {{name}} ?",
+      "enableBody": "{{name}} pourra de nouveau se connecter et utiliser son espace.",
+      "disableTitle": "Désactiver le compte de {{name}} ?",
+      "disableBody": "{{name}} ne pourra plus se connecter. Ses réservations et contrats en cours sont conservés.",
+      "resetTitle": "Réinitialiser le mot de passe ?",
+      "resetBody": "Un lien de réinitialisation sera envoyé à {{email}}. Le mot de passe actuel ne fonctionnera plus."
+    }
+  },
+  "partners": {
+    "title": "Partenaires",
+    "subtitle": "Hébergeurs, organisateurs et bailleurs : validation, fiabilité, blocages.",
+    "searchPlaceholder": "Rechercher une société, un contact, un email…",
+    "allActivities": "Toutes les activités",
+    "exportFile": "partenaires",
+    "pendingQueue_one": "{{count}} compte partenaire attend votre validation.",
+    "pendingQueue_other": "{{count}} comptes partenaires attendent votre validation.",
+    "showPending": "Afficher",
+    "risk": {
+      "all": "Tous les compteurs",
+      "threshold": "Seuil d'annulations atteint"
+    },
+    "columns": {
+      "company": "Société",
+      "contact": "Contact",
+      "activities": "Activités",
+      "cancellations": "Annulations",
+      "createdAt": "Inscription",
+      "pricePerNight": "Prix / nuit",
+      "event": "Événement",
+      "ticketsSold": "Billets vendus",
+      "listing": "Bien",
+      "type": "Type",
+      "rent": "Loyer",
+      "net": "Net"
+    },
+    "thresholdBadge": "Seuil atteint",
+    "counterValue": "{{count}} annulations sur {{tolerance}} tolérées",
+    "validated": "Compte partenaire validé.",
+    "blocked": "Partenaire bloqué : ses établissements sont suspendus.",
+    "unblocked": "Partenaire débloqué.",
+    "actions": {
+      "openAccount": "Compte utilisateur",
+      "validate": "Valider le compte",
+      "block": "Bloquer",
+      "unblock": "Débloquer"
+    },
+    "blockedAlertTitle": "Partenaire bloqué",
+    "blockedAlertBody": "Ses établissements sont suspendus et son espace est en consultation seule.",
+    "unblockReserved": "Le déblocage est réservé au super-administrateur.",
+    "pendingAlertTitle": "Compte en attente de validation",
+    "pendingAlertBody": "Vérifiez l'identité et les informations de la société avant de valider. Ses fiches seront ensuite validées une à une.",
+    "stats": {
+      "establishments": "Établissements",
+      "suspended_one": "{{count}} suspendu",
+      "suspended_other": "{{count}} suspendus",
+      "cancellations": "Annulations sur {{months}} mois",
+      "penaltiesDue": "Pénalités dues",
+      "waived": "{{amount}} levées",
+      "paidOut": "Reversé"
+    },
+    "tabs": {
+      "establishments": "Établissements",
+      "events": "Événements",
+      "listings": "Biens",
+      "cancellations": "Annulations et pénalités",
+      "payouts": "Reversements"
+    },
+    "empty": {
+      "establishments": "Aucun établissement.",
+      "events": "Aucun événement.",
+      "listings": "Aucun bien en location.",
+      "payouts": "Aucun reversement."
+    },
+    "info": "Informations",
+    "payoutMethod": "Moyen de reversement",
+    "payoutKinds": {
+      "mobileMoney": "Mobile Money",
+      "bank": "Virement bancaire"
+    },
+    "noPayoutMethod": "Non renseigné",
+    "counter": "Compteur d'annulations",
+    "counterHint": "{{tolerance}} annulations tolérées sur la période ; blocage automatique à la {{next}}e.",
+    "dialogs": {
+      "validateTitle": "Valider le compte de {{name}} ?",
+      "validateBody": "Le partenaire accède à toutes les fonctions de son espace. Ses fiches restent soumises à validation.",
+      "blockTitle": "Bloquer {{name}} ?",
+      "blockBody": "Le compte passe en consultation seule et ses offres sont retirées de la recherche. Les réservations confirmées sont conservées.",
+      "blockEffect_one": "{{count}} établissement publié sera suspendu.",
+      "blockEffect_other": "{{count}} établissements publiés seront suspendus.",
+      "blockNoEffect": "Aucun établissement publié à suspendre.",
+      "unblockTitle": "Débloquer {{name}} ?",
+      "unblockBody": "Le compte redevient actif. Compteur actuel : {{count}} sur {{tolerance}} tolérées.",
+      "unblockEffect_one": "{{count}} établissement suspendu sera remis en ligne.",
+      "unblockEffect_other": "{{count}} établissements suspendus seront remis en ligne."
+    },
+    "blockReasons": {
+      "repeatedCancellations": "Annulations répétées",
+      "fraud": "Fraude ou suspicion de fraude",
+      "nonCompliance": "Non-respect des conditions partenaires",
+      "complaints": "Réclamations clients graves",
+      "other": "Autre motif"
+    },
+    "notify": {
+      "validatedTitle": "Compte validé",
+      "validatedBody": "Votre compte partenaire est validé : vous pouvez publier vos offres.",
+      "blockedTitle": "Compte bloqué",
+      "blockedBody": "Votre compte est bloqué et vos offres sont retirées de la recherche. Motif : {{reason}}",
+      "unblockedTitle": "Compte débloqué",
+      "unblockedBody": "Votre compte est de nouveau actif et vos établissements sont remis en ligne."
+    }
+  },
+  "penalties": {
+    "title": "Annulations et pénalités",
+    "subtitle": "Compteur glissant sur {{months}} mois, {{tolerance}} annulations tolérées : pénalités, force majeure et blocages.",
+    "tabs": {
+      "partners": "Par partenaire",
+      "cancellations": "Annulations",
+      "blocks": "Journal des blocages"
+    },
+    "searchPlaceholder": "Rechercher un partenaire, une réservation, un motif…",
+    "allPartners": "Tous les partenaires",
+    "allFlags": "Toutes les annulations",
+    "thresholdAlert_one": "{{count}} partenaire a atteint le seuil d'annulations sans être bloqué",
+    "thresholdAlert_other": "{{count}} partenaires ont atteint le seuil d'annulations sans être bloqués",
+    "columns": {
+      "booking": "Réservation",
+      "penalty": "Pénalité",
+      "flags": "Qualification",
+      "counter": "Compteur ({{months}} mois)",
+      "penaltiesDue": "Pénalités dues",
+      "waived": "Pénalités levées",
+      "lastCancellation": "Dernière annulation",
+      "action": "Action",
+      "author": "Auteur"
+    },
+    "flags": {
+      "forceMajeure": "Force majeure",
+      "waived": "Pénalité levée",
+      "outsideWindow": "Hors période",
+      "counted": "Comptabilisée",
+      "due": "Pénalité due"
+    },
+    "actions": {
+      "waive": "Lever la pénalité",
+      "forceMajeure": "Force majeure"
+    },
+    "waived": "Pénalité levée.",
+    "qualified": "Annulation qualifiée en force majeure.",
+    "noCancellations": "Aucune annulation.",
+    "noBlocks": "Aucun blocage enregistré.",
+    "exportFile": "annulations-partenaires",
+    "dialogs": {
+      "waiveTitle": "Lever la pénalité de {{ref}} ?",
+      "waiveBody": "La pénalité de {{amount}} ne sera pas retenue sur les prochains reversements de {{partner}}. L'annulation reste comptabilisée.",
+      "forceTitle": "Qualifier {{ref}} en force majeure ?",
+      "forceBody": "L'annulation n'est plus comptabilisée et la pénalité de {{amount}} est levée.",
+      "forceCounter": "Compteur de {{partner}} : {{from}} → {{to}} sur {{tolerance}} tolérées.",
+      "forceOutside": "Cette annulation est déjà hors de la période du compteur : le compteur ne change pas.",
+      "forceBlockedHint": "Le partenaire reste bloqué : le déblocage est une décision du super-administrateur."
+    }
+  },
+  "establishments": {
+    "title": "Établissements",
+    "subtitle": "Validation des fiches déposées par les hébergeurs et suivi du catalogue.",
+    "tabs": {
+      "queue": "File de validation",
+      "all": "Tous les établissements"
+    },
+    "queueEmpty": "Aucun établissement en attente",
+    "queueEmptyHint": "Toutes les fiches soumises ont été traitées.",
+    "searchPlaceholder": "Nom, partenaire, ville…",
+    "allCategories": "Toutes les catégories",
+    "allCities": "Toutes les villes",
+    "mediaCount": "{{photos}} photos · {{videos}} vidéos",
+    "columns": {
+      "name": "Établissement",
+      "category": "Catégorie",
+      "media": "Médias",
+      "submitted": "Soumis",
+      "price": "Prix / nuit",
+      "capacity": "Capacité"
+    },
+    "actions": {
+      "requestChanges": "Demander des corrections",
+      "disable": "Désactiver",
+      "reactivate": "Réactiver"
+    },
+    "dialogs": {
+      "validateTitle": "Valider « {{name}} » ?",
+      "validateBody": "La fiche sera publiée et visible dans la recherche du site. Le partenaire est notifié.",
+      "rejectTitle": "Refuser « {{name}} »",
+      "rejectBody": "La fiche est refusée et désactivée. Le motif est transmis au partenaire.",
+      "rejectConfirm": "Refuser la fiche",
+      "requestChangesTitle": "Demander des corrections — {{name}}",
+      "requestChangesBody": "La fiche repasse en brouillon : le partenaire la corrige puis la soumet à nouveau. Indiquez précisément les corrections attendues.",
+      "requestChangesConfirm": "Envoyer la demande",
+      "disableTitle": "Désactiver « {{name}} »",
+      "disableBody": "La fiche est retirée de la recherche ; les réservations confirmées sont conservées. Le partenaire est notifié.",
+      "disableConfirm": "Désactiver"
+    },
+    "done": {
+      "validate": "« {{name}} » est validé et publié.",
+      "reject": "« {{name}} » a été refusé.",
+      "requestChanges": "Demande de corrections envoyée pour « {{name}} ».",
+      "disable": "« {{name}} » est désactivé."
+    },
+    "detail": {
+      "info": "Informations",
+      "photo": "Photo {{index}}",
+      "noPhotos": "Aucune photo",
+      "reviewNote": "Dernier retour de l'équipe",
+      "suspendedTitle": "Fiche suspendue",
+      "suspendedBody": "Le partenaire est bloqué : la fiche sera réactivée à son déblocage."
+    },
+    "notes": {
+      "title": "Notes internes",
+      "subtitle": "Visibles uniquement par l'équipe Paradis Direct.",
+      "label": "Nouvelle note",
+      "placeholder": "Vérification effectuée, point d'attention…",
+      "empty": "Aucune note",
+      "added": "Note ajoutée."
+    },
+    "notify": {
+      "validateTitle": "Établissement validé",
+      "validateBody": "« {{name}} » est publié sur Paradis Direct.",
+      "rejectTitle": "Établissement refusé",
+      "rejectBody": "« {{name}} » n'a pas été validé. Motif : {{reason}}",
+      "requestChangesTitle": "Corrections demandées",
+      "requestChangesBody": "« {{name}} » : {{reason}}",
+      "disableTitle": "Établissement désactivé",
+      "disableBody": "« {{name}} » a été retiré de la recherche. Motif : {{reason}}",
+      "eventValidateTitle": "Événement validé",
+      "eventValidateBody": "« {{name}} » est publié et ouvert à la billetterie.",
+      "eventRejectTitle": "Événement refusé",
+      "eventRejectBody": "« {{name}} » n'a pas été validé. Motif : {{reason}}"
+    }
+  },
+  "events": {
+    "title": "Événements",
+    "subtitle": "{{featured}} événement(s) mis en avant · {{revenue}} de billetterie",
+    "searchPlaceholder": "Titre, organisateur, lieu…",
+    "featuredAll": "Tous les événements",
+    "featuredOnly": "Mis en avant sur l'accueil",
+    "featureLabel": "Mettre en avant « {{name}} » sur l'accueil",
+    "pendingAlert_one": "{{count}} événement attend votre validation",
+    "pendingAlert_other": "{{count}} événements attendent votre validation",
+    "reviewNote": "Dernier retour de l'équipe",
+    "columns": {
+      "title": "Événement",
+      "category": "Catégorie",
+      "dates": "Dates",
+      "start": "Début",
+      "end": "Fin",
+      "organizer": "Organisateur",
+      "tickets": "Billets vendus",
+      "sold": "Vendus",
+      "capacity": "Capacité",
+      "revenue": "Chiffre d'affaires",
+      "featured": "À la une"
+    },
+    "dialogs": {
+      "validateTitle": "Valider « {{name}} » ?",
+      "validateBody": "L'événement sera publié et la billetterie ouverte. L'organisateur est notifié.",
+      "rejectTitle": "Refuser « {{name}} »",
+      "rejectBody": "L'événement repasse en brouillon ; le motif est transmis à l'organisateur."
+    },
+    "done": {
+      "validate": "Événement validé et publié.",
+      "reject": "Événement refusé.",
+      "featured": "Événement mis en avant sur l'accueil.",
+      "unfeatured": "Mise en avant retirée."
+    },
+    "ticketing": {
+      "title": "Billetterie",
+      "summary": "{{sold}} billets vendus sur {{capacity}} · {{revenue}}",
+      "free": "Gratuit",
+      "revenue": "Chiffre d'affaires : {{amount}}"
+    },
+    "quotas": {
+      "title": "Hébergements dédiés",
+      "subtitle_one": "Chambres réservées aux participants dans les établissements validés de {{city}} : {{count}} chambre au total.",
+      "subtitle_other": "Chambres réservées aux participants dans les établissements validés de {{city}} : {{count}} chambres au total.",
+      "empty": "Aucun établissement validé à {{city}}.",
+      "rooms": "Chambres réservées — {{name}}",
+      "roomsCount_one": "{{count}} chambre",
+      "roomsCount_other": "{{count}} chambres",
+      "saved": "Quota enregistré pour {{name}}."
+    }
+  },
+  "media": {
+    "title": "Médias",
+    "subtitle_one": "{{count}} média en attente de modération.",
+    "subtitle_other": "{{count}} médias en attente de modération.",
+    "kind": "Type",
+    "allKinds": "Photos et vidéos",
+    "kinds": {
+      "photo": "Photo",
+      "video": "Vidéo"
+    },
+    "status": {
+      "pending": "En attente",
+      "approved": "Accepté",
+      "rejected": "Refusé"
+    },
+    "owners": {
+      "establishment": "Établissement",
+      "event": "Événement",
+      "listing": "Annonce"
+    },
+    "sizeMb": "{{size}} Mo",
+    "queueEmpty": "Aucun média en attente",
+    "actions": {
+      "approve": "Accepter"
+    },
+    "issues": {
+      "resolution": "Résolution inférieure à {{width}} × {{height}} px",
+      "size": "Poids supérieur à {{max}} Mo",
+      "format": "Format non accepté",
+      "orientation": "Orientation verticale"
+    },
+    "reasons": {
+      "quality": "Qualité insuffisante",
+      "nonCompliant": "Contenu non conforme",
+      "watermark": "Filigrane d'un tiers",
+      "orientation": "Mauvaise orientation",
+      "duplicate": "Doublon",
+      "other": "Autre"
+    },
+    "dialogs": {
+      "rejectTitle": "Refuser ce média",
+      "rejectBody": "Le média est retiré de la fiche « {{name}} » et {{partner}} est invité à en déposer un autre."
+    },
+    "done": {
+      "approved": "Média accepté.",
+      "rejected": "Média refusé."
+    },
+    "requirements": {
+      "title": "Exigences des médias",
+      "subtitle": "Appliquées aux photos et vidéos déposées par les partenaires.",
+      "edit": "Paramètres des exigences",
+      "resolution": "Résolution minimale",
+      "minWidth": "Largeur minimale",
+      "minHeight": "Hauteur minimale",
+      "pixels": "En pixels",
+      "formats": "Formats acceptés",
+      "maxWeight": "Poids maximal",
+      "maxWeightValue": "Photo {{photo}} Mo · vidéo {{video}} Mo",
+      "maxPhotoMb": "Poids max. d'une photo",
+      "maxVideoMb": "Poids max. d'une vidéo",
+      "megabytes": "En Mo",
+      "minPhotos": "Nombre minimum de photos",
+      "minPhotosHint": "Par fiche, pour être soumise à validation",
+      "saved": "Exigences enregistrées."
+    },
+    "belowMin": {
+      "title": "Fiches sous le minimum",
+      "subtitle": "Moins de {{count}} photos : la fiche ne peut pas être validée.",
+      "photos_one": "{{count}} photo",
+      "photos_other": "{{count}} photos"
+    }
+  },
+  "rentals": {
+    "title": "Locations et contrats",
+    "subtitle": "Annonces des bailleurs et de l'agence Paradis, candidatures, baux, loyers et cautions.",
+    "searchPlaceholder": "Bien, locataire, contrat…",
+    "agency": "Agence Paradis",
+    "charges": "+ {{amount}} de charges",
+    "ownersAll": "Tous les propriétaires",
+    "ownersAgency": "Biens sous mandat de l'agence",
+    "ownersPartners": "Bailleurs partenaires",
+    "documentsCount_one": "{{count}} document",
+    "documentsCount_other": "{{count}} documents",
+    "unpaidAlert_one": "{{count}} loyer impayé · {{amount}}",
+    "unpaidAlert_other": "{{count}} loyers impayés · {{amount}}",
+    "depositsHeld": "Cautions actuellement détenues : {{amount}}",
+    "tabs": {
+      "listings": "Annonces",
+      "applications": "Candidatures",
+      "leases": "Contrats",
+      "rents": "Échéanciers",
+      "deposits": "Cautions"
+    },
+    "stats": {
+      "published": "Annonces publiées",
+      "pending": "Annonces à valider",
+      "toSign": "Contrats à signer",
+      "unpaid": "Loyers impayés",
+      "unpaidCount_one": "{{count}} échéance",
+      "unpaidCount_other": "{{count}} échéances"
+    },
+    "columns": {
+      "listing": "Bien",
+      "owner": "Propriétaire",
+      "rent": "Loyer",
+      "available": "Disponible le",
+      "applicant": "Candidat",
+      "visit": "Visite",
+      "documents": "Pièces",
+      "lease": "Contrat",
+      "tenant": "Locataire",
+      "landlord": "Bailleur",
+      "period": "Période",
+      "periodMonth": "Mois",
+      "signature": "Signature",
+      "dueDate": "Échéance",
+      "paidAt": "Payé le",
+      "serviceFee": "Frais de service",
+      "holder": "Détenue par",
+      "since": "Depuis"
+    },
+    "deposit": {
+      "held": "Détenue",
+      "partiallyReturned": "Restituée en partie",
+      "returned": "Restituée"
+    },
+    "dialogs": {
+      "validateTitle": "Valider l'annonce « {{name}} » ?",
+      "validateBody": "L'annonce sera publiée sur le site et ouverte aux candidatures.",
+      "rejectTitle": "Refuser l'annonce « {{name}} »",
+      "rejectBody": "L'annonce repasse en brouillon ; le motif est transmis au bailleur."
+    },
+    "done": {
+      "validate": "Annonce validée et publiée.",
+      "reject": "Annonce refusée."
+    },
+    "notify": {
+      "validatedTitle": "Annonce validée",
+      "validatedBody": "« {{name}} » est publiée sur Paradis Direct.",
+      "rejectedTitle": "Annonce refusée",
+      "rejectedBody": "« {{name}} » n'a pas été validée. Motif : {{reason}}"
+    }
+  },
+  "bookings": {
+    "title": "Réservations",
+    "subtitle": "Toutes les réservations d'hébergement : suivi, modifications et annulations exceptionnelles.",
+    "searchPlaceholder": "Référence, client, établissement…",
+    "nights_one": "{{count}} nuit",
+    "nights_other": "{{count}} nuits",
+    "filters": {
+      "allEstablishments": "Tous les établissements",
+      "origin": "Origine de l'annulation",
+      "allOrigins": "Toutes les origines",
+      "from": "Arrivée du",
+      "to": "au"
+    },
+    "origins": {
+      "client": "Client",
+      "partner": "Partenaire",
+      "admin": "Administration"
+    },
+    "columns": {
+      "establishment": "Établissement",
+      "stay": "Séjour",
+      "payment": "Paiement"
+    },
+    "actions": {
+      "modify": "Modifier",
+      "rehouse": "Reloger",
+      "cancel": "Annuler"
+    },
+    "detail": {
+      "title": "Réservation {{reference}}",
+      "createdAt": "créée le {{date}}",
+      "stay": "Séjour",
+      "seePartner": "Voir le partenaire",
+      "checkIn": "Arrivée",
+      "checkOut": "Départ",
+      "nights": "Durée",
+      "guests": "Voyageurs",
+      "roomType": "Hébergement",
+      "amounts": "Montants",
+      "refund": "Remboursement",
+      "cancellation": "Annulation",
+      "cancelledBy": "Annulée par",
+      "penalty": "Pénalité",
+      "forceMajeure": "Force majeure : non comptabilisée",
+      "versions": "Historique des modifications",
+      "versionsHint": "Versions précédentes de la réservation.",
+      "noVersions": "Aucune modification.",
+      "replacedOn": "Remplacée le {{date}}"
+    },
+    "modify": {
+      "title": "Modification exceptionnelle",
+      "description": "Changez les dates ou le nombre de voyageurs hors des délais habituels.",
+      "confirm": "Enregistrer la modification",
+      "done": "Réservation modifiée. Le client est notifié.",
+      "datesInvalid": "Le départ doit être postérieur à l'arrivée.",
+      "newTotal": "Nouveau total : {{amount}}",
+      "previousTotal": "Ancien total : {{amount}} · {{nights}} nuit(s) après modification. L'écart est régularisé par le support."
+    },
+    "cancel": {
+      "title": "Annulation exceptionnelle",
+      "description": "Annuler la réservation {{reference}} au nom de l'administration.",
+      "confirm": "Annuler la réservation",
+      "done": "Réservation annulée. Le client est notifié.",
+      "motives": {
+        "forceMajeure": "Force majeure",
+        "fraud": "Fraude",
+        "partnerBlocked": "Partenaire bloqué",
+        "other": "Autre motif"
+      },
+      "refundAmount": "Montant remboursé au client",
+      "refundHint": "Total payé : {{total}} · prix du séjour : {{stay}}.",
+      "notPaid": "Paiement non encaissé : aucun remboursement à émettre.",
+      "effectTitle": "Effet de l'annulation",
+      "effectStatus": "La réservation passe au statut « Annulée par l'administrateur ».",
+      "effectRefund": "Remboursement de {{amount}} programmé (double validation au-delà du seuil).",
+      "effectNoPenalty": "Aucune pénalité pour le partenaire, aucune annulation comptabilisée.",
+      "effectNotify": "Le client reçoit une notification."
+    },
+    "rehouse": {
+      "title": "Reloger le client",
+      "description": "Établissements validés à {{city}} pouvant accueillir {{guests}} voyageur(s), autres que l'actuel.",
+      "confirm": "Reloger",
+      "done": "Client relogé. La réservation est mise à jour.",
+      "none": "Aucun établissement équivalent disponible.",
+      "capacity_one": "{{count}} personne",
+      "capacity_other": "{{count}} personnes",
+      "perNight": "{{amount}} / nuit",
+      "samePrice": "Même prix",
+      "more": "+{{amount}} / nuit",
+      "less": "−{{amount}} / nuit",
+      "priceNote": "Le prix payé par le client est conservé ; un éventuel écart est pris en charge par la plateforme."
+    },
+    "notify": {
+      "modified": {
+        "title": "Réservation modifiée",
+        "body": "{{reference}} : votre réservation a été modifiée par notre équipe."
+      },
+      "cancelled": {
+        "title": "Réservation annulée",
+        "body": "{{reference}} : votre réservation a été annulée par notre équipe. Un remboursement est en cours le cas échéant."
+      },
+      "rehoused": {
+        "title": "Nouvel hébergement",
+        "body": "{{reference}} : vous êtes relogé à {{name}}, aux mêmes dates."
+      }
+    }
+  },
+  "payments": {
+    "title": "Paiements et reversements",
+    "subtitle": "Encaissements FlexPay, reversements aux partenaires et remboursements aux clients.",
+    "pendingApprovals_one": "{{count}} décaissement attend la double validation",
+    "pendingApprovals_other": "{{count}} décaissements attendent la double validation",
+    "tabs": {
+      "payments": "Encaissements",
+      "payouts": "Reversements",
+      "refunds": "Remboursements"
+    },
+    "searchPayments": "Référence, payeur, objet…",
+    "searchPayouts": "Référence, bénéficiaire, objet…",
+    "allKinds": "Tous les types",
+    "allMethods": "Tous les moyens",
+    "exportAccounting": "Export comptable",
+    "feeShort": "dont {{amount}} de frais",
+    "penaltiesShort": "{{gross}} − {{penalties}} de pénalités",
+    "approvalCount": "Validé {{done}}/{{total}}",
+    "noApproval": "Non requise",
+    "columns": {
+      "payer": "Payeur",
+      "object": "Objet",
+      "kind": "Type",
+      "method": "Moyen de paiement",
+      "reconciliation": "Rapprochement",
+      "beneficiary": "Bénéficiaire",
+      "net": "Montant net",
+      "approval": "Double validation"
+    },
+    "approvalFilter": {
+      "all": "Toutes validations",
+      "pending": "À valider"
+    },
+    "totals": {
+      "collected": "Encaissé",
+      "count_one": "{{count}} opération",
+      "count_other": "{{count}} opérations",
+      "fees": "Frais de service perçus",
+      "refunded": "Remboursé",
+      "anomalies": "Anomalies de rapprochement",
+      "anomaliesHint": "Doublons détectés",
+      "payoutsDone": "Reversé",
+      "refundsDone": "Remboursé",
+      "upcoming": "Programmé ou en cours",
+      "awaitingApproval": "En attente de validation",
+      "failed": "Échoués"
+    },
+    "reconcile": {
+      "action": "Rapprocher avec FlexPay",
+      "done": "Rapprochement terminé : {{matched}} concordant(s), {{anomalies}} anomalie(s).",
+      "states": {
+        "matched": "Concordant",
+        "anomaly": "Anomalie",
+        "none": "Non rapproché"
+      }
+    },
+    "refund": {
+      "action": "Rembourser",
+      "title": "Rembourser un encaissement",
+      "confirm": "Émettre le remboursement",
+      "done": "Remboursement programmé.",
+      "amount": "Montant à rembourser",
+      "hint": "Restant remboursable : {{remaining}} (payé : {{paid}}).",
+      "invalid": "Montant invalide.",
+      "body": "Remboursement à {{payer}} pour {{object}}. Au-delà du seuil, le décaissement devra être validé par deux personnes."
+    },
+    "approve": {
+      "action": "Valider",
+      "title": "Valider le décaissement",
+      "confirm": "Valider ({{step}}/{{total}})",
+      "doneFirst": "Première validation enregistrée. Une seconde personne doit valider.",
+      "doneFinal": "Décaissement validé : virement lancé.",
+      "approvedBy": "Validé par {{name}} le {{date}}",
+      "effectFirst": "Première validation : le virement partira après la validation d'une seconde personne.",
+      "effectFinal": "Seconde validation : le virement est lancé immédiatement."
+    },
+    "retry": {
+      "action": "Relancer",
+      "title": "Relancer le décaissement",
+      "confirm": "Relancer",
+      "done": "Décaissement reprogrammé.",
+      "body": "Le virement de {{amount}} à {{name}} sera de nouveau tenté. Vérifiez d'abord le moyen de reversement du bénéficiaire."
+    },
+    "csv": {
+      "party": "Payeur / bénéficiaire",
+      "gross": "Montant brut",
+      "penalties": "Pénalités"
+    }
+  },
+  "claims": {
+    "title": "Réclamations",
+    "subtitle": "File de traitement du support : première réponse sous 48 h.",
+    "searchPlaceholder": "Numéro, objet, client…",
+    "overdueBadge": "> {{hours}} h sans réponse",
+    "overdueAlert_one": "{{count}} réclamation a dépassé le délai de première réponse de {{hours}} h",
+    "overdueAlert_other": "{{count}} réclamations ont dépassé le délai de première réponse de {{hours}} h",
+    "filters": {
+      "allAgents": "Tous les agents",
+      "unassigned": "Non assignée",
+      "allCategories": "Toutes les catégories",
+      "allPriorities": "Toutes les priorités",
+      "allAges": "Toutes anciennetés",
+      "overdue": "Délai de réponse",
+      "overdueAll": "Tous délais",
+      "overdueOnly": "Dépassement {{hours}} h"
+    },
+    "ages": {
+      "lt24": "Moins de 24 h",
+      "24to48": "24 à 48 h",
+      "gt48": "Plus de 48 h"
+    },
+    "columns": {
+      "claim": "Réclamation",
+      "category": "Catégorie",
+      "priority": "Priorité",
+      "agent": "Agent",
+      "age": "Ancienneté",
+      "firstResponse": "Première réponse (h)"
+    },
+    "actions": {
+      "resolve": "Résoudre",
+      "close": "Clôturer",
+      "reject": "Rejeter",
+      "forward": "Transmettre au partenaire"
+    },
+    "roles": {
+      "client": "Client",
+      "partner": "Partenaire",
+      "support": "Support"
+    },
+    "detail": {
+      "overdueTitle": "Délai de première réponse de {{hours}} h dépassé",
+      "overdueBody": "Réclamation ouverte depuis {{hours}} h sans réponse du support : répondez en priorité.",
+      "thread": "Échanges",
+      "messages_one": "{{count}} message",
+      "messages_other": "{{count}} messages",
+      "info": "Dossier",
+      "related": "Rattachée à",
+      "seePartner": "Voir le partenaire",
+      "responseHours": "{{hours}} h",
+      "notAnswered": "Pas encore de réponse",
+      "satisfaction": "Satisfaction",
+      "satisfactionValue": "{{value}} / 5",
+      "size": "{{size}} Ko"
+    },
+    "composer": {
+      "label": "Votre message",
+      "placeholder": "Répondez au client ou demandez-lui une précision…",
+      "attach": "Joindre un fichier",
+      "removeAttachment": "Retirer {{name}}",
+      "requestInfo": "Demander des informations",
+      "send": "Envoyer la réponse",
+      "sent": "Réponse envoyée au client.",
+      "infoRequested": "Demande envoyée : la réclamation attend le client.",
+      "hint": "Le client est notifié par email et dans son espace."
+    },
+    "assign": {
+      "title": "Agent assigné",
+      "action": "Assigner",
+      "done": "Réclamation assignée."
+    },
+    "forward": {
+      "hint": "Le partenaire concerné peut apporter sa réponse depuis son espace.",
+      "title": "Transmettre au partenaire",
+      "confirm": "Transmettre",
+      "done": "Réclamation transmise au partenaire.",
+      "note": "Message au partenaire",
+      "placeholder": "Résumez la demande et ce que vous attendez du partenaire.",
+      "body": "La réclamation passe au statut « Transmise au partenaire », qui est notifié."
+    },
+    "resolve": {
+      "title": "Résoudre la réclamation",
+      "description": "{{number}} : la réponse est envoyée au client et la réclamation passe en « Résolue ».",
+      "confirm": "Résoudre",
+      "done": "Réclamation résolue. Le client est notifié.",
+      "response": "Réponse au client",
+      "responsePlaceholder": "Expliquez la solution apportée.",
+      "gesture": "Geste commercial",
+      "gesturePlaceholder": "Ex. : code de réduction de 10 % sur le prochain séjour.",
+      "refund": "Remboursement",
+      "modes": {
+        "none": "Aucun",
+        "full": "Total",
+        "partial": "Partiel"
+      },
+      "amount": "Montant remboursé",
+      "max": "Maximum : {{amount}}",
+      "amountInvalid": "Montant invalide.",
+      "effectRefund": "Un remboursement de {{amount}} sera programmé sur {{reference}}.",
+      "noRefundable": "Aucune réservation payée rattachée : pas de remboursement possible depuis cette réclamation."
+    },
+    "close": {
+      "title": "Clôturer la réclamation",
+      "confirm": "Clôturer",
+      "done": "Réclamation clôturée.",
+      "body": "{{number}} sera clôturée. Le motif est envoyé au client.",
+      "reasonLabel": "Motif communiqué au client"
+    },
+    "reject": {
+      "title": "Rejeter la réclamation",
+      "confirm": "Rejeter",
+      "done": "Réclamation rejetée.",
+      "body": "{{number}} sera rejetée. Le motif est envoyé au client."
+    },
+    "notify": {
+      "reply": {
+        "title": "Réponse du support",
+        "body": "{{number}} : un agent vous a répondu."
+      },
+      "forwarded": {
+        "title": "Réclamation transmise",
+        "body": "{{number}} : une réclamation client vous a été transmise."
+      }
+    }
+  },
+  "assistant": {
+    "title": "Assistant IA et messagerie",
+    "subtitle": "Conversations du chatbot, transferts vers un agent, base de connaissances et réglages.",
+    "tabs": {
+      "conversations": "Conversations",
+      "unanswered": "Questions sans réponse",
+      "knowledge": "Base de connaissances",
+      "settings": "Paramètres",
+      "insights": "Indicateurs"
+    },
+    "statuses": {
+      "aiResolved": "Résolue par l'IA",
+      "waitingAgent": "En attente d'un agent",
+      "agentHandling": "Prise en charge",
+      "closed": "Clôturée"
+    },
+    "visitorKinds": {
+      "client": "Client connecté",
+      "visitor": "Visiteur"
+    },
+    "pages": {
+      "home": "Accueil",
+      "stays": "Hébergements",
+      "events": "Événements",
+      "rentals": "Location longue durée",
+      "clientSpace": "Espace Client",
+      "partnerSpace": "Espace Partenaire"
+    },
+    "conversations": {
+      "search": "Rechercher un visiteur ou un message",
+      "transferredOnly": "Transférées à un agent",
+      "messages_one": "{{count}} message",
+      "messages_other": "{{count}} messages",
+      "selectOne": "Sélectionnez une conversation.",
+      "handledBy": "Prise en charge par {{name}}",
+      "satisfaction": "Satisfaction : {{value}} / 5",
+      "ai": "Assistant IA",
+      "agent": "Agent",
+      "waitingAlert": "Le visiteur attend une réponse d'un agent.",
+      "takeOver": "Reprendre la conversation",
+      "takeOverTitle": "Reprendre la conversation ?",
+      "takeOverBody": "Vous répondrez désormais à {{name}} à la place de l'assistant IA. Le visiteur est prévenu qu'un agent a rejoint la conversation.",
+      "takenOver": "Conversation reprise : vous pouvez répondre.",
+      "otherAgent": "Conversation suivie par {{name}}. Votre réponse sera ajoutée au fil.",
+      "reply": "Votre réponse",
+      "replyPlaceholder": "Écrivez votre message au visiteur…",
+      "replySent": "Message envoyé.",
+      "close": "Clôturer",
+      "closedToast": "Conversation clôturée."
+    },
+    "unanswered": {
+      "intro": "Questions auxquelles l'assistant n'a pas su répondre. Créez un article pour qu'il y réponde la prochaine fois.",
+      "language": "Langue",
+      "occurrences": "Occurrences",
+      "lastAsked": "Dernière fois",
+      "createArticle": "Créer un article"
+    },
+    "knowledge": {
+      "search": "Rechercher dans la FAQ",
+      "new": "Nouvel article",
+      "editTitle": "Modifier l'article",
+      "question": "Question",
+      "category": "Catégorie",
+      "allCategories": "Toutes les catégories",
+      "categories": {
+        "booking": "Réservations",
+        "payment": "Paiements",
+        "cancellation": "Annulations",
+        "events": "Événements et billets",
+        "rentals": "Locations",
+        "account": "Compte",
+        "partners": "Partenaires"
+      },
+      "questionFr": "Question (FR)",
+      "answerFr": "Réponse (FR)",
+      "questionEn": "Question (EN)",
+      "answerEn": "Réponse (EN)",
+      "published": "Publié",
+      "publishedHint": "Seuls les articles publiés sont utilisés par l'assistant.",
+      "isPublished": "Publié",
+      "isDraft": "Brouillon",
+      "saved": "Article enregistré.",
+      "deleted": "Article supprimé.",
+      "deleteTitle": "Supprimer l'article ?",
+      "deleteBody": "« {{question}} » ne sera plus utilisé par l'assistant. Cette action est définitive."
+    },
+    "settings": {
+      "messagesTitle": "Messages",
+      "messagesSubtitle": "Textes affichés à l'ouverture de l'assistant.",
+      "welcomeFr": "Message d'accueil (FR)",
+      "welcomeEn": "Message d'accueil (EN)",
+      "hoursFr": "Horaires du support (FR)",
+      "hoursEn": "Horaires du support (EN)",
+      "transfer": "Transfert vers un agent",
+      "transferHint": "Proposer un agent humain quand l'assistant ne sait pas répondre, pendant les horaires du support.",
+      "pagesTitle": "Activation par page",
+      "pagesSubtitle": "Pages où la bulle de l'assistant est affichée.",
+      "saved": "Paramètres de l'assistant enregistrés."
+    },
+    "insights": {
+      "period": "30 derniers jours, comparés aux 30 jours précédents.",
+      "conversations": "Conversations",
+      "resolution": "Résolues sans agent",
+      "transfers": "Transferts vers un agent",
+      "satisfaction": "Satisfaction moyenne",
+      "topQuestions": "Questions les plus posées",
+      "topQuestionsHint": "Sujets des conversations sur 30 jours."
+    }
+  },
+  "categories": {
+    "title": "Catégories et lieux",
+    "subtitle": "Référentiels utilisés par les fiches et les filtres de recherche du site.",
+    "tabs": {
+      "categories": "Catégories",
+      "places": "Lieux et destinations"
+    },
+    "types": {
+      "establishment": "Hébergement",
+      "event": "Événement",
+      "property": "Bien en location"
+    },
+    "allTypes": "Tous les types",
+    "search": "Rechercher une catégorie",
+    "new": "Nouvelle catégorie",
+    "editTitle": "Modifier la catégorie",
+    "columns": {
+      "label": "Libellé",
+      "type": "Type",
+      "usage": "Offres rattachées"
+    },
+    "active": "Active",
+    "inactive": "Inactive",
+    "cannotDelete_one": "Suppression impossible : {{count}} offre rattachée",
+    "cannotDelete_other": "Suppression impossible : {{count}} offres rattachées",
+    "deleteTitle": "Supprimer la catégorie ?",
+    "deleteBody": "« {{name}} » sera supprimé définitivement.",
+    "deleted": "Catégorie supprimée.",
+    "saved": "Catégorie enregistrée.",
+    "fields": {
+      "key": "Clé technique",
+      "keyHint": "Lettres sans accents, chiffres et tirets (ex. « bungalow »). Utilisée par l'API et les filtres.",
+      "keyLocked": "Catégorie utilisée : la clé et le type ne peuvent plus être modifiés.",
+      "keyInvalid": "Commencez par une lettre minuscule ; lettres, chiffres et tirets uniquement.",
+      "labelFr": "Libellé (FR)",
+      "labelEn": "Libellé (EN)",
+      "icon": "Icône",
+      "iconHint": "Nom d'une icône Font Awesome (ex. « hotel »), facultatif.",
+      "active": "Active",
+      "activeHint": "Une catégorie inactive n'est plus proposée aux partenaires ni dans les filtres."
+    },
+    "places": {
+      "search": "Rechercher un lieu",
+      "new": "Nouveau lieu",
+      "editTitle": "Modifier le lieu",
+      "department": "Département",
+      "kind": "Type",
+      "kinds": {
+        "city": "Ville",
+        "site": "Site touristique"
+      },
+      "allKinds": "Tous les types",
+      "featured": "Mis en avant",
+      "featuredHint": "Affiché dans les destinations de la page d'accueil.",
+      "descriptionFr": "Description (FR)",
+      "descriptionEn": "Description (EN)",
+      "saved": "Lieu enregistré.",
+      "deleted": "Lieu supprimé.",
+      "deleteTitle": "Supprimer le lieu ?"
+    }
+  },
+  "contents": {
+    "title": "Contenus",
+    "subtitle": "Pages informatives et conditions affichées sur le site, en français et en anglais.",
+    "pages": "Pages",
+    "draft": "Brouillon",
+    "untitled": "Sans titre",
+    "lastUpdate": "/{{slug}} · mis à jour le {{date}}",
+    "edit": "Rédaction",
+    "preview": "Aperçu",
+    "discard": "Annuler les modifications",
+    "saved": "Contenu enregistré.",
+    "fields": {
+      "title": "Titre",
+      "body": "Texte",
+      "bodyHint": "Laissez une ligne vide entre deux paragraphes.",
+      "published": "Publié sur le site",
+      "publishedHint": "Une page non publiée reste en brouillon et n'est pas visible."
+    }
+  },
+  "emails": {
+    "title": "Notifications et emails",
+    "subtitle": "Modèles des emails envoyés automatiquement par la plateforme, en français et en anglais.",
+    "search": "Rechercher un modèle",
+    "allRecipients": "Tous les destinataires",
+    "columns": {
+      "name": "Modèle",
+      "recipient": "Destinataire"
+    },
+    "recipients": {
+      "client": "Client",
+      "partner": "Partenaire"
+    },
+    "active": "Actif",
+    "inactive": "Désactivé",
+    "saved": "Modèle d'email enregistré.",
+    "editor": {
+      "title": "Contenu de l'email",
+      "subject": "Objet",
+      "body": "Corps du message",
+      "variables": "Variables disponibles",
+      "variablesHint": "Cliquez sur une variable pour l'insérer à l'endroit du curseur.",
+      "unknownVariables": "Variables non reconnues pour ce modèle : {{list}}",
+      "active": "Envoi actif",
+      "activeHint": "Désactivé, cet email n'est plus envoyé (la notification in-app reste affichée)."
+    },
+    "preview": {
+      "title": "Aperçu",
+      "subtitle": "Avec des valeurs d'exemple.",
+      "from": "De :",
+      "noSubject": "(sans objet)",
+      "footer": "Vous recevez cet email car vous avez un compte Paradis Direct. Cotonou, Bénin."
+    },
+    "templates": {
+      "accountCreated": "Création de compte",
+      "partnerValidated": "Validation du compte partenaire",
+      "bookingConfirmed": "Réservation confirmée",
+      "bookingModified": "Réservation modifiée",
+      "bookingCancelled": "Annulation de réservation",
+      "refundDone": "Remboursement effectué",
+      "cancellationWarning": "Avertissement d'annulation",
+      "accountBlocked": "Blocage du compte",
+      "eTicket": "E-billet",
+      "applicationReceived": "Candidature reçue",
+      "leaseToSign": "Contrat à signer",
+      "rentDue": "Loyer à payer",
+      "rentReceipt": "Quittance de loyer",
+      "claimReceived": "Réclamation reçue",
+      "claimReply": "Réponse à une réclamation",
+      "passwordReset": "Réinitialisation du mot de passe",
+      "payoutDone": "Reversement effectué"
+    },
+    "triggers": {
+      "accountCreated": "À l'inscription d'un client",
+      "partnerValidated": "Quand l'administration valide un compte partenaire",
+      "bookingConfirmed": "Après le paiement d'une réservation",
+      "bookingModified": "Après la modification d'une réservation",
+      "bookingCancelled": "À l'annulation d'une réservation (client, partenaire ou administration)",
+      "refundDone": "Quand le remboursement est exécuté",
+      "cancellationWarning": "À chaque annulation comptabilisée d'un partenaire",
+      "accountBlocked": "Au blocage d'un compte partenaire",
+      "eTicket": "Après l'achat de billets",
+      "applicationReceived": "Au dépôt d'une candidature sur un bien",
+      "leaseToSign": "Quand un contrat est prêt à être signé",
+      "rentDue": "Quelques jours avant l'échéance du loyer",
+      "rentReceipt": "Après le paiement d'un loyer",
+      "claimReceived": "Au dépôt d'une réclamation",
+      "claimReply": "Quand un agent répond à une réclamation",
+      "passwordReset": "À la demande de nouveau mot de passe",
+      "payoutDone": "Quand un reversement est exécuté"
+    }
+  }
+}

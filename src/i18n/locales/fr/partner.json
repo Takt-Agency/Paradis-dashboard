@@ -1,0 +1,672 @@
+{
+  "nav": {
+    "home": "Tableau de bord",
+    "sectionHost": "Hébergement",
+    "establishments": "Établissements",
+    "availability": "Disponibilités",
+    "bookings": "Réservations",
+    "sectionOrganizer": "Événements",
+    "events": "Mes événements",
+    "ticketControl": "Contrôle des billets",
+    "sectionLandlord": "Location longue durée",
+    "listings": "Biens",
+    "applications": "Candidatures",
+    "leases": "Contrats et loyers",
+    "sectionActivity": "Activité",
+    "payouts": "Revenus et reversements",
+    "cancellations": "Annulations",
+    "claims": "Réclamations transmises",
+    "sectionAccount": "Mon compte",
+    "notifications": "Notifications",
+    "profile": "Profil"
+  },
+  "access": {
+    "blockedHint": "Compte bloqué : consultation seule.",
+    "pendingHint": "Soumission possible après validation de votre compte."
+  },
+  "errors": {
+    "generic": "L'action n'a pas pu aboutir. Réessayez.",
+    "notFound": "Élément introuvable.",
+    "readOnly": "Action impossible : votre compte est en consultation seule.",
+    "tooLate": "Annulation impossible à moins de 48 h de l'arrivée.",
+    "notEnoughPhotos": "Ajoutez au moins 8 photos horizontales avant de soumettre.",
+    "invalidPassword": "Mot de passe actuel incorrect."
+  },
+  "ordinal_ordinal_one": "{{count}}re",
+  "ordinal_ordinal_other": "{{count}}e",
+  "form": {
+    "required": "Champ obligatoire.",
+    "positive": "Saisissez une valeur supérieure à zéro.",
+    "fixErrors": "Corrigez les champs signalés avant de soumettre.",
+    "saveDraft": "Enregistrer",
+    "submitForReview": "Soumettre pour validation",
+    "reviewNoteTitle": "Corrections demandées par l'équipe Paradis Direct",
+    "pendingTitle": "En cours de validation",
+    "pendingBody": "L'équipe Paradis Direct vérifie cette fiche. Vous serez notifié dès sa publication."
+  },
+  "dashboard": {
+    "title": "Bonjour {{name}}",
+    "stats": {
+      "bookings": "Réservations ({{period}})",
+      "bookingsHint": "dont {{modified}} modifiée(s) · {{cancelled}} annulée(s)",
+      "revenue": "Revenus nets ({{period}})",
+      "nextPayout": "Prochain reversement : {{amount}} le {{date}}",
+      "noNextPayout": "Aucun reversement programmé",
+      "rentsCollected": "Loyers encaissés ({{period}})",
+      "rentsUnpaid": "Loyers impayés",
+      "rentsUnpaidHint_one": "{{count}} échéance en retard",
+      "rentsUnpaidHint_other": "{{count}} échéances en retard",
+      "ticketsSold": "Billets vendus",
+      "ticketsSoldHint_one": "sur {{count}} événement à venir",
+      "ticketsSoldHint_other": "sur {{count}} événements à venir"
+    },
+    "revenueChart": {
+      "title": "Revenus par mois",
+      "subtitle": "Reversements nets effectués sur 12 mois",
+      "aria": "Revenus nets reversés par mois sur les 12 derniers mois"
+    },
+    "movements": {
+      "title": "Arrivées et départs",
+      "subtitle": "7 prochains jours",
+      "empty": "Aucune arrivée ni aucun départ prévu.",
+      "arrival": "Arrivée",
+      "departure": "Départ"
+    },
+    "occupancy": {
+      "title": "Taux d'occupation",
+      "subtitle": "30 prochains jours, par établissement",
+      "empty": "Aucun établissement publié."
+    },
+    "events": {
+      "title": "Billetterie",
+      "empty": "Aucun événement en vente.",
+      "sold": "{{sold}} / {{capacity}} billets"
+    },
+    "cancellations": {
+      "title": "Annulations tolérées",
+      "subtitle": "12 mois glissants"
+    },
+    "todo": {
+      "title": "À faire",
+      "empty": "Tout est à jour.",
+      "kinds": {
+        "review": "Fiche à corriger",
+        "visit": "Demande de visite",
+        "application": "Candidature à traiter",
+        "claim": "Réclamation transmise"
+      }
+    }
+  },
+  "media": {
+    "drop": "Glissez vos fichiers ici ou cliquez pour les choisir",
+    "rules": "Photos horizontales JPEG, PNG, WebP ou HEIC · 15 Mo max · 1920 × 1080 recommandé",
+    "rulesWithVideo": "Photos horizontales JPEG, PNG, WebP ou HEIC (15 Mo max, 1920 × 1080 recommandé) · vidéos MP4 ou MOV (300 Mo max)",
+    "uploading_one": "Envoi de {{count}} fichier…",
+    "uploading_other": "Envoi de {{count}} fichiers…",
+    "photoCount_one": "{{count}} photo",
+    "photoCount_other": "{{count}} photos",
+    "photoCountMin_one": "{{count}} photo sur {{min}} minimum",
+    "photoCountMin_other": "{{count}} photos sur {{min}} minimum",
+    "videoCount_one": "{{count}} vidéo",
+    "videoCount_other": "{{count}} vidéos",
+    "missing_one": "Encore {{count}} photo à ajouter",
+    "missing_other": "Encore {{count}} photos à ajouter",
+    "added_one": "{{count}} média ajouté",
+    "added_other": "{{count}} médias ajoutés",
+    "moved": "Déplacé en position {{position}} sur {{total}}",
+    "reorderHint": "Glissez-déposez les vignettes ou utilisez les flèches pour changer l'ordre. La première photo est la photo principale.",
+    "cover": "Photo principale",
+    "setCover": "Définir {{name}} comme photo principale",
+    "moveUp": "Avancer {{name}}",
+    "moveDown": "Reculer {{name}}",
+    "remove": "Retirer {{name}}",
+    "lowResBadge": "Résolution inférieure à 1920 × 1080",
+    "units": { "kb": "Ko", "mb": "Mo" },
+    "errors": {
+      "format": "Format non accepté. Photos : JPEG, PNG, WebP ou HEIC. Vidéos : MP4 ou MOV.",
+      "photoTooLarge": "Photo trop lourde : 15 Mo maximum.",
+      "videoTooLarge": "Vidéo trop lourde : 300 Mo maximum.",
+      "portrait": "Photo verticale refusée : reprenez la photo en mode paysage.",
+      "square": "Photo carrée refusée : reprenez la photo en mode paysage.",
+      "videoNotAllowed": "Seules des photos sont acceptées ici.",
+      "upload": "Envoi impossible. Réessayez."
+    },
+    "warnings": {
+      "lowRes": "Résolution {{width}} × {{height}} : inférieure aux 1920 × 1080 recommandés, la photo risque d'être floue.",
+      "unverified": "Orientation non vérifiable dans le navigateur (HEIC) : elle sera contrôlée à la validation."
+    }
+  },
+  "establishments": {
+    "title": "Établissements",
+    "subtitle": "Vos fiches d'hébergement, leurs photos et leur statut de validation.",
+    "new": "Nouvel établissement",
+    "search": "Rechercher un établissement",
+    "empty": "Aucun établissement pour le moment.",
+    "saved": "Établissement enregistré.",
+    "submitted": "Établissement soumis pour validation.",
+    "submitConfirm": "La fiche sera vérifiée par l'équipe Paradis Direct avant publication. Vous ne pourrez plus la soumettre à nouveau tant que la validation est en cours.",
+    "minPhotos": "Au moins {{min}} photos horizontales sont nécessaires pour soumettre la fiche ({{count}} actuellement).",
+    "suspendedTitle": "Établissement suspendu",
+    "suspendedBody": "Cet établissement est retiré de la recherche. Contactez le support pour le réactiver.",
+    "columns": {
+      "name": "Établissement",
+      "category": "Catégorie",
+      "city": "Ville",
+      "price": "Prix / nuit",
+      "media": "Médias",
+      "status": "Statut"
+    },
+    "sections": {
+      "general": "Présentation",
+      "media": "Photos et vidéos",
+      "mediaHint": "Photos en mode paysage uniquement. Minimum 8 photos pour soumettre.",
+      "stay": "Séjour et tarif"
+    },
+    "fields": {
+      "name": "Nom de l'établissement",
+      "category": "Catégorie",
+      "city": "Ville",
+      "description": "Description",
+      "practicalInfo": "Informations pratiques",
+      "practicalInfoHint": "Accès, parking, Wi-Fi, électricité, règles de la maison…",
+      "checkIn": "Heure d'arrivée",
+      "checkOut": "Heure de départ",
+      "price": "Prix par nuit (FCFA)",
+      "priceHint": "Hors frais de service, ajoutés au client.",
+      "capacity": "Capacité (voyageurs)"
+    }
+  },
+  "availability": {
+    "title": "Disponibilités",
+    "subtitle": "Ouvrez ou fermez des périodes et ajustez vos prix. Les nuits réservées sont verrouillées.",
+    "establishment": "Établissement",
+    "previousMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "closedShort": "Fermé",
+    "updated_one": "{{count}} jour mis à jour.",
+    "updated_other": "{{count}} jours mis à jour.",
+    "legend": {
+      "open": "Ouvert",
+      "closed": "Fermé",
+      "booked": "Réservé",
+      "customPrice": "Prix spécifique"
+    },
+    "selection": {
+      "title": "Période sélectionnée",
+      "hint": "Cliquez sur une date de début puis sur une date de fin.",
+      "none": "Aucune période sélectionnée.",
+      "pickEnd": "Choisissez la date de fin.",
+      "clear": "Effacer la sélection",
+      "lockedDays_one": "{{count}} nuit réservée restera inchangée.",
+      "lockedDays_other": "{{count}} nuits réservées resteront inchangées."
+    },
+    "actions": {
+      "close": "Fermer",
+      "open": "Ouvrir",
+      "priceLabel": "Prix par nuit (FCFA)",
+      "applyPrice": "Appliquer",
+      "resetPrice": "Revenir au prix de base"
+    },
+    "summary": {
+      "title": "Résumé",
+      "basePrice": "Prix de base",
+      "capacity": "Capacité",
+      "bookings": "Séjours à venir",
+      "noBookings": "Aucun séjour confirmé à venir."
+    }
+  },
+  "bookings": {
+    "title": "Réservations",
+    "subtitle": "Séjours réservés dans vos établissements.",
+    "search": "Référence, client ou établissement",
+    "empty": "Aucune réservation.",
+    "tabs": { "upcoming": "À venir", "past": "Passées", "cancelled": "Annulées", "all": "Toutes" },
+    "columns": {
+      "reference": "Référence",
+      "client": "Client",
+      "establishment": "Établissement",
+      "dates": "Dates",
+      "guests": "Voyageurs",
+      "amount": "Séjour",
+      "status": "Statut"
+    },
+    "detail": {
+      "title": "Réservation {{reference}}",
+      "stay": "Séjour",
+      "client": "Client",
+      "establishment": "Établissement",
+      "dates": "Dates",
+      "nights_one": "{{count}} nuit",
+      "nights_other": "{{count}} nuits",
+      "arrivalDeparture": "Arrivée → départ",
+      "guests": "Voyageurs",
+      "roomType": "Hébergement",
+      "createdAt": "Réservée le",
+      "payment": "Paiement",
+      "amounts": "Montants",
+      "serviceFeeHint": "Payés par le client, reversés à Paradis Direct.",
+      "refund": "Remboursement client",
+      "cancellation": "Annulation",
+      "cancelledBy": "Annulée par",
+      "cancelledAt": "Le",
+      "reason": "Motif",
+      "by": { "client": "Le client", "partner": "Vous (partenaire)", "admin": "L'équipe Paradis Direct" },
+      "history": "Historique des modifications",
+      "historyHint": "Modifications demandées par le client",
+      "noHistory": "Aucune modification depuis la réservation.",
+      "version": "Version {{index}}",
+      "replacedOn": "remplacée le {{date}}",
+      "currentVersion": "Version actuelle",
+      "actions": "Actions",
+      "cancelPossible": "Vous pouvez annuler cette réservation jusqu'à {{hours}} h avant l'arrivée. Toute annulation est comptabilisée et pénalisée.",
+      "cancelTooLate": "Annulation impossible à moins de {{hours}} h de l'arrivée (arrivée dans {{remaining}} h). Contactez le support en cas de force majeure.",
+      "cancelUnavailable": "Cette réservation ne peut plus être annulée."
+    },
+    "cancel": {
+      "button": "Annuler la réservation",
+      "title": "Annuler la réservation {{reference}}",
+      "confirm": "Confirmer l'annulation",
+      "clientRefund": "Remboursement intégral du client",
+      "penalty": "Pénalité retenue sur vos reversements",
+      "penaltyHint": "Au moins égale aux frais de service remboursés au client ({{fee}}).",
+      "counterNext": "Ce sera votre {{nth}} annulation sur {{tolerance}} tolérées sur 12 mois.",
+      "counterLast": "Ce sera votre {{nth}} annulation sur {{tolerance}} tolérées ; la suivante entraînera le blocage de votre compte.",
+      "counterBlock": "Ce sera votre {{nth}} annulation alors que {{tolerance}} sont tolérées : votre compte sera bloqué et vos établissements suspendus.",
+      "reason": "Motif de l'annulation",
+      "reasonHint": "10 caractères minimum. Le motif est transmis au client et à l'équipe Paradis Direct.",
+      "done_one": "Réservation annulée. Compteur : {{count}} annulation sur {{tolerance}} tolérées.",
+      "done_other": "Réservation annulée. Compteur : {{count}} annulations sur {{tolerance}} tolérées.",
+      "blockedToast": "Réservation annulée. Tolérance dépassée : votre compte est bloqué."
+    }
+  },
+  "cancellations": {
+    "title": "Annulations et avertissements",
+    "subtitle": "Vos annulations de réservations et la règle de tolérance.",
+    "counter_one": "{{count}} annulation sur {{tolerance}} tolérées",
+    "counter_other": "{{count}} annulations sur {{tolerance}} tolérées",
+    "remaining_one": "Encore {{count}} annulation avant blocage.",
+    "remaining_other": "Encore {{count}} annulations avant blocage.",
+    "blockedHint": "Tolérance dépassée : compte bloqué. Contactez le support.",
+    "history": "Historique",
+    "empty": "Aucune annulation enregistrée.",
+    "forceMajeure": "Force majeure",
+    "penaltyWaived": "Pénalité levée",
+    "outOfWindow": "Hors période",
+    "counted": "Comptabilisée",
+    "columns": {
+      "date": "Date",
+      "booking": "Réservation",
+      "reason": "Motif",
+      "penalty": "Pénalité",
+      "flags": "Statut"
+    },
+    "rule": {
+      "title": "La règle",
+      "window": "Les annulations sont comptées sur {{months}} mois glissants.",
+      "deadline": "Une réservation peut être annulée jusqu'à {{hours}} h avant l'arrivée ; au-delà, seul le support peut intervenir.",
+      "penalty": "Chaque annulation entraîne une pénalité au moins égale aux frais de service remboursés au client, retenue sur vos reversements. Le client est remboursé intégralement.",
+      "block": "{{tolerance}} annulations sont tolérées. La {{next}}e entraîne le blocage du compte et la suspension de vos établissements.",
+      "forceMajeure": "En cas de force majeure reconnue par l'équipe Paradis Direct, l'annulation n'est pas comptée et la pénalité peut être levée."
+    }
+  },
+  "events": {
+    "title": "Mes événements",
+    "subtitle": "Vos événements, leur billetterie et leurs participants.",
+    "new": "Nouvel événement",
+    "editTitle": "Modifier « {{title}} »",
+    "empty": "Aucun événement pour le moment.",
+    "free": "Gratuit",
+    "sold": "{{sold}} / {{capacity}} billets",
+    "saved": "Événement enregistré.",
+    "submitted": "Événement soumis pour validation.",
+    "submitConfirm": "L'événement sera vérifié par l'équipe Paradis Direct avant la mise en vente des billets.",
+    "closedNotice": "Cet événement est terminé ou annulé : il n'est plus modifiable.",
+    "addTicketType": "Ajouter une catégorie",
+    "ticketType": "Catégorie de billet {{index}}",
+    "removeTicketType": "Retirer la catégorie {{name}}",
+    "cannotRemoveSold": "Des billets de cette catégorie ont déjà été vendus.",
+    "alreadySold_one": "{{count}} billet déjà vendu",
+    "alreadySold_other": "{{count}} billets déjà vendus",
+    "sections": {
+      "general": "Présentation",
+      "visuals": "Visuels",
+      "visualsHint": "Images horizontales uniquement. La première est l'affiche principale.",
+      "tickets": "Catégories de billets",
+      "dates": "Dates et ventes"
+    },
+    "fields": {
+      "title": "Titre",
+      "category": "Catégorie",
+      "description": "Description",
+      "city": "Ville",
+      "venue": "Lieu",
+      "startAt": "Début",
+      "endAt": "Fin",
+      "salesEndAt": "Fin des ventes",
+      "salesEndAtHint": "Au plus tard à la fin de l'événement.",
+      "free": "Événement gratuit",
+      "freeHint": "Les billets sont délivrés sans paiement (réservation obligatoire).",
+      "ticketName": "Nom",
+      "ticketPrice": "Prix (FCFA)",
+      "ticketCapacity": "Capacité"
+    },
+    "errors": {
+      "endBeforeStart": "La fin doit être postérieure au début.",
+      "salesAfterEnd": "Les ventes doivent se terminer avant la fin de l'événement.",
+      "noTickets": "Ajoutez au moins une catégorie de billets.",
+      "noVisual": "Ajoutez au moins un visuel horizontal.",
+      "capacityBelowSold": "Capacité minimale : {{sold}} (billets déjà vendus)."
+    },
+    "stats": {
+      "sold": "Billets vendus",
+      "revenue": "Ventes",
+      "revenueHint": "Hors frais de service",
+      "orders": "Commandes",
+      "salesEnd": "Fin des ventes : {{date}}"
+    },
+    "sales": {
+      "title": "Ventes par catégorie",
+      "gauge": "Jauge totale"
+    },
+    "participants": {
+      "title": "Participants",
+      "subtitle_one": "{{count}} commande",
+      "subtitle_other": "{{count}} commandes",
+      "empty": "Aucun billet vendu pour le moment.",
+      "reference": "Billet",
+      "holder": "Participant",
+      "type": "Catégorie",
+      "quantity": "Quantité",
+      "total": "Montant payé",
+      "status": "Statut",
+      "purchasedAt": "Acheté le"
+    },
+    "cancel": {
+      "button": "Annuler l'événement",
+      "title": "Annuler « {{title}} »",
+      "confirm": "Annuler l'événement",
+      "body": "Tous les participants seront remboursés automatiquement, frais de service inclus, et prévenus par notification.",
+      "tickets": "Billets valides remboursés",
+      "refundTotal": "Montant total remboursé",
+      "irreversible": "Cette action est définitive : les billets ne pourront plus être utilisés.",
+      "done_one": "Événement annulé : {{count}} billet remboursé ({{amount}}).",
+      "done_other": "Événement annulé : {{count}} billets remboursés ({{amount}}).",
+      "cancelledNotice": "Événement annulé : les participants ont été remboursés."
+    }
+  },
+  "ticketControl": {
+    "title": "Contrôle des billets",
+    "subtitle": "Saisissez ou scannez le code du billet à l'entrée.",
+    "codeLabel": "Code du billet",
+    "codePlaceholder": "PD-TK-…",
+    "verify": "Vérifier",
+    "scan": "Scanner",
+    "stopScan": "Arrêter",
+    "result": {
+      "valid": "Valide",
+      "used": "Déjà utilisé",
+      "invalid": "Invalide"
+    },
+    "people_one": "{{count}} personne",
+    "people_other": "{{count}} personnes",
+    "usedHint": "Le billet {{reference}} a déjà été présenté à l'entrée.",
+    "invalidHint": "Aucun billet valide ne correspond au code « {{code}} ».",
+    "history": "Derniers contrôles",
+    "demoTitle": "Codes de démonstration",
+    "camera": {
+      "preview": "Aperçu de la caméra",
+      "unsupported": "Caméra non disponible sur cet appareil : saisissez le code du billet.",
+      "denied": "Accès à la caméra refusé. Autorisez-le dans votre navigateur ou saisissez le code.",
+      "noDetector": "Lecture automatique des QR codes non prise en charge par ce navigateur : saisissez le code affiché sous le QR code."
+    }
+  },
+  "listings": {
+    "title": "Biens en location",
+    "subtitle": "Vos biens proposés en location longue durée.",
+    "new": "Nouveau bien",
+    "empty": "Aucun bien pour le moment.",
+    "saved": "Bien enregistré.",
+    "submitted": "Bien soumis pour validation.",
+    "submitConfirm": "L'annonce sera vérifiée par l'équipe Paradis Direct avant publication.",
+    "furnished": "Meublé",
+    "unfurnished": "Non meublé",
+    "rooms_one": "{{count}} pièce",
+    "rooms_other": "{{count}} pièces",
+    "monthlyTotal": "Total mensuel (loyer + charges)",
+    "noSlots": "Aucun créneau proposé.",
+    "removeSlot": "Retirer le créneau du {{date}}",
+    "columns": {
+      "title": "Bien",
+      "type": "Type",
+      "size": "Surface",
+      "rent": "Loyer",
+      "available": "Disponible le",
+      "status": "Statut"
+    },
+    "sections": {
+      "general": "Description du bien",
+      "terms": "Conditions financières",
+      "visits": "Créneaux de visite",
+      "visitsHint": "Les candidats choisissent parmi ces créneaux pour demander une visite."
+    },
+    "fields": {
+      "title": "Titre de l'annonce",
+      "type": "Type de bien",
+      "furnished": "Meublé",
+      "surface": "Surface (m²)",
+      "rooms": "Nombre de pièces",
+      "city": "Ville",
+      "district": "Quartier",
+      "description": "Description",
+      "rent": "Loyer mensuel (FCFA)",
+      "charges": "Charges mensuelles (FCFA)",
+      "deposit": "Caution (FCFA)",
+      "availableFrom": "Disponible à partir du",
+      "visitSlot": "Nouveau créneau"
+    }
+  },
+  "applications": {
+    "title": "Candidatures",
+    "subtitle": "Dossiers et demandes de visite reçus pour vos biens.",
+    "empty": "Aucune candidature.",
+    "tabs": { "toProcess": "À traiter", "all": "Toutes" },
+    "documents": "Justificatifs",
+    "noDocuments": "Aucun justificatif joint.",
+    "visit": "Visite demandée",
+    "noVisit": "Pas de visite demandée",
+    "accept": "Accepter le dossier",
+    "confirmVisit": "Confirmer la visite",
+    "confirm": {
+      "accept": {
+        "title": "Accepter la candidature",
+        "action": "Accepter",
+        "body": "Le dossier de {{name}} pour « {{title}} » sera accepté et le candidat notifié. Le bien passera au statut « Réservée »."
+      },
+      "reject": {
+        "title": "Refuser la candidature",
+        "action": "Refuser",
+        "body": "Le dossier de {{name}} pour « {{title}} » sera refusé et le candidat notifié."
+      },
+      "confirmVisit": {
+        "title": "Confirmer la visite",
+        "action": "Confirmer",
+        "body": "{{name}} sera notifié que la visite de « {{title}} » est confirmée."
+      }
+    },
+    "done": {
+      "accept": "Candidature acceptée, candidat notifié.",
+      "reject": "Candidature refusée, candidat notifié.",
+      "confirmVisit": "Visite confirmée, candidat notifié."
+    }
+  },
+  "leases": {
+    "title": "Contrats et loyers",
+    "subtitle": "Vos baux, leur signature, l'échéancier de chaque locataire et les impayés.",
+    "empty": "Aucun contrat pour le moment.",
+    "unpaidTitle_one": "{{count}} loyer impayé",
+    "unpaidTitle_other": "{{count}} loyers impayés",
+    "unpaidBody": "Montant en retard : {{amount}}. Relancez le locataire depuis l'échéancier.",
+    "period": "Durée du bail",
+    "rent": "Loyer + charges",
+    "deposit": "Caution",
+    "document": "Contrat",
+    "openDocument": "Ouvrir le PDF",
+    "schedule": "Échéancier",
+    "noSchedule": "Aucune échéance générée.",
+    "paidOn": "le {{date}}",
+    "remind": "Relancer",
+    "reminded": "Relance envoyée à {{name}}.",
+    "columns": {
+      "period": "Mois",
+      "dueDate": "Échéance",
+      "amount": "Montant",
+      "status": "Statut"
+    },
+    "inventory": {
+      "entry": "État des lieux d'entrée",
+      "exit": "État des lieux de sortie",
+      "status": { "toSchedule": "À planifier", "scheduled": "Planifié", "done": "Réalisé" }
+    }
+  },
+  "payouts": {
+    "title": "Revenus et reversements",
+    "method": "Reversements FlexPay sur {{label}}",
+    "noMethod": "Aucune coordonnée de reversement : ajoutez un compte Mobile Money ou bancaire pour recevoir vos revenus.",
+    "addMethod": "Compléter mon profil",
+    "export": "Exporter le relevé",
+    "empty": "Aucun reversement.",
+    "filterStatus": "Filtrer par statut",
+    "allStatuses": "Tous les statuts",
+    "totals": {
+      "gross": "Montant brut reversé",
+      "penalties": "Pénalités retenues",
+      "net": "Net reçu",
+      "upcoming": "À venir",
+      "upcomingHint_one": "{{count}} reversement programmé",
+      "upcomingHint_other": "{{count}} reversements programmés"
+    },
+    "columns": {
+      "reference": "Référence",
+      "kind": "Type",
+      "object": "Objet",
+      "date": "Date",
+      "gross": "Brut",
+      "penalties": "Pénalités",
+      "net": "Net",
+      "status": "Statut"
+    }
+  },
+  "claims": {
+    "title": "Réclamations transmises",
+    "subtitle": "Réclamations de clients que le support vous a transmises.",
+    "empty": "Aucune réclamation transmise.",
+    "thread": "Échanges",
+    "info": "Informations",
+    "assignee": "Agent support",
+    "createdAt": "Ouverte le",
+    "replyLabel": "Votre réponse",
+    "replyHint": "Visible par le client et par le support.",
+    "replySent": "Réponse envoyée.",
+    "closedNotice": "Cette réclamation est clôturée.",
+    "roles": { "client": "Client", "partner": "Partenaire", "support": "Support Paradis Direct" },
+    "columns": {
+      "number": "Réclamation",
+      "category": "Catégorie",
+      "related": "Concerne",
+      "client": "Client",
+      "priority": "Priorité",
+      "updated": "Mise à jour",
+      "status": "Statut"
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "unread": "non lue"
+  },
+  "profile": {
+    "title": "Profil",
+    "subtitle": "Votre entreprise, vos coordonnées et vos reversements.",
+    "status": "Statut du compte",
+    "activities": "Activités",
+    "activitiesHint": "Pour ajouter une activité, contactez l'équipe Paradis Direct.",
+    "memberSince": "Partenaire depuis",
+    "passwordChanged": "Mot de passe modifié.",
+    "sections": {
+      "company": "Entreprise et coordonnées",
+      "payout": "Coordonnées de reversement FlexPay",
+      "payoutHint": "Compte sur lequel vos revenus sont reversés.",
+      "account": "Compte",
+      "password": "Mot de passe"
+    },
+    "fields": {
+      "companyName": "Raison sociale",
+      "firstName": "Prénom du responsable",
+      "lastName": "Nom du responsable",
+      "email": "Email",
+      "emailHint": "Pour changer d'email, contactez le support.",
+      "phone": "Téléphone",
+      "address": "Adresse",
+      "city": "Ville",
+      "taxId": "IFU / RCCM",
+      "taxIdHint": "Identifiant fiscal ou numéro du registre du commerce."
+    },
+    "payout": {
+      "kind": "Mode de reversement",
+      "kinds": { "mobileMoney": "Mobile Money", "bank": "Virement bancaire" },
+      "operator": "Opérateur",
+      "number": "Numéro Mobile Money",
+      "bank": "Banque",
+      "iban": "IBAN / RIB",
+      "holder": "Titulaire du compte",
+      "preview": "Affiché comme : {{label}}"
+    },
+    "password": {
+      "current": "Mot de passe actuel",
+      "next": "Nouveau mot de passe",
+      "confirm": "Confirmer le nouveau mot de passe",
+      "hint": "8 caractères minimum, avec des lettres et des chiffres.",
+      "submit": "Changer le mot de passe"
+    },
+    "errors": {
+      "phone": "Numéro de téléphone invalide.",
+      "iban": "IBAN ou RIB incomplet.",
+      "passwordLength": "8 caractères minimum.",
+      "passwordMix": "Utilisez des lettres et des chiffres.",
+      "passwordMatch": "Les deux mots de passe ne correspondent pas."
+    }
+  },
+  "demoNotifications": {
+    "cancellationWarning": {
+      "title": "Avertissement {{count}}/{{tolerance}}",
+      "body": "Annulation comptabilisée : {{count}} sur {{tolerance}} tolérées sur 12 mois."
+    },
+    "accountBlocked": {
+      "title": "Compte bloqué",
+      "body": "Votre compte est bloqué après {{count}} annulations en 12 mois. Vos établissements sont suspendus."
+    },
+    "bookingCancelledForClient": {
+      "title": "Réservation annulée par l'établissement",
+      "body": "{{name}} a annulé la réservation {{reference}}. Vous serez remboursé intégralement ({{amount}})."
+    },
+    "eventCancelledForClient": {
+      "title": "Événement annulé",
+      "body": "« {{title}} » est annulé. Votre billet est remboursé ({{amount}})."
+    },
+    "application_accept": {
+      "title": "Candidature acceptée",
+      "body": "Votre dossier pour « {{title}} » a été accepté par le bailleur."
+    },
+    "application_reject": {
+      "title": "Candidature refusée",
+      "body": "Votre dossier pour « {{title}} » n'a pas été retenu."
+    },
+    "application_confirmVisit": {
+      "title": "Visite confirmée",
+      "body": "Le bailleur confirme votre visite de « {{title}} »."
+    },
+    "rentReminder": {
+      "title": "Rappel de loyer",
+      "body": "Votre loyer de {{period}} ({{amount}}) est en attente de paiement."
+    }
+  }
+}

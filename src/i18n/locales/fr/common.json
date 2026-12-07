@@ -1,0 +1,308 @@
+{
+  "app": {
+    "name": "Paradis Direct",
+    "spaces": {
+      "client": "Espace Client",
+      "partner": "Espace Partenaire",
+      "admin": "Administration"
+    },
+    "backToSite": "Retour au site",
+    "switchSpace": "Changer d'espace",
+    "profile": "Mon profil",
+    "logout": "Se déconnecter",
+    "openMenu": "Ouvrir le menu",
+    "closeMenu": "Fermer le menu",
+    "language": "Langue",
+    "demoMode": "Mode démo",
+    "breadcrumb": "Fil d’Ariane",
+    "search": "Rechercher un écran…",
+    "searchEmpty": "Aucun écran ne correspond.",
+    "collapseMenu": "Réduire le menu",
+    "expandMenu": "Déplier le menu",
+    "languages": {
+      "fr": "Français",
+      "en": "English"
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "empty": "Aucune notification",
+    "markAllRead": "Tout marquer comme lu",
+    "unread_one": "{{count}} non lue",
+    "unread_other": "{{count}} non lues",
+    "seeAll": "Voir toutes les notifications"
+  },
+  "auth": {
+    "title": "Connexion à votre espace",
+    "subtitle": "Clients, partenaires et équipe Paradis Direct.",
+    "email": "Adresse email",
+    "emailPlaceholder": "vous@exemple.com",
+    "password": "Mot de passe",
+    "forgotPassword": "Mot de passe oublié ?",
+    "submit": "Se connecter",
+    "submitting": "Connexion…",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
+    "noAccount": "Pas encore de compte ?",
+    "register": "Créer un compte sur le site",
+    "demoTitle": "Comptes de démonstration",
+    "demoHint": "Mot de passe de tous les comptes : {{password}}",
+    "errors": {
+      "emailRequired": "Saisissez votre adresse email.",
+      "emailInvalid": "Adresse email invalide.",
+      "passwordRequired": "Saisissez votre mot de passe.",
+      "invalidCredentials": "Email ou mot de passe incorrect.",
+      "tooManyAttempts": "Trop de tentatives. Réessayez dans quelques minutes.",
+      "disabled": "Ce compte est désactivé. Contactez le support.",
+      "unavailable": "Service indisponible. Réessayez plus tard."
+    }
+  },
+  "actions": {
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "close": "Fermer",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "view": "Voir",
+    "details": "Détails",
+    "back": "Retour",
+    "next": "Suivant",
+    "previous": "Précédent",
+    "search": "Rechercher",
+    "filter": "Filtrer",
+    "reset": "Réinitialiser",
+    "export": "Exporter",
+    "download": "Télécharger",
+    "upload": "Ajouter un fichier",
+    "send": "Envoyer",
+    "submit": "Soumettre",
+    "approve": "Valider",
+    "reject": "Refuser",
+    "retry": "Réessayer",
+    "create": "Créer",
+    "add": "Ajouter",
+    "seeAll": "Tout voir"
+  },
+  "states": {
+    "loading": "Chargement…",
+    "error": "Impossible de charger les données.",
+    "empty": "Rien à afficher pour le moment.",
+    "noResults": "Aucun résultat pour ces critères.",
+    "saved": "Modifications enregistrées.",
+    "readOnly": "Lecture seule"
+  },
+  "table": {
+    "rows_one": "{{count}} élément",
+    "rows_other": "{{count}} éléments",
+    "sortAsc": "Trier par ordre croissant",
+    "sortDesc": "Trier par ordre décroissant",
+    "actions": "Actions"
+  },
+  "pagination": {
+    "label": "Pagination",
+    "previous": "Page précédente",
+    "next": "Page suivante",
+    "page": "Page {{page}}"
+  },
+  "period": {
+    "label": "Période",
+    "today": "Aujourd'hui",
+    "7d": "7 jours",
+    "30d": "30 jours",
+    "90d": "90 jours",
+    "12m": "12 mois",
+    "vsPrevious": "vs période précédente"
+  },
+  "account": {
+    "pendingTitle": "Compte en cours de validation",
+    "pendingBody": "L'équipe Paradis Direct vérifie votre compte. Vous pouvez préparer vos fiches ; elles seront publiées après validation.",
+    "blockedTitle": "Compte bloqué",
+    "blockedBody": "Votre compte est bloqué après des annulations répétées. Vos offres sont retirées de la recherche et votre espace est en consultation seule. Contactez le support pour régulariser votre situation."
+  },
+  "errors": {
+    "forbiddenTitle": "Accès refusé",
+    "forbiddenBody": "Votre compte n'a pas accès à cet espace.",
+    "notFoundTitle": "Page introuvable",
+    "notFoundBody": "Cette page n'existe pas ou a été déplacée.",
+    "goHome": "Retour à mon espace",
+    "comingSoon": "Écran en cours de développement."
+  },
+  "roles": {
+    "client": "Client",
+    "partner": "Partenaire",
+    "admin": "Administrateur",
+    "activities": {
+      "host": "Hébergeur",
+      "organizer": "Organisateur d'événements",
+      "landlord": "Bailleur"
+    },
+    "adminRoles": {
+      "superAdmin": "Super-administrateur",
+      "admin": "Administrateur",
+      "manager": "Gestionnaire",
+      "support": "Agent support",
+      "realEstate": "Gestionnaire immobilier",
+      "finance": "Finance"
+    }
+  },
+  "status": {
+    "account": {
+      "active": "Actif",
+      "pending": "En attente de validation",
+      "blocked": "Bloqué",
+      "disabled": "Désactivé"
+    },
+    "booking": {
+      "pending": "En attente",
+      "confirmed": "Confirmée",
+      "modified": "Confirmée — modifiée",
+      "cancelledByClient": "Annulée par le client",
+      "cancelledByPartner": "Annulée par le partenaire",
+      "cancelledByAdmin": "Annulée par l'administrateur",
+      "refunding": "Remboursement en cours",
+      "refunded": "Remboursée",
+      "completed": "Terminée",
+      "expired": "Expirée"
+    },
+    "establishment": {
+      "draft": "Brouillon",
+      "pending": "En attente de validation",
+      "approved": "Validé",
+      "disabled": "Désactivé",
+      "suspended": "Suspendu"
+    },
+    "event": {
+      "draft": "Brouillon",
+      "pending": "En attente de validation",
+      "published": "Publié",
+      "soldOut": "Complet",
+      "cancelled": "Annulé",
+      "ended": "Terminé"
+    },
+    "listing": {
+      "draft": "Brouillon",
+      "pending": "En attente de validation",
+      "published": "Publiée",
+      "reserved": "Réservée",
+      "rented": "Louée",
+      "archived": "Archivée"
+    },
+    "ticket": {
+      "valid": "Valide",
+      "used": "Utilisé",
+      "cancelled": "Annulé",
+      "refunded": "Remboursé"
+    },
+    "application": {
+      "visitRequested": "Visite demandée",
+      "submitted": "Dossier déposé",
+      "accepted": "Acceptée",
+      "rejected": "Refusée",
+      "withdrawn": "Retirée"
+    },
+    "signature": {
+      "toSign": "À signer",
+      "partiallySigned": "Partiellement signé",
+      "signed": "Signé",
+      "expired": "Expiré"
+    },
+    "lease": {
+      "draft": "Brouillon",
+      "active": "En cours",
+      "ended": "Terminé",
+      "terminated": "Résilié"
+    },
+    "rent": {
+      "upcoming": "À venir",
+      "due": "À payer",
+      "paid": "Payé",
+      "late": "En retard"
+    },
+    "claim": {
+      "open": "Ouverte",
+      "inProgress": "En cours de traitement",
+      "waitingClient": "En attente du client",
+      "forwarded": "Transmise au partenaire",
+      "resolved": "Résolue",
+      "closed": "Clôturée",
+      "rejected": "Rejetée"
+    },
+    "priority": {
+      "low": "Basse",
+      "normal": "Normale",
+      "high": "Haute",
+      "urgent": "Urgente"
+    },
+    "payment": {
+      "pending": "En attente",
+      "paid": "Validé",
+      "failed": "Échoué",
+      "partiallyRefunded": "Remboursé partiellement",
+      "refunded": "Remboursé"
+    },
+    "payout": {
+      "scheduled": "Programmé",
+      "processing": "En cours",
+      "done": "Effectué",
+      "failed": "Échoué"
+    }
+  },
+  "domain": {
+    "serviceFee": "Frais de service",
+    "total": "Total",
+    "stayAmount": "Prix du séjour",
+    "guests_one": "{{count}} voyageur",
+    "guests_other": "{{count}} voyageurs",
+    "categories": {
+      "hotel": "Hôtel",
+      "residence": "Résidence",
+      "guesthouse": "Maison d'hôtes",
+      "apartment": "Appartement",
+      "villa": "Villa",
+      "ecolodge": "Écolodge"
+    },
+    "eventCategories": {
+      "festival": "Festival",
+      "concert": "Concert",
+      "culture": "Culture",
+      "sport": "Sport",
+      "conference": "Conférence",
+      "excursion": "Excursion"
+    },
+    "propertyTypes": {
+      "studio": "Studio",
+      "apartment": "Appartement",
+      "house": "Maison",
+      "villa": "Villa",
+      "office": "Bureau"
+    },
+    "claimCategories": {
+      "stay": "Hébergement",
+      "payment": "Paiement",
+      "refund": "Remboursement",
+      "event": "Événement",
+      "rental": "Location",
+      "partnerBehaviour": "Comportement d'un partenaire",
+      "other": "Autre"
+    },
+    "paymentMethods": {
+      "mobileMoney": "Mobile Money",
+      "card": "Carte bancaire"
+    },
+    "paymentKinds": {
+      "stay": "Séjour",
+      "modification": "Complément de modification",
+      "ticket": "Billets",
+      "rent": "Loyer",
+      "moveIn": "Entrée dans les lieux"
+    },
+    "payoutKinds": {
+      "stayPayout": "Reversement séjour",
+      "ticketPayout": "Reversement billetterie",
+      "rentPayout": "Reversement loyer",
+      "refund": "Remboursement",
+      "depositReturn": "Restitution de caution"
+    }
+  }
+}

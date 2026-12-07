@@ -1,0 +1,1479 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "sectionAccounts": "Accounts",
+    "users": "Users",
+    "partners": "Partners",
+    "sectionCatalog": "Catalogue",
+    "establishments": "Properties",
+    "events": "Events",
+    "rentals": "Rentals and leases",
+    "media": "Media",
+    "sectionOperations": "Operations",
+    "bookings": "Bookings",
+    "penalties": "Cancellations and penalties",
+    "payments": "Payments and payouts",
+    "sectionSupport": "Support",
+    "claims": "Claims",
+    "assistant": "AI assistant",
+    "sectionPlatform": "Platform",
+    "categories": "Categories and places",
+    "contents": "Content",
+    "emails": "Notifications and emails",
+    "roles": "Roles and permissions",
+    "settings": "Settings",
+    "audit": "Audit log",
+    "profile": "Profile"
+  },
+  "common": {
+    "admin": "Administration",
+    "actionDone": "Action saved.",
+    "actionError": "The action could not be completed. Please try again.",
+    "forbiddenModule": "Your role does not give access to this module.",
+    "reason": "Reason",
+    "reasonDetails": "Details",
+    "reasonPlaceholder": "Explain the decision: this reason is kept in the audit log.",
+    "choose": "Choose…",
+    "auditNotice": "This action will be recorded in the audit log (author, date, reason).",
+    "history": "Action history",
+    "noHistory": "No action recorded.",
+    "allStatuses": "All statuses",
+    "all": "All",
+    "yes": "Yes",
+    "no": "No",
+    "demoLocal": "Demo: change kept until the page is reloaded.",
+    "notFound": "Item not found.",
+    "createdAt": "Created on",
+    "updatedAt": "Updated",
+    "status": "Status",
+    "actions": "Actions",
+    "open": "Open",
+    "name": "Name",
+    "email": "Email",
+    "phone": "Phone",
+    "city": "City",
+    "date": "Date",
+    "amount": "Amount",
+    "reference": "Reference",
+    "client": "Client",
+    "partner": "Partner",
+    "none": "—",
+    "editLanguage": "Editing language",
+    "missingTranslation": "Missing translation",
+    "missingTranslationList": "Translation to complete: {{langs}}. Both languages are required to save."
+  },
+  "errors": {
+    "notFound": "Item not found.",
+    "alreadyApproved": "You have already approved this payout: a second person must approve it.",
+    "notAllowed": "Action not allowed for your role.",
+    "categoryKeyTaken": "This key already exists for this category type.",
+    "categoryInUse": "Category used by offers: disable it instead of deleting it.",
+    "placeInUse": "Place linked to offers: it cannot be deleted."
+  },
+  "auditObjects": {
+    "user": "User",
+    "partner": "Partner",
+    "establishment": "Property",
+    "event": "Event",
+    "listing": "Listing",
+    "media": "Media",
+    "booking": "Booking",
+    "cancellation": "Cancellation",
+    "payment": "Payment",
+    "payout": "Payout",
+    "claim": "Claim",
+    "conversation": "Conversation",
+    "knowledge": "FAQ article",
+    "category": "Category",
+    "place": "Place",
+    "content": "Content",
+    "emailTemplate": "Email template",
+    "role": "Role",
+    "settings": "Settings"
+  },
+  "auditActions": {
+    "userEnable": "Account enabled",
+    "userDisable": "Account disabled",
+    "userResetPassword": "Password reset",
+    "partnerValidate": "Partner approved",
+    "partnerBlock": "Partner blocked",
+    "partnerUnblock": "Partner unblocked",
+    "establishmentValidate": "Property approved",
+    "establishmentReject": "Property rejected",
+    "establishmentRequestChanges": "Changes requested",
+    "establishmentDisable": "Property disabled",
+    "eventValidate": "Event approved",
+    "eventReject": "Event rejected",
+    "eventFeature": "Event featured",
+    "eventUnfeature": "Event no longer featured",
+    "eventQuota": "Accommodation quota updated",
+    "listingValidate": "Listing approved",
+    "listingReject": "Listing rejected",
+    "mediaApprove": "Media accepted",
+    "mediaReject": "Media rejected",
+    "mediaRequirements": "Media requirements updated",
+    "bookingCancel": "Exceptional cancellation",
+    "bookingModify": "Exceptional change",
+    "bookingRehouse": "Guest rehoused",
+    "penaltyWaive": "Penalty waived",
+    "cancellationForceMajeure": "Qualified as force majeure",
+    "payoutApprove": "Payout approved",
+    "payoutRetry": "Payout retried",
+    "paymentReconcile": "Bank reconciliation",
+    "refundCreate": "Refund issued",
+    "claimReply": "Reply sent",
+    "claimRequestInfo": "Information requested from client",
+    "claimAssign": "Claim assigned",
+    "claimForward": "Forwarded to partner",
+    "claimResolve": "Claim resolved",
+    "claimClose": "Claim closed",
+    "claimReject": "Claim rejected",
+    "assistantTakeover": "Conversation taken over by an agent",
+    "assistantReply": "Agent reply",
+    "assistantClose": "Conversation closed",
+    "assistantSettings": "Assistant settings updated",
+    "knowledgeCreate": "FAQ article created",
+    "knowledgeUpdate": "FAQ article updated",
+    "knowledgeDelete": "FAQ article deleted",
+    "categoryCreate": "Category created",
+    "categoryUpdate": "Category updated",
+    "categoryDelete": "Category deleted",
+    "placeCreate": "Place created",
+    "placeUpdate": "Place updated",
+    "placeDelete": "Place deleted",
+    "contentUpdate": "Content updated",
+    "emailTemplateUpdate": "Email template updated",
+    "rolesUpdate": "Permissions updated",
+    "adminRoleAssign": "Role assigned",
+    "settingsUpdate": "Settings updated",
+    "profileUpdate": "Profile updated"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "subtitle": "Hello {{name}}, here is the platform activity.",
+    "range": "From {{from}} to {{to}} · compared with the previous period of the same length",
+    "hoursValue": "{{value}} h",
+    "outOf5": "{{value}} / 5",
+    "chart": {
+      "title": "Activity trend",
+      "byDay": "Bookings and collections per day",
+      "byMonth": "Bookings and collections per month",
+      "bookings": "Bookings",
+      "collected": "Collections",
+      "aria": "Trend chart: {{bookings}} bookings and {{amount}} collected over the displayed period."
+    },
+    "queue": {
+      "title": "Approval queue",
+      "subtitle_one": "{{count}} item awaiting your decision",
+      "subtitle_other": "{{count}} items awaiting your decision",
+      "empty": "Nothing to approve right now.",
+      "partners": "Partners",
+      "establishments": "Properties",
+      "events": "Events",
+      "listings": "Rental listings"
+    },
+    "blocks": {
+      "catalog": "Catalogue",
+      "activity": "Activity",
+      "finance": "Finance",
+      "reliability": "Partner reliability",
+      "support": "Support",
+      "assistant": "AI assistant",
+      "agency": "Real estate agency"
+    },
+    "cards": {
+      "users": "Users",
+      "partnersActive": "Active partners",
+      "partnersPending": "Pending partners",
+      "partnersBlocked": "Blocked partners",
+      "establishments": "Properties",
+      "events": "Events",
+      "listings": "Rental properties",
+      "bookings": "Bookings",
+      "modifications": "Changes",
+      "cancellationsClient": "Cancellations by clients",
+      "cancellationsPartner": "Cancellations by partners",
+      "cancellationsAdmin": "Exceptional cancellations",
+      "ticketsSold": "Tickets sold",
+      "collected": "Collections",
+      "payouts": "Payouts",
+      "refunds": "Refunds",
+      "serviceFees": "Service fees earned",
+      "pendingApproval": "Payouts to approve",
+      "penalties": "Penalties applied",
+      "blockedPartners": "Blocked partners",
+      "atThreshold": "Partners at threshold",
+      "atThresholdHint": "3 cancellations: blocked at the next one",
+      "openClaims": "Open claims",
+      "firstResponse": "Average first response time",
+      "overdue48h": "48-hour deadline overruns",
+      "conversations": "Conversations",
+      "aiResolution": "Resolved without an agent",
+      "transfers": "Handed over to an agent",
+      "satisfaction": "Satisfaction",
+      "rentsCollected": "Rent collected",
+      "unpaid": "Unpaid rent",
+      "leasesToSign": "Leases to sign"
+    }
+  },
+  "roles": {
+    "title": "Roles and permissions",
+    "subtitle": "What each team role can view, manage and approve.",
+    "saved": "Permission matrix saved.",
+    "warningTitle": "Local change in demo mode",
+    "warningBody": "Matrix changes are kept until the page is reloaded; saving them permanently goes through the API. The rights actually applied in the demo remain those of the default matrix.",
+    "matrixTitle": "Permission matrix",
+    "matrixSubtitle": "Click a chip to grant or remove an access level.",
+    "module": "Module",
+    "levels": {
+      "view": "View",
+      "manage": "Manage (create, edit, delete)",
+      "validate": "Approve"
+    },
+    "levelsShort": {
+      "view": "V",
+      "manage": "M",
+      "validate": "A"
+    },
+    "cellLabel": "{{level}} — {{module}} — {{role}}",
+    "modules": {
+      "dashboard": "Dashboard",
+      "users": "Users",
+      "partners": "Partners",
+      "partnerUnblock": "Partner unblocking",
+      "catalog": "Catalogue",
+      "bookings": "Bookings",
+      "penalties": "Cancellations and penalties",
+      "rentals": "Rentals and leases",
+      "claims": "Claims",
+      "assistant": "AI assistant",
+      "payments": "Payments and payouts",
+      "referential": "Categories, places and content",
+      "notifications": "Notifications and emails",
+      "roles": "Roles, permissions and settings",
+      "audit": "Audit log"
+    },
+    "moduleHints": {
+      "dashboard": "Indicators and approval queue",
+      "users": "Client and partner accounts",
+      "partners": "Account approval and blocking",
+      "partnerUnblock": "Lift a block after cancellations",
+      "catalog": "Properties, events, media",
+      "bookings": "Exceptional changes and cancellations",
+      "penalties": "Penalty waivers, force majeure",
+      "rentals": "Listings, applications, leases, rent",
+      "claims": "Claim handling",
+      "assistant": "Conversations and knowledge base",
+      "payments": "Collections, payouts, refunds",
+      "referential": "Reference data and information pages",
+      "notifications": "System email templates",
+      "roles": "Platform administration",
+      "audit": "Traceability of sensitive actions"
+    },
+    "you": "(you)",
+    "role": "Role",
+    "assign": "Change role",
+    "assigned": "Role assigned.",
+    "adminsTitle": "Paradis Direct team",
+    "adminsSubtitle": "Accounts with back-office access and their role.",
+    "assignTitle": "Role of {{name}}",
+    "newRole": "New role",
+    "assignBody": "The new role applies the next time the administrator signs in."
+  },
+  "settings": {
+    "title": "Settings",
+    "subtitle": "Platform deadlines, penalties, service fees and payment rules.",
+    "saved": "Settings saved.",
+    "demoNotice": "Default values come from the specification rules. In demo mode, changes are kept until the page is reloaded; in production, they are saved by the API and apply to new bookings.",
+    "restoreDefaults": "Default values",
+    "summaryTitle": "Rules that will apply",
+    "summary": {
+      "client": "Clients can change or cancel for free until {{free}} h before arrival, then with a penalty of {{rate}}% of the stay until {{limit}} h.",
+      "partner": "A partner may cancel {{tolerance}} times over {{months}} months; they are blocked at cancellation number {{next}}.",
+      "approval": "Payouts of {{amount}} or more require double approval.",
+      "expiry": "An unfinished payment expires after {{minutes}} minutes."
+    },
+    "units": {
+      "hours": "hours",
+      "percent": "%",
+      "count": "number",
+      "months": "months",
+      "amount": "FCFA",
+      "minutes": "minutes"
+    },
+    "errors": {
+      "invalid": "Enter a positive number.",
+      "percentMax": "The rate cannot exceed 100%.",
+      "integer": "Enter a whole number.",
+      "limitOrder": "Must be lower than the free change deadline."
+    },
+    "sections": {
+      "delays": {
+        "title": "Deadlines",
+        "subtitle": "Change and cancellation windows, support response time."
+      },
+      "penalties": {
+        "title": "Penalties and counter",
+        "subtitle": "Client and partner penalties, cancellation counter."
+      },
+      "fees": {
+        "title": "Service fees",
+        "subtitle": "Always paid by the client, per payment type."
+      },
+      "payments": {
+        "title": "Payments",
+        "subtitle": "Double approval of payouts and payment expiry."
+      }
+    },
+    "fields": {
+      "clientFreeChangeHours": {
+        "label": "Free change and cancellation",
+        "hint": "Before arrival"
+      },
+      "cancellationLimitHours": {
+        "label": "Cancellation deadline",
+        "hint": "Before arrival, client and partner"
+      },
+      "claimFirstResponseHours": {
+        "label": "First response to a claim",
+        "hint": "Business hours"
+      },
+      "clientLatePenaltyRate": {
+        "label": "Late client penalty",
+        "hint": "Share of the stay retained"
+      },
+      "partnerPenaltyRate": {
+        "label": "Partner penalty",
+        "hint": "Share of the cancelled stay"
+      },
+      "partnerCancellationTolerance": {
+        "label": "Tolerated cancellations",
+        "hint": "Blocked at the next one"
+      },
+      "partnerCancellationWindowMonths": {
+        "label": "Counter period",
+        "hint": "Rolling period"
+      },
+      "serviceFeeStayRate": {
+        "label": "Stay",
+        "hint": "On the stay price"
+      },
+      "serviceFeeTicketRate": {
+        "label": "Ticket",
+        "hint": "On the ticket price"
+      },
+      "serviceFeeRentRate": {
+        "label": "Rent",
+        "hint": "On rent including charges"
+      },
+      "payoutApprovalThreshold": {
+        "label": "Double approval threshold",
+        "hint": "Net payout amount"
+      },
+      "pendingPaymentExpiryMinutes": {
+        "label": "Pending payment expiry",
+        "hint": "Slot released afterwards"
+      }
+    }
+  },
+  "audit": {
+    "title": "Audit log",
+    "subtitle": "Every sensitive action: author, date, object and reason.",
+    "search": "Search an object, author, reason…",
+    "allActions": "All actions",
+    "allActors": "All authors",
+    "allObjects": "All objects",
+    "columns": {
+      "date": "Date",
+      "actor": "Author",
+      "action": "Action",
+      "object": "Object",
+      "objectType": "Object type",
+      "reason": "Reason"
+    }
+  },
+  "profile": {
+    "title": "My profile",
+    "subtitle": "Your details, your role and your account security.",
+    "language": "Preferred language",
+    "languages": {
+      "fr": "French",
+      "en": "English"
+    },
+    "role": "Role",
+    "memberSince": "Member since",
+    "roleReadOnly": "Your role is assigned by a super administrator.",
+    "manageRoles": "Manage roles",
+    "password": {
+      "title": "Password",
+      "subtitle": "Choose a password you don't use anywhere else.",
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Confirm new password",
+      "hint": "At least 8 characters.",
+      "submit": "Change password",
+      "saved": "Password changed.",
+      "errors": {
+        "currentRequired": "Enter your current password.",
+        "tooShort": "At least 8 characters.",
+        "same": "The new password must differ from the current one.",
+        "mismatch": "The two passwords do not match."
+      }
+    },
+    "recentTitle": "My recent actions",
+    "recentEmpty": "No action recorded."
+  },
+  "users": {
+    "title": "Users",
+    "subtitle": "Client, partner and administrator accounts.",
+    "searchPlaceholder": "Search a name, an email, a company…",
+    "allRoles": "All roles",
+    "exportFile": "users",
+    "columns": {
+      "roles": "Roles",
+      "createdAt": "Signed up",
+      "dates": "Stay dates",
+      "category": "Category"
+    },
+    "enabled": "Account enabled.",
+    "disabled": "Account disabled.",
+    "resetDone": "Reset email sent to {{email}}.",
+    "actions": {
+      "resetPassword": "Reset password",
+      "enable": "Enable account",
+      "disable": "Disable account"
+    },
+    "blockedHint": "Blocked partner account: unblocking is done from the partner page.",
+    "openPartner": "Open partner page",
+    "info": "Details",
+    "language": "Preferred language",
+    "languages": {
+      "fr": "French",
+      "en": "English"
+    },
+    "adminRole": "Administration role",
+    "id": "Identifier",
+    "bookings": "Bookings",
+    "claims": "Claims",
+    "count_one": "{{count}} item",
+    "count_other": "{{count}} items",
+    "noBookings": "No bookings.",
+    "noClaims": "No claims.",
+    "partnerProfile": "Partner profile",
+    "dialogs": {
+      "enableTitle": "Enable {{name}}'s account?",
+      "enableBody": "{{name}} will be able to sign in and use their space again.",
+      "disableTitle": "Disable {{name}}'s account?",
+      "disableBody": "{{name}} will no longer be able to sign in. Ongoing bookings and leases are kept.",
+      "resetTitle": "Reset the password?",
+      "resetBody": "A reset link will be sent to {{email}}. The current password will stop working."
+    }
+  },
+  "partners": {
+    "title": "Partners",
+    "subtitle": "Hosts, organisers and landlords: approval, reliability, blocking.",
+    "searchPlaceholder": "Search a company, a contact, an email…",
+    "allActivities": "All activities",
+    "exportFile": "partners",
+    "pendingQueue_one": "{{count}} partner account is awaiting your approval.",
+    "pendingQueue_other": "{{count}} partner accounts are awaiting your approval.",
+    "showPending": "Show",
+    "risk": {
+      "all": "All counters",
+      "threshold": "Cancellation threshold reached"
+    },
+    "columns": {
+      "company": "Company",
+      "contact": "Contact",
+      "activities": "Activities",
+      "cancellations": "Cancellations",
+      "createdAt": "Signed up",
+      "pricePerNight": "Price / night",
+      "event": "Event",
+      "ticketsSold": "Tickets sold",
+      "listing": "Property",
+      "type": "Type",
+      "rent": "Rent",
+      "net": "Net"
+    },
+    "thresholdBadge": "Threshold reached",
+    "counterValue": "{{count}} cancellations out of {{tolerance}} tolerated",
+    "validated": "Partner account approved.",
+    "blocked": "Partner blocked: their properties are suspended.",
+    "unblocked": "Partner unblocked.",
+    "actions": {
+      "openAccount": "User account",
+      "validate": "Approve account",
+      "block": "Block",
+      "unblock": "Unblock"
+    },
+    "blockedAlertTitle": "Partner blocked",
+    "blockedAlertBody": "Their properties are suspended and their space is read-only.",
+    "unblockReserved": "Unblocking is reserved for the super administrator.",
+    "pendingAlertTitle": "Account awaiting approval",
+    "pendingAlertBody": "Check the identity and company details before approving. Their listings will then be reviewed one by one.",
+    "stats": {
+      "establishments": "Properties",
+      "suspended_one": "{{count}} suspended",
+      "suspended_other": "{{count}} suspended",
+      "cancellations": "Cancellations over {{months}} months",
+      "penaltiesDue": "Penalties due",
+      "waived": "{{amount}} waived",
+      "paidOut": "Paid out"
+    },
+    "tabs": {
+      "establishments": "Properties",
+      "events": "Events",
+      "listings": "Rentals",
+      "cancellations": "Cancellations and penalties",
+      "payouts": "Payouts"
+    },
+    "empty": {
+      "establishments": "No properties.",
+      "events": "No events.",
+      "listings": "No rental properties.",
+      "payouts": "No payouts."
+    },
+    "info": "Details",
+    "payoutMethod": "Payout method",
+    "payoutKinds": {
+      "mobileMoney": "Mobile Money",
+      "bank": "Bank transfer"
+    },
+    "noPayoutMethod": "Not provided",
+    "counter": "Cancellation counter",
+    "counterHint": "{{tolerance}} cancellations tolerated over the period; automatic blocking at number {{next}}.",
+    "dialogs": {
+      "validateTitle": "Approve {{name}}'s account?",
+      "validateBody": "The partner gets access to every feature of their space. Their listings still require approval.",
+      "blockTitle": "Block {{name}}?",
+      "blockBody": "The account becomes read-only and its offers are removed from search. Confirmed bookings are kept.",
+      "blockEffect_one": "{{count}} published property will be suspended.",
+      "blockEffect_other": "{{count}} published properties will be suspended.",
+      "blockNoEffect": "No published property to suspend.",
+      "unblockTitle": "Unblock {{name}}?",
+      "unblockBody": "The account becomes active again. Current counter: {{count}} out of {{tolerance}} tolerated.",
+      "unblockEffect_one": "{{count}} suspended property will be back online.",
+      "unblockEffect_other": "{{count}} suspended properties will be back online."
+    },
+    "blockReasons": {
+      "repeatedCancellations": "Repeated cancellations",
+      "fraud": "Fraud or suspected fraud",
+      "nonCompliance": "Breach of partner terms",
+      "complaints": "Serious client complaints",
+      "other": "Other reason"
+    },
+    "notify": {
+      "validatedTitle": "Account approved",
+      "validatedBody": "Your partner account is approved: you can publish your offers.",
+      "blockedTitle": "Account blocked",
+      "blockedBody": "Your account is blocked and your offers are removed from search. Reason: {{reason}}",
+      "unblockedTitle": "Account unblocked",
+      "unblockedBody": "Your account is active again and your properties are back online."
+    }
+  },
+  "penalties": {
+    "title": "Cancellations and penalties",
+    "subtitle": "Rolling {{months}}-month counter, {{tolerance}} cancellations tolerated: penalties, force majeure and blocking.",
+    "tabs": {
+      "partners": "By partner",
+      "cancellations": "Cancellations",
+      "blocks": "Blocking log"
+    },
+    "searchPlaceholder": "Search a partner, a booking, a reason…",
+    "allPartners": "All partners",
+    "allFlags": "All cancellations",
+    "thresholdAlert_one": "{{count}} partner has reached the cancellation threshold without being blocked",
+    "thresholdAlert_other": "{{count}} partners have reached the cancellation threshold without being blocked",
+    "columns": {
+      "booking": "Booking",
+      "penalty": "Penalty",
+      "flags": "Qualification",
+      "counter": "Counter ({{months}} months)",
+      "penaltiesDue": "Penalties due",
+      "waived": "Penalties waived",
+      "lastCancellation": "Last cancellation",
+      "action": "Action",
+      "author": "Author"
+    },
+    "flags": {
+      "forceMajeure": "Force majeure",
+      "waived": "Penalty waived",
+      "outsideWindow": "Outside period",
+      "counted": "Counted",
+      "due": "Penalty due"
+    },
+    "actions": {
+      "waive": "Waive penalty",
+      "forceMajeure": "Force majeure"
+    },
+    "waived": "Penalty waived.",
+    "qualified": "Cancellation qualified as force majeure.",
+    "noCancellations": "No cancellations.",
+    "noBlocks": "No blocking recorded.",
+    "exportFile": "partner-cancellations",
+    "dialogs": {
+      "waiveTitle": "Waive the penalty for {{ref}}?",
+      "waiveBody": "The {{amount}} penalty will not be deducted from {{partner}}'s next payouts. The cancellation still counts.",
+      "forceTitle": "Qualify {{ref}} as force majeure?",
+      "forceBody": "The cancellation no longer counts and the {{amount}} penalty is waived.",
+      "forceCounter": "{{partner}}'s counter: {{from}} → {{to}} out of {{tolerance}} tolerated.",
+      "forceOutside": "This cancellation is already outside the counter period: the counter does not change.",
+      "forceBlockedHint": "The partner stays blocked: unblocking is the super administrator's decision."
+    }
+  },
+  "establishments": {
+    "title": "Properties",
+    "subtitle": "Review of listings submitted by hosts and catalogue follow-up.",
+    "tabs": {
+      "queue": "Review queue",
+      "all": "All properties"
+    },
+    "queueEmpty": "No property awaiting review",
+    "queueEmptyHint": "All submitted listings have been processed.",
+    "searchPlaceholder": "Name, partner, city…",
+    "allCategories": "All categories",
+    "allCities": "All cities",
+    "mediaCount": "{{photos}} photos · {{videos}} videos",
+    "columns": {
+      "name": "Property",
+      "category": "Category",
+      "media": "Media",
+      "submitted": "Submitted",
+      "price": "Price / night",
+      "capacity": "Capacity"
+    },
+    "actions": {
+      "requestChanges": "Request changes",
+      "disable": "Disable",
+      "reactivate": "Reactivate"
+    },
+    "dialogs": {
+      "validateTitle": "Approve “{{name}}”?",
+      "validateBody": "The listing will be published and visible in the site search. The partner is notified.",
+      "rejectTitle": "Reject “{{name}}”",
+      "rejectBody": "The listing is rejected and disabled. The reason is sent to the partner.",
+      "rejectConfirm": "Reject listing",
+      "requestChangesTitle": "Request changes — {{name}}",
+      "requestChangesBody": "The listing goes back to draft: the partner fixes it and submits it again. Describe the expected changes precisely.",
+      "requestChangesConfirm": "Send request",
+      "disableTitle": "Disable “{{name}}”",
+      "disableBody": "The listing is removed from search; confirmed bookings are kept. The partner is notified.",
+      "disableConfirm": "Disable"
+    },
+    "done": {
+      "validate": "“{{name}}” is approved and published.",
+      "reject": "“{{name}}” has been rejected.",
+      "requestChanges": "Change request sent for “{{name}}”.",
+      "disable": "“{{name}}” is disabled."
+    },
+    "detail": {
+      "info": "Information",
+      "photo": "Photo {{index}}",
+      "noPhotos": "No photos",
+      "reviewNote": "Latest feedback from the team",
+      "suspendedTitle": "Listing suspended",
+      "suspendedBody": "The partner is blocked: the listing will be reactivated when they are unblocked."
+    },
+    "notes": {
+      "title": "Internal notes",
+      "subtitle": "Only visible to the Paradis Direct team.",
+      "label": "New note",
+      "placeholder": "Check done, point of attention…",
+      "empty": "No notes",
+      "added": "Note added."
+    },
+    "notify": {
+      "validateTitle": "Property approved",
+      "validateBody": "“{{name}}” is now published on Paradis Direct.",
+      "rejectTitle": "Property rejected",
+      "rejectBody": "“{{name}}” was not approved. Reason: {{reason}}",
+      "requestChangesTitle": "Changes requested",
+      "requestChangesBody": "“{{name}}”: {{reason}}",
+      "disableTitle": "Property disabled",
+      "disableBody": "“{{name}}” has been removed from search. Reason: {{reason}}",
+      "eventValidateTitle": "Event approved",
+      "eventValidateBody": "“{{name}}” is published and ticket sales are open.",
+      "eventRejectTitle": "Event rejected",
+      "eventRejectBody": "“{{name}}” was not approved. Reason: {{reason}}"
+    }
+  },
+  "events": {
+    "title": "Events",
+    "subtitle": "{{featured}} featured event(s) · {{revenue}} in ticket sales",
+    "searchPlaceholder": "Title, organiser, venue…",
+    "featuredAll": "All events",
+    "featuredOnly": "Featured on the home page",
+    "featureLabel": "Feature “{{name}}” on the home page",
+    "pendingAlert_one": "{{count}} event awaits your review",
+    "pendingAlert_other": "{{count}} events await your review",
+    "reviewNote": "Latest feedback from the team",
+    "columns": {
+      "title": "Event",
+      "category": "Category",
+      "dates": "Dates",
+      "start": "Start",
+      "end": "End",
+      "organizer": "Organiser",
+      "tickets": "Tickets sold",
+      "sold": "Sold",
+      "capacity": "Capacity",
+      "revenue": "Revenue",
+      "featured": "Featured"
+    },
+    "dialogs": {
+      "validateTitle": "Approve “{{name}}”?",
+      "validateBody": "The event will be published and ticket sales opened. The organiser is notified.",
+      "rejectTitle": "Reject “{{name}}”",
+      "rejectBody": "The event goes back to draft; the reason is sent to the organiser."
+    },
+    "done": {
+      "validate": "Event approved and published.",
+      "reject": "Event rejected.",
+      "featured": "Event featured on the home page.",
+      "unfeatured": "Event no longer featured."
+    },
+    "ticketing": {
+      "title": "Ticketing",
+      "summary": "{{sold}} tickets sold out of {{capacity}} · {{revenue}}",
+      "free": "Free",
+      "revenue": "Revenue: {{amount}}"
+    },
+    "quotas": {
+      "title": "Dedicated accommodation",
+      "subtitle_one": "Rooms held for attendees in approved properties in {{city}}: {{count}} room in total.",
+      "subtitle_other": "Rooms held for attendees in approved properties in {{city}}: {{count}} rooms in total.",
+      "empty": "No approved property in {{city}}.",
+      "rooms": "Rooms held — {{name}}",
+      "roomsCount_one": "{{count}} room",
+      "roomsCount_other": "{{count}} rooms",
+      "saved": "Quota saved for {{name}}."
+    }
+  },
+  "media": {
+    "title": "Media",
+    "subtitle_one": "{{count}} item awaiting moderation.",
+    "subtitle_other": "{{count}} items awaiting moderation.",
+    "kind": "Type",
+    "allKinds": "Photos and videos",
+    "kinds": {
+      "photo": "Photo",
+      "video": "Video"
+    },
+    "status": {
+      "pending": "Pending",
+      "approved": "Accepted",
+      "rejected": "Rejected"
+    },
+    "owners": {
+      "establishment": "Property",
+      "event": "Event",
+      "listing": "Listing"
+    },
+    "sizeMb": "{{size}} MB",
+    "queueEmpty": "No media awaiting moderation",
+    "actions": {
+      "approve": "Accept"
+    },
+    "issues": {
+      "resolution": "Resolution below {{width}} × {{height}} px",
+      "size": "File larger than {{max}} MB",
+      "format": "Format not accepted",
+      "orientation": "Portrait orientation"
+    },
+    "reasons": {
+      "quality": "Insufficient quality",
+      "nonCompliant": "Non-compliant content",
+      "watermark": "Third-party watermark",
+      "orientation": "Wrong orientation",
+      "duplicate": "Duplicate",
+      "other": "Other"
+    },
+    "dialogs": {
+      "rejectTitle": "Reject this media",
+      "rejectBody": "The media is removed from “{{name}}” and {{partner}} is asked to upload another one."
+    },
+    "done": {
+      "approved": "Media accepted.",
+      "rejected": "Media rejected."
+    },
+    "requirements": {
+      "title": "Media requirements",
+      "subtitle": "Applied to photos and videos uploaded by partners.",
+      "edit": "Requirement settings",
+      "resolution": "Minimum resolution",
+      "minWidth": "Minimum width",
+      "minHeight": "Minimum height",
+      "pixels": "In pixels",
+      "formats": "Accepted formats",
+      "maxWeight": "Maximum size",
+      "maxWeightValue": "Photo {{photo}} MB · video {{video}} MB",
+      "maxPhotoMb": "Max. photo size",
+      "maxVideoMb": "Max. video size",
+      "megabytes": "In MB",
+      "minPhotos": "Minimum number of photos",
+      "minPhotosHint": "Per listing, before it can be submitted for review",
+      "saved": "Requirements saved."
+    },
+    "belowMin": {
+      "title": "Listings below the minimum",
+      "subtitle": "Fewer than {{count}} photos: the listing cannot be approved.",
+      "photos_one": "{{count}} photo",
+      "photos_other": "{{count}} photos"
+    }
+  },
+  "rentals": {
+    "title": "Rentals and leases",
+    "subtitle": "Listings from landlords and the Paradis agency, applications, leases, rents and deposits.",
+    "searchPlaceholder": "Property, tenant, lease…",
+    "agency": "Paradis agency",
+    "charges": "+ {{amount}} charges",
+    "ownersAll": "All owners",
+    "ownersAgency": "Properties managed by the agency",
+    "ownersPartners": "Partner landlords",
+    "documentsCount_one": "{{count}} document",
+    "documentsCount_other": "{{count}} documents",
+    "unpaidAlert_one": "{{count}} unpaid rent · {{amount}}",
+    "unpaidAlert_other": "{{count}} unpaid rents · {{amount}}",
+    "depositsHeld": "Deposits currently held: {{amount}}",
+    "tabs": {
+      "listings": "Listings",
+      "applications": "Applications",
+      "leases": "Leases",
+      "rents": "Rent schedules",
+      "deposits": "Deposits"
+    },
+    "stats": {
+      "published": "Published listings",
+      "pending": "Listings to review",
+      "toSign": "Leases to sign",
+      "unpaid": "Unpaid rent",
+      "unpaidCount_one": "{{count}} instalment",
+      "unpaidCount_other": "{{count}} instalments"
+    },
+    "columns": {
+      "listing": "Property",
+      "owner": "Owner",
+      "rent": "Rent",
+      "available": "Available from",
+      "applicant": "Applicant",
+      "visit": "Visit",
+      "documents": "Documents",
+      "lease": "Lease",
+      "tenant": "Tenant",
+      "landlord": "Landlord",
+      "period": "Period",
+      "periodMonth": "Month",
+      "signature": "Signature",
+      "dueDate": "Due date",
+      "paidAt": "Paid on",
+      "serviceFee": "Service fee",
+      "holder": "Held by",
+      "since": "Since"
+    },
+    "deposit": {
+      "held": "Held",
+      "partiallyReturned": "Partly returned",
+      "returned": "Returned"
+    },
+    "dialogs": {
+      "validateTitle": "Approve the listing “{{name}}”?",
+      "validateBody": "The listing will be published on the site and open to applications.",
+      "rejectTitle": "Reject the listing “{{name}}”",
+      "rejectBody": "The listing goes back to draft; the reason is sent to the landlord."
+    },
+    "done": {
+      "validate": "Listing approved and published.",
+      "reject": "Listing rejected."
+    },
+    "notify": {
+      "validatedTitle": "Listing approved",
+      "validatedBody": "“{{name}}” is now published on Paradis Direct.",
+      "rejectedTitle": "Listing rejected",
+      "rejectedBody": "“{{name}}” was not approved. Reason: {{reason}}"
+    }
+  },
+  "bookings": {
+    "title": "Bookings",
+    "subtitle": "All accommodation bookings: follow-up, exceptional changes and cancellations.",
+    "searchPlaceholder": "Reference, guest, property…",
+    "nights_one": "{{count}} night",
+    "nights_other": "{{count}} nights",
+    "filters": {
+      "allEstablishments": "All properties",
+      "origin": "Cancellation origin",
+      "allOrigins": "All origins",
+      "from": "Check-in from",
+      "to": "to"
+    },
+    "origins": {
+      "client": "Client",
+      "partner": "Partner",
+      "admin": "Administration"
+    },
+    "columns": {
+      "establishment": "Property",
+      "stay": "Stay",
+      "payment": "Payment"
+    },
+    "actions": {
+      "modify": "Change",
+      "rehouse": "Rehouse",
+      "cancel": "Cancel"
+    },
+    "detail": {
+      "title": "Booking {{reference}}",
+      "createdAt": "created on {{date}}",
+      "stay": "Stay",
+      "seePartner": "View partner",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out",
+      "nights": "Length",
+      "guests": "Guests",
+      "roomType": "Accommodation",
+      "amounts": "Amounts",
+      "refund": "Refund",
+      "cancellation": "Cancellation",
+      "cancelledBy": "Cancelled by",
+      "penalty": "Penalty",
+      "forceMajeure": "Force majeure: not counted",
+      "versions": "Change history",
+      "versionsHint": "Previous versions of the booking.",
+      "noVersions": "No changes.",
+      "replacedOn": "Replaced on {{date}}"
+    },
+    "modify": {
+      "title": "Exceptional change",
+      "description": "Change the dates or number of guests outside the usual deadlines.",
+      "confirm": "Save the change",
+      "done": "Booking changed. The guest has been notified.",
+      "datesInvalid": "Check-out must be after check-in.",
+      "newTotal": "New total: {{amount}}",
+      "previousTotal": "Previous total: {{amount}} · {{nights}} night(s) after the change. Any difference is settled by support."
+    },
+    "cancel": {
+      "title": "Exceptional cancellation",
+      "description": "Cancel booking {{reference}} on behalf of the administration.",
+      "confirm": "Cancel the booking",
+      "done": "Booking cancelled. The guest has been notified.",
+      "motives": {
+        "forceMajeure": "Force majeure",
+        "fraud": "Fraud",
+        "partnerBlocked": "Partner blocked",
+        "other": "Other reason"
+      },
+      "refundAmount": "Amount refunded to the guest",
+      "refundHint": "Total paid: {{total}} · stay price: {{stay}}.",
+      "notPaid": "Payment not collected: no refund to issue.",
+      "effectTitle": "Effect of the cancellation",
+      "effectStatus": "The booking moves to “Cancelled by the administrator”.",
+      "effectRefund": "Refund of {{amount}} scheduled (dual approval above the threshold).",
+      "effectNoPenalty": "No penalty for the partner, no cancellation counted.",
+      "effectNotify": "The guest receives a notification."
+    },
+    "rehouse": {
+      "title": "Rehouse the guest",
+      "description": "Approved properties in {{city}} that can host {{guests}} guest(s), other than the current one.",
+      "confirm": "Rehouse",
+      "done": "Guest rehoused. The booking has been updated.",
+      "none": "No equivalent property available.",
+      "capacity_one": "{{count}} person",
+      "capacity_other": "{{count}} people",
+      "perNight": "{{amount}} / night",
+      "samePrice": "Same price",
+      "more": "+{{amount}} / night",
+      "less": "−{{amount}} / night",
+      "priceNote": "The price paid by the guest is kept; any difference is covered by the platform."
+    },
+    "notify": {
+      "modified": {
+        "title": "Booking changed",
+        "body": "{{reference}}: your booking has been changed by our team."
+      },
+      "cancelled": {
+        "title": "Booking cancelled",
+        "body": "{{reference}}: your booking has been cancelled by our team. A refund is under way where applicable."
+      },
+      "rehoused": {
+        "title": "New accommodation",
+        "body": "{{reference}}: you have been rehoused at {{name}}, on the same dates."
+      }
+    }
+  },
+  "payments": {
+    "title": "Payments and payouts",
+    "subtitle": "FlexPay collections, payouts to partners and refunds to guests.",
+    "pendingApprovals_one": "{{count}} payout is awaiting dual approval",
+    "pendingApprovals_other": "{{count}} payouts are awaiting dual approval",
+    "tabs": {
+      "payments": "Collections",
+      "payouts": "Payouts",
+      "refunds": "Refunds"
+    },
+    "searchPayments": "Reference, payer, item…",
+    "searchPayouts": "Reference, beneficiary, item…",
+    "allKinds": "All types",
+    "allMethods": "All methods",
+    "exportAccounting": "Accounting export",
+    "feeShort": "incl. {{amount}} fees",
+    "penaltiesShort": "{{gross}} − {{penalties}} penalties",
+    "approvalCount": "Approved {{done}}/{{total}}",
+    "noApproval": "Not required",
+    "columns": {
+      "payer": "Payer",
+      "object": "Item",
+      "kind": "Type",
+      "method": "Payment method",
+      "reconciliation": "Reconciliation",
+      "beneficiary": "Beneficiary",
+      "net": "Net amount",
+      "approval": "Dual approval"
+    },
+    "approvalFilter": {
+      "all": "All approvals",
+      "pending": "To approve"
+    },
+    "totals": {
+      "collected": "Collected",
+      "count_one": "{{count}} transaction",
+      "count_other": "{{count}} transactions",
+      "fees": "Service fees earned",
+      "refunded": "Refunded",
+      "anomalies": "Reconciliation anomalies",
+      "anomaliesHint": "Duplicates detected",
+      "payoutsDone": "Paid out",
+      "refundsDone": "Refunded",
+      "upcoming": "Scheduled or in progress",
+      "awaitingApproval": "Awaiting approval",
+      "failed": "Failed"
+    },
+    "reconcile": {
+      "action": "Reconcile with FlexPay",
+      "done": "Reconciliation complete: {{matched}} matched, {{anomalies}} anomaly(ies).",
+      "states": {
+        "matched": "Matched",
+        "anomaly": "Anomaly",
+        "none": "Not reconciled"
+      }
+    },
+    "refund": {
+      "action": "Refund",
+      "title": "Refund a collection",
+      "confirm": "Issue the refund",
+      "done": "Refund scheduled.",
+      "amount": "Amount to refund",
+      "hint": "Refundable balance: {{remaining}} (paid: {{paid}}).",
+      "invalid": "Invalid amount.",
+      "body": "Refund to {{payer}} for {{object}}. Above the threshold, the payout must be approved by two people."
+    },
+    "approve": {
+      "action": "Approve",
+      "title": "Approve the payout",
+      "confirm": "Approve ({{step}}/{{total}})",
+      "doneFirst": "First approval recorded. A second person must approve.",
+      "doneFinal": "Payout approved: transfer started.",
+      "approvedBy": "Approved by {{name}} on {{date}}",
+      "effectFirst": "First approval: the transfer will start once a second person approves.",
+      "effectFinal": "Second approval: the transfer starts immediately."
+    },
+    "retry": {
+      "action": "Retry",
+      "title": "Retry the payout",
+      "confirm": "Retry",
+      "done": "Payout rescheduled.",
+      "body": "The transfer of {{amount}} to {{name}} will be attempted again. Check the beneficiary's payout method first."
+    },
+    "csv": {
+      "party": "Payer / beneficiary",
+      "gross": "Gross amount",
+      "penalties": "Penalties"
+    }
+  },
+  "claims": {
+    "title": "Claims",
+    "subtitle": "Support queue: first response within 48 hours.",
+    "searchPlaceholder": "Number, subject, client…",
+    "overdueBadge": "> {{hours}} h without reply",
+    "overdueAlert_one": "{{count}} claim has exceeded the {{hours}} h first-response deadline",
+    "overdueAlert_other": "{{count}} claims have exceeded the {{hours}} h first-response deadline",
+    "filters": {
+      "allAgents": "All agents",
+      "unassigned": "Unassigned",
+      "allCategories": "All categories",
+      "allPriorities": "All priorities",
+      "allAges": "Any age",
+      "overdue": "Response time",
+      "overdueAll": "Any response time",
+      "overdueOnly": "Over {{hours}} h"
+    },
+    "ages": {
+      "lt24": "Under 24 h",
+      "24to48": "24 to 48 h",
+      "gt48": "Over 48 h"
+    },
+    "columns": {
+      "claim": "Claim",
+      "category": "Category",
+      "priority": "Priority",
+      "agent": "Agent",
+      "age": "Age",
+      "firstResponse": "First response (h)"
+    },
+    "actions": {
+      "resolve": "Resolve",
+      "close": "Close",
+      "reject": "Reject",
+      "forward": "Forward to partner"
+    },
+    "roles": {
+      "client": "Client",
+      "partner": "Partner",
+      "support": "Support"
+    },
+    "detail": {
+      "overdueTitle": "{{hours}} h first-response deadline exceeded",
+      "overdueBody": "Claim open for {{hours}} h without a support reply: answer as a priority.",
+      "thread": "Conversation",
+      "messages_one": "{{count}} message",
+      "messages_other": "{{count}} messages",
+      "info": "Case",
+      "related": "Linked to",
+      "seePartner": "View partner",
+      "responseHours": "{{hours}} h",
+      "notAnswered": "No reply yet",
+      "satisfaction": "Satisfaction",
+      "satisfactionValue": "{{value}} / 5",
+      "size": "{{size}} KB"
+    },
+    "composer": {
+      "label": "Your message",
+      "placeholder": "Reply to the client or ask for more details…",
+      "attach": "Attach a file",
+      "removeAttachment": "Remove {{name}}",
+      "requestInfo": "Request information",
+      "send": "Send reply",
+      "sent": "Reply sent to the client.",
+      "infoRequested": "Request sent: the claim is waiting for the client.",
+      "hint": "The client is notified by email and in their account."
+    },
+    "assign": {
+      "title": "Assigned agent",
+      "action": "Assign",
+      "done": "Claim assigned."
+    },
+    "forward": {
+      "hint": "The partner concerned can reply from their own space.",
+      "title": "Forward to partner",
+      "confirm": "Forward",
+      "done": "Claim forwarded to the partner.",
+      "note": "Message to the partner",
+      "placeholder": "Summarise the request and what you expect from the partner.",
+      "body": "The claim moves to “Forwarded to partner”, and the partner is notified."
+    },
+    "resolve": {
+      "title": "Resolve the claim",
+      "description": "{{number}}: the reply is sent to the client and the claim moves to “Resolved”.",
+      "confirm": "Resolve",
+      "done": "Claim resolved. The client has been notified.",
+      "response": "Reply to the client",
+      "responsePlaceholder": "Explain the solution provided.",
+      "gesture": "Goodwill gesture",
+      "gesturePlaceholder": "E.g. 10% discount code on the next stay.",
+      "refund": "Refund",
+      "modes": {
+        "none": "None",
+        "full": "Full",
+        "partial": "Partial"
+      },
+      "amount": "Amount refunded",
+      "max": "Maximum: {{amount}}",
+      "amountInvalid": "Invalid amount.",
+      "effectRefund": "A refund of {{amount}} will be scheduled on {{reference}}.",
+      "noRefundable": "No paid booking linked: no refund possible from this claim."
+    },
+    "close": {
+      "title": "Close the claim",
+      "confirm": "Close",
+      "done": "Claim closed.",
+      "body": "{{number}} will be closed. The reason is sent to the client.",
+      "reasonLabel": "Reason given to the client"
+    },
+    "reject": {
+      "title": "Reject the claim",
+      "confirm": "Reject",
+      "done": "Claim rejected.",
+      "body": "{{number}} will be rejected. The reason is sent to the client."
+    },
+    "notify": {
+      "reply": {
+        "title": "Support reply",
+        "body": "{{number}}: an agent has replied to you."
+      },
+      "forwarded": {
+        "title": "Claim forwarded",
+        "body": "{{number}}: a client claim has been forwarded to you."
+      }
+    }
+  },
+  "assistant": {
+    "title": "AI assistant and messaging",
+    "subtitle": "Chatbot conversations, transfers to an agent, knowledge base and settings.",
+    "tabs": {
+      "conversations": "Conversations",
+      "unanswered": "Unanswered questions",
+      "knowledge": "Knowledge base",
+      "settings": "Settings",
+      "insights": "Insights"
+    },
+    "statuses": {
+      "aiResolved": "Resolved by AI",
+      "waitingAgent": "Waiting for an agent",
+      "agentHandling": "Handled by an agent",
+      "closed": "Closed"
+    },
+    "visitorKinds": {
+      "client": "Signed-in client",
+      "visitor": "Visitor"
+    },
+    "pages": {
+      "home": "Home",
+      "stays": "Accommodation",
+      "events": "Events",
+      "rentals": "Long-term rentals",
+      "clientSpace": "Client space",
+      "partnerSpace": "Partner space"
+    },
+    "conversations": {
+      "search": "Search a visitor or a message",
+      "transferredOnly": "Transferred to an agent",
+      "messages_one": "{{count}} message",
+      "messages_other": "{{count}} messages",
+      "selectOne": "Select a conversation.",
+      "handledBy": "Handled by {{name}}",
+      "satisfaction": "Satisfaction: {{value}} / 5",
+      "ai": "AI assistant",
+      "agent": "Agent",
+      "waitingAlert": "The visitor is waiting for an agent's reply.",
+      "takeOver": "Take over the conversation",
+      "takeOverTitle": "Take over the conversation?",
+      "takeOverBody": "You will now reply to {{name}} instead of the AI assistant. The visitor is told that an agent has joined the conversation.",
+      "takenOver": "Conversation taken over: you can reply.",
+      "otherAgent": "Conversation followed by {{name}}. Your reply will be added to the thread.",
+      "reply": "Your reply",
+      "replyPlaceholder": "Write your message to the visitor…",
+      "replySent": "Message sent.",
+      "close": "Close",
+      "closedToast": "Conversation closed."
+    },
+    "unanswered": {
+      "intro": "Questions the assistant could not answer. Create an article so it can answer next time.",
+      "language": "Language",
+      "occurrences": "Occurrences",
+      "lastAsked": "Last asked",
+      "createArticle": "Create an article"
+    },
+    "knowledge": {
+      "search": "Search the FAQ",
+      "new": "New article",
+      "editTitle": "Edit article",
+      "question": "Question",
+      "category": "Category",
+      "allCategories": "All categories",
+      "categories": {
+        "booking": "Bookings",
+        "payment": "Payments",
+        "cancellation": "Cancellations",
+        "events": "Events and tickets",
+        "rentals": "Rentals",
+        "account": "Account",
+        "partners": "Partners"
+      },
+      "questionFr": "Question (FR)",
+      "answerFr": "Answer (FR)",
+      "questionEn": "Question (EN)",
+      "answerEn": "Answer (EN)",
+      "published": "Published",
+      "publishedHint": "Only published articles are used by the assistant.",
+      "isPublished": "Published",
+      "isDraft": "Draft",
+      "saved": "Article saved.",
+      "deleted": "Article deleted.",
+      "deleteTitle": "Delete the article?",
+      "deleteBody": "“{{question}}” will no longer be used by the assistant. This cannot be undone."
+    },
+    "settings": {
+      "messagesTitle": "Messages",
+      "messagesSubtitle": "Texts shown when the assistant opens.",
+      "welcomeFr": "Welcome message (FR)",
+      "welcomeEn": "Welcome message (EN)",
+      "hoursFr": "Support hours (FR)",
+      "hoursEn": "Support hours (EN)",
+      "transfer": "Transfer to an agent",
+      "transferHint": "Offer a human agent when the assistant cannot answer, during support hours.",
+      "pagesTitle": "Enable per page",
+      "pagesSubtitle": "Pages where the assistant bubble is displayed.",
+      "saved": "Assistant settings saved."
+    },
+    "insights": {
+      "period": "Last 30 days, compared with the previous 30 days.",
+      "conversations": "Conversations",
+      "resolution": "Resolved without an agent",
+      "transfers": "Transfers to an agent",
+      "satisfaction": "Average satisfaction",
+      "topQuestions": "Most asked questions",
+      "topQuestionsHint": "Conversation topics over 30 days."
+    }
+  },
+  "categories": {
+    "title": "Categories and places",
+    "subtitle": "Reference lists used by listings and the website's search filters.",
+    "tabs": {
+      "categories": "Categories",
+      "places": "Places and destinations"
+    },
+    "types": {
+      "establishment": "Accommodation",
+      "event": "Event",
+      "property": "Rental property"
+    },
+    "allTypes": "All types",
+    "search": "Search a category",
+    "new": "New category",
+    "editTitle": "Edit category",
+    "columns": {
+      "label": "Label",
+      "type": "Type",
+      "usage": "Linked offers"
+    },
+    "active": "Active",
+    "inactive": "Inactive",
+    "cannotDelete_one": "Cannot delete: {{count}} linked offer",
+    "cannotDelete_other": "Cannot delete: {{count}} linked offers",
+    "deleteTitle": "Delete the category?",
+    "deleteBody": "“{{name}}” will be permanently deleted.",
+    "deleted": "Category deleted.",
+    "saved": "Category saved.",
+    "fields": {
+      "key": "Technical key",
+      "keyHint": "Unaccented letters, digits and hyphens (e.g. “bungalow”). Used by the API and filters.",
+      "keyLocked": "Category in use: its key and type can no longer be changed.",
+      "keyInvalid": "Start with a lowercase letter; letters, digits and hyphens only.",
+      "labelFr": "Label (FR)",
+      "labelEn": "Label (EN)",
+      "icon": "Icon",
+      "iconHint": "Font Awesome icon name (e.g. “hotel”), optional.",
+      "active": "Active",
+      "activeHint": "An inactive category is no longer offered to partners or in filters."
+    },
+    "places": {
+      "search": "Search a place",
+      "new": "New place",
+      "editTitle": "Edit place",
+      "department": "Department",
+      "kind": "Type",
+      "kinds": {
+        "city": "City",
+        "site": "Tourist site"
+      },
+      "allKinds": "All types",
+      "featured": "Featured",
+      "featuredHint": "Shown among the destinations on the home page.",
+      "descriptionFr": "Description (FR)",
+      "descriptionEn": "Description (EN)",
+      "saved": "Place saved.",
+      "deleted": "Place deleted.",
+      "deleteTitle": "Delete the place?"
+    }
+  },
+  "contents": {
+    "title": "Content",
+    "subtitle": "Information pages and terms shown on the website, in French and English.",
+    "pages": "Pages",
+    "draft": "Draft",
+    "untitled": "Untitled",
+    "lastUpdate": "/{{slug}} · updated on {{date}}",
+    "edit": "Write",
+    "preview": "Preview",
+    "discard": "Discard changes",
+    "saved": "Content saved.",
+    "fields": {
+      "title": "Title",
+      "body": "Text",
+      "bodyHint": "Leave a blank line between two paragraphs.",
+      "published": "Published on the website",
+      "publishedHint": "An unpublished page stays as a draft and is not visible."
+    }
+  },
+  "emails": {
+    "title": "Notifications and emails",
+    "subtitle": "Templates of the emails sent automatically by the platform, in French and English.",
+    "search": "Search a template",
+    "allRecipients": "All recipients",
+    "columns": {
+      "name": "Template",
+      "recipient": "Recipient"
+    },
+    "recipients": {
+      "client": "Client",
+      "partner": "Partner"
+    },
+    "active": "Active",
+    "inactive": "Disabled",
+    "saved": "Email template saved.",
+    "editor": {
+      "title": "Email content",
+      "subject": "Subject",
+      "body": "Message body",
+      "variables": "Available variables",
+      "variablesHint": "Click a variable to insert it at the cursor position.",
+      "unknownVariables": "Variables not recognised for this template: {{list}}",
+      "active": "Sending enabled",
+      "activeHint": "When disabled, this email is no longer sent (the in-app notification is still shown)."
+    },
+    "preview": {
+      "title": "Preview",
+      "subtitle": "With sample values.",
+      "from": "From:",
+      "noSubject": "(no subject)",
+      "footer": "You are receiving this email because you have a Paradis Direct account. Cotonou, Benin."
+    },
+    "templates": {
+      "accountCreated": "Account created",
+      "partnerValidated": "Partner account approved",
+      "bookingConfirmed": "Booking confirmed",
+      "bookingModified": "Booking changed",
+      "bookingCancelled": "Booking cancelled",
+      "refundDone": "Refund completed",
+      "cancellationWarning": "Cancellation warning",
+      "accountBlocked": "Account blocked",
+      "eTicket": "E-ticket",
+      "applicationReceived": "Application received",
+      "leaseToSign": "Lease to sign",
+      "rentDue": "Rent due",
+      "rentReceipt": "Rent receipt",
+      "claimReceived": "Claim received",
+      "claimReply": "Reply to a claim",
+      "passwordReset": "Password reset",
+      "payoutDone": "Payout completed"
+    },
+    "triggers": {
+      "accountCreated": "When a client signs up",
+      "partnerValidated": "When the team approves a partner account",
+      "bookingConfirmed": "After a booking is paid",
+      "bookingModified": "After a booking is changed",
+      "bookingCancelled": "When a booking is cancelled (client, partner or team)",
+      "refundDone": "When the refund is executed",
+      "cancellationWarning": "On each counted partner cancellation",
+      "accountBlocked": "When a partner account is blocked",
+      "eTicket": "After tickets are purchased",
+      "applicationReceived": "When an application is submitted for a property",
+      "leaseToSign": "When a lease is ready to be signed",
+      "rentDue": "A few days before the rent due date",
+      "rentReceipt": "After a rent payment",
+      "claimReceived": "When a claim is submitted",
+      "claimReply": "When an agent replies to a claim",
+      "passwordReset": "When a new password is requested",
+      "payoutDone": "When a payout is executed"
+    }
+  }
+}

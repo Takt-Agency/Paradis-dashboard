@@ -1,0 +1,674 @@
+{
+  "nav": {
+    "home": "Dashboard",
+    "sectionHost": "Accommodation",
+    "establishments": "Properties",
+    "availability": "Availability",
+    "bookings": "Bookings",
+    "sectionOrganizer": "Events",
+    "events": "My events",
+    "ticketControl": "Ticket check",
+    "sectionLandlord": "Long-term rentals",
+    "listings": "Listings",
+    "applications": "Applications",
+    "leases": "Leases and rent",
+    "sectionActivity": "Activity",
+    "payouts": "Revenue and payouts",
+    "cancellations": "Cancellations",
+    "claims": "Forwarded claims",
+    "sectionAccount": "My account",
+    "notifications": "Notifications",
+    "profile": "Profile"
+  },
+  "access": {
+    "blockedHint": "Account blocked: read-only access.",
+    "pendingHint": "Submission available once your account is approved."
+  },
+  "errors": {
+    "generic": "The action could not be completed. Please try again.",
+    "notFound": "Item not found.",
+    "readOnly": "Not allowed: your account is read-only.",
+    "tooLate": "Cancellation is not possible less than 48 hours before check-in.",
+    "notEnoughPhotos": "Add at least 8 landscape photos before submitting.",
+    "invalidPassword": "Current password is incorrect."
+  },
+  "ordinal_ordinal_one": "{{count}}st",
+  "ordinal_ordinal_two": "{{count}}nd",
+  "ordinal_ordinal_few": "{{count}}rd",
+  "ordinal_ordinal_other": "{{count}}th",
+  "form": {
+    "required": "Required field.",
+    "positive": "Enter a value greater than zero.",
+    "fixErrors": "Fix the highlighted fields before submitting.",
+    "saveDraft": "Save",
+    "submitForReview": "Submit for review",
+    "reviewNoteTitle": "Changes requested by the Paradis Direct team",
+    "pendingTitle": "Under review",
+    "pendingBody": "The Paradis Direct team is reviewing this listing. You will be notified once it is published."
+  },
+  "dashboard": {
+    "title": "Hello {{name}}",
+    "stats": {
+      "bookings": "Bookings ({{period}})",
+      "bookingsHint": "incl. {{modified}} modified · {{cancelled}} cancelled",
+      "revenue": "Net revenue ({{period}})",
+      "nextPayout": "Next payout: {{amount}} on {{date}}",
+      "noNextPayout": "No payout scheduled",
+      "rentsCollected": "Rent collected ({{period}})",
+      "rentsUnpaid": "Unpaid rent",
+      "rentsUnpaidHint_one": "{{count}} overdue instalment",
+      "rentsUnpaidHint_other": "{{count}} overdue instalments",
+      "ticketsSold": "Tickets sold",
+      "ticketsSoldHint_one": "across {{count}} upcoming event",
+      "ticketsSoldHint_other": "across {{count}} upcoming events"
+    },
+    "revenueChart": {
+      "title": "Monthly revenue",
+      "subtitle": "Net payouts completed over 12 months",
+      "aria": "Net revenue paid out per month over the last 12 months"
+    },
+    "movements": {
+      "title": "Check-ins and check-outs",
+      "subtitle": "Next 7 days",
+      "empty": "No check-in or check-out scheduled.",
+      "arrival": "Check-in",
+      "departure": "Check-out"
+    },
+    "occupancy": {
+      "title": "Occupancy rate",
+      "subtitle": "Next 30 days, per property",
+      "empty": "No published property."
+    },
+    "events": {
+      "title": "Ticketing",
+      "empty": "No event on sale.",
+      "sold": "{{sold}} / {{capacity}} tickets"
+    },
+    "cancellations": {
+      "title": "Allowed cancellations",
+      "subtitle": "Rolling 12 months"
+    },
+    "todo": {
+      "title": "To do",
+      "empty": "You're all caught up.",
+      "kinds": {
+        "review": "Listing to fix",
+        "visit": "Viewing request",
+        "application": "Application to review",
+        "claim": "Forwarded claim"
+      }
+    }
+  },
+  "media": {
+    "drop": "Drop your files here or click to browse",
+    "rules": "Landscape photos in JPEG, PNG, WebP or HEIC · 15 MB max · 1920 × 1080 recommended",
+    "rulesWithVideo": "Landscape photos in JPEG, PNG, WebP or HEIC (15 MB max, 1920 × 1080 recommended) · MP4 or MOV videos (300 MB max)",
+    "uploading_one": "Uploading {{count}} file…",
+    "uploading_other": "Uploading {{count}} files…",
+    "photoCount_one": "{{count}} photo",
+    "photoCount_other": "{{count}} photos",
+    "photoCountMin_one": "{{count}} photo out of {{min}} minimum",
+    "photoCountMin_other": "{{count}} photos out of {{min}} minimum",
+    "videoCount_one": "{{count}} video",
+    "videoCount_other": "{{count}} videos",
+    "missing_one": "{{count}} more photo needed",
+    "missing_other": "{{count}} more photos needed",
+    "added_one": "{{count}} file added",
+    "added_other": "{{count}} files added",
+    "moved": "Moved to position {{position}} of {{total}}",
+    "reorderHint": "Drag and drop the thumbnails or use the arrows to reorder. The first photo is the main photo.",
+    "cover": "Main photo",
+    "setCover": "Set {{name}} as main photo",
+    "moveUp": "Move {{name}} back",
+    "moveDown": "Move {{name}} forward",
+    "remove": "Remove {{name}}",
+    "lowResBadge": "Resolution below 1920 × 1080",
+    "units": { "kb": "KB", "mb": "MB" },
+    "errors": {
+      "format": "Unsupported format. Photos: JPEG, PNG, WebP or HEIC. Videos: MP4 or MOV.",
+      "photoTooLarge": "Photo too large: 15 MB maximum.",
+      "videoTooLarge": "Video too large: 300 MB maximum.",
+      "portrait": "Portrait photo rejected: please retake the photo in landscape mode.",
+      "square": "Square photo rejected: please retake the photo in landscape mode.",
+      "videoNotAllowed": "Only photos are accepted here.",
+      "upload": "Upload failed. Please try again."
+    },
+    "warnings": {
+      "lowRes": "Resolution {{width}} × {{height}} is below the recommended 1920 × 1080; the photo may look blurry.",
+      "unverified": "Orientation cannot be checked in the browser (HEIC): it will be checked during review."
+    }
+  },
+  "establishments": {
+    "title": "Properties",
+    "subtitle": "Your accommodation listings, their photos and review status.",
+    "new": "New property",
+    "search": "Search a property",
+    "empty": "No property yet.",
+    "saved": "Property saved.",
+    "submitted": "Property submitted for review.",
+    "submitConfirm": "The listing will be checked by the Paradis Direct team before it goes live. You cannot resubmit it while the review is in progress.",
+    "minPhotos": "At least {{min}} landscape photos are required to submit the listing ({{count}} so far).",
+    "suspendedTitle": "Property suspended",
+    "suspendedBody": "This property is hidden from search. Contact support to reactivate it.",
+    "columns": {
+      "name": "Property",
+      "category": "Category",
+      "city": "City",
+      "price": "Price / night",
+      "media": "Media",
+      "status": "Status"
+    },
+    "sections": {
+      "general": "Overview",
+      "media": "Photos and videos",
+      "mediaHint": "Landscape photos only. At least 8 photos to submit.",
+      "stay": "Stay and price"
+    },
+    "fields": {
+      "name": "Property name",
+      "category": "Category",
+      "city": "City",
+      "description": "Description",
+      "practicalInfo": "Practical information",
+      "practicalInfoHint": "Access, parking, Wi-Fi, power, house rules…",
+      "checkIn": "Check-in time",
+      "checkOut": "Check-out time",
+      "price": "Price per night (FCFA)",
+      "priceHint": "Excluding service fees, added for the guest.",
+      "capacity": "Capacity (guests)"
+    }
+  },
+  "availability": {
+    "title": "Availability",
+    "subtitle": "Open or close periods and adjust your prices. Booked nights are locked.",
+    "establishment": "Property",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "closedShort": "Closed",
+    "updated_one": "{{count}} day updated.",
+    "updated_other": "{{count}} days updated.",
+    "legend": {
+      "open": "Open",
+      "closed": "Closed",
+      "booked": "Booked",
+      "customPrice": "Custom price"
+    },
+    "selection": {
+      "title": "Selected period",
+      "hint": "Click a start date, then an end date.",
+      "none": "No period selected.",
+      "pickEnd": "Choose the end date.",
+      "clear": "Clear selection",
+      "lockedDays_one": "{{count}} booked night will stay unchanged.",
+      "lockedDays_other": "{{count}} booked nights will stay unchanged."
+    },
+    "actions": {
+      "close": "Close",
+      "open": "Open",
+      "priceLabel": "Price per night (FCFA)",
+      "applyPrice": "Apply",
+      "resetPrice": "Back to base price"
+    },
+    "summary": {
+      "title": "Summary",
+      "basePrice": "Base price",
+      "capacity": "Capacity",
+      "bookings": "Upcoming stays",
+      "noBookings": "No upcoming confirmed stay."
+    }
+  },
+  "bookings": {
+    "title": "Bookings",
+    "subtitle": "Stays booked at your properties.",
+    "search": "Reference, guest or property",
+    "empty": "No bookings.",
+    "tabs": { "upcoming": "Upcoming", "past": "Past", "cancelled": "Cancelled", "all": "All" },
+    "columns": {
+      "reference": "Reference",
+      "client": "Guest",
+      "establishment": "Property",
+      "dates": "Dates",
+      "guests": "Guests",
+      "amount": "Stay",
+      "status": "Status"
+    },
+    "detail": {
+      "title": "Booking {{reference}}",
+      "stay": "Stay",
+      "client": "Guest",
+      "establishment": "Property",
+      "dates": "Dates",
+      "nights_one": "{{count}} night",
+      "nights_other": "{{count}} nights",
+      "arrivalDeparture": "Check-in → check-out",
+      "guests": "Guests",
+      "roomType": "Accommodation",
+      "createdAt": "Booked on",
+      "payment": "Payment",
+      "amounts": "Amounts",
+      "serviceFeeHint": "Paid by the guest, kept by Paradis Direct.",
+      "refund": "Guest refund",
+      "cancellation": "Cancellation",
+      "cancelledBy": "Cancelled by",
+      "cancelledAt": "On",
+      "reason": "Reason",
+      "by": { "client": "The guest", "partner": "You (partner)", "admin": "The Paradis Direct team" },
+      "history": "Change history",
+      "historyHint": "Changes requested by the guest",
+      "noHistory": "No change since the booking was made.",
+      "version": "Version {{index}}",
+      "replacedOn": "replaced on {{date}}",
+      "currentVersion": "Current version",
+      "actions": "Actions",
+      "cancelPossible": "You can cancel this booking up to {{hours}} hours before check-in. Every cancellation is counted and penalised.",
+      "cancelTooLate": "Cancellation is not possible less than {{hours}} hours before check-in (check-in in {{remaining}} hours). Contact support in case of force majeure.",
+      "cancelUnavailable": "This booking can no longer be cancelled."
+    },
+    "cancel": {
+      "button": "Cancel booking",
+      "title": "Cancel booking {{reference}}",
+      "confirm": "Confirm cancellation",
+      "clientRefund": "Full refund to the guest",
+      "penalty": "Penalty deducted from your payouts",
+      "penaltyHint": "At least equal to the service fees refunded to the guest ({{fee}}).",
+      "counterNext": "This will be your {{nth}} cancellation out of {{tolerance}} allowed over 12 months.",
+      "counterLast": "This will be your {{nth}} cancellation out of {{tolerance}} allowed; the next one will block your account.",
+      "counterBlock": "This will be your {{nth}} cancellation while only {{tolerance}} are allowed: your account will be blocked and your properties suspended.",
+      "reason": "Reason for cancelling",
+      "reasonHint": "At least 10 characters. The reason is shared with the guest and the Paradis Direct team.",
+      "done_one": "Booking cancelled. Counter: {{count}} cancellation out of {{tolerance}} allowed.",
+      "done_other": "Booking cancelled. Counter: {{count}} cancellations out of {{tolerance}} allowed.",
+      "blockedToast": "Booking cancelled. Allowance exceeded: your account is now blocked."
+    }
+  },
+  "cancellations": {
+    "title": "Cancellations and warnings",
+    "subtitle": "Your booking cancellations and the allowance rule.",
+    "counter_one": "{{count}} cancellation out of {{tolerance}} allowed",
+    "counter_other": "{{count}} cancellations out of {{tolerance}} allowed",
+    "remaining_one": "{{count}} more cancellation before your account is blocked.",
+    "remaining_other": "{{count}} more cancellations before your account is blocked.",
+    "blockedHint": "Allowance exceeded: account blocked. Contact support.",
+    "history": "History",
+    "empty": "No cancellation recorded.",
+    "forceMajeure": "Force majeure",
+    "penaltyWaived": "Penalty waived",
+    "outOfWindow": "Outside period",
+    "counted": "Counted",
+    "columns": {
+      "date": "Date",
+      "booking": "Booking",
+      "reason": "Reason",
+      "penalty": "Penalty",
+      "flags": "Status"
+    },
+    "rule": {
+      "title": "The rule",
+      "window": "Cancellations are counted over a rolling {{months}}-month period.",
+      "deadline": "A booking can be cancelled up to {{hours}} hours before check-in; after that, only support can step in.",
+      "penalty": "Each cancellation carries a penalty at least equal to the service fees refunded to the guest, deducted from your payouts. The guest is refunded in full.",
+      "block": "{{tolerance}} cancellations are allowed. Cancellation number {{next}} blocks the account and suspends your properties.",
+      "forceMajeure": "In case of force majeure recognised by the Paradis Direct team, the cancellation is not counted and the penalty may be waived."
+    }
+  },
+  "events": {
+    "title": "My events",
+    "subtitle": "Your events, their ticketing and attendees.",
+    "new": "New event",
+    "editTitle": "Edit “{{title}}”",
+    "empty": "No event yet.",
+    "free": "Free",
+    "sold": "{{sold}} / {{capacity}} tickets",
+    "saved": "Event saved.",
+    "submitted": "Event submitted for review.",
+    "submitConfirm": "The event will be checked by the Paradis Direct team before tickets go on sale.",
+    "closedNotice": "This event has ended or been cancelled: it can no longer be edited.",
+    "addTicketType": "Add a category",
+    "ticketType": "Ticket category {{index}}",
+    "removeTicketType": "Remove category {{name}}",
+    "cannotRemoveSold": "Tickets in this category have already been sold.",
+    "alreadySold_one": "{{count}} ticket already sold",
+    "alreadySold_other": "{{count}} tickets already sold",
+    "sections": {
+      "general": "Overview",
+      "visuals": "Visuals",
+      "visualsHint": "Landscape images only. The first one is the main poster.",
+      "tickets": "Ticket categories",
+      "dates": "Dates and sales"
+    },
+    "fields": {
+      "title": "Title",
+      "category": "Category",
+      "description": "Description",
+      "city": "City",
+      "venue": "Venue",
+      "startAt": "Start",
+      "endAt": "End",
+      "salesEndAt": "Sales end",
+      "salesEndAtHint": "No later than the end of the event.",
+      "free": "Free event",
+      "freeHint": "Tickets are issued without payment (booking required).",
+      "ticketName": "Name",
+      "ticketPrice": "Price (FCFA)",
+      "ticketCapacity": "Capacity"
+    },
+    "errors": {
+      "endBeforeStart": "The end must be after the start.",
+      "salesAfterEnd": "Sales must end before the event ends.",
+      "noTickets": "Add at least one ticket category.",
+      "noVisual": "Add at least one landscape visual.",
+      "capacityBelowSold": "Minimum capacity: {{sold}} (tickets already sold)."
+    },
+    "stats": {
+      "sold": "Tickets sold",
+      "revenue": "Sales",
+      "revenueHint": "Excluding service fees",
+      "orders": "Orders",
+      "salesEnd": "Sales end: {{date}}"
+    },
+    "sales": {
+      "title": "Sales by category",
+      "gauge": "Overall capacity"
+    },
+    "participants": {
+      "title": "Attendees",
+      "subtitle_one": "{{count}} order",
+      "subtitle_other": "{{count}} orders",
+      "empty": "No ticket sold yet.",
+      "reference": "Ticket",
+      "holder": "Attendee",
+      "type": "Category",
+      "quantity": "Quantity",
+      "total": "Amount paid",
+      "status": "Status",
+      "purchasedAt": "Bought on"
+    },
+    "cancel": {
+      "button": "Cancel event",
+      "title": "Cancel “{{title}}”",
+      "confirm": "Cancel event",
+      "body": "All attendees will be refunded automatically, service fees included, and notified.",
+      "tickets": "Valid tickets refunded",
+      "refundTotal": "Total amount refunded",
+      "irreversible": "This cannot be undone: the tickets will no longer be usable.",
+      "done_one": "Event cancelled: {{count}} ticket refunded ({{amount}}).",
+      "done_other": "Event cancelled: {{count}} tickets refunded ({{amount}}).",
+      "cancelledNotice": "Event cancelled: attendees have been refunded."
+    }
+  },
+  "ticketControl": {
+    "title": "Ticket check",
+    "subtitle": "Enter or scan the ticket code at the entrance.",
+    "codeLabel": "Ticket code",
+    "codePlaceholder": "PD-TK-…",
+    "verify": "Check",
+    "scan": "Scan",
+    "stopScan": "Stop",
+    "result": {
+      "valid": "Valid",
+      "used": "Already used",
+      "invalid": "Invalid"
+    },
+    "people_one": "{{count}} person",
+    "people_other": "{{count}} people",
+    "usedHint": "Ticket {{reference}} has already been presented at the entrance.",
+    "invalidHint": "No valid ticket matches the code “{{code}}”.",
+    "history": "Recent checks",
+    "demoTitle": "Demo codes",
+    "camera": {
+      "preview": "Camera preview",
+      "unsupported": "No camera available on this device: enter the ticket code.",
+      "denied": "Camera access denied. Allow it in your browser or enter the code.",
+      "noDetector": "This browser cannot read QR codes automatically: enter the code shown under the QR code."
+    }
+  },
+  "listings": {
+    "title": "Rental listings",
+    "subtitle": "Your properties offered for long-term rental.",
+    "new": "New listing",
+    "empty": "No listing yet.",
+    "saved": "Listing saved.",
+    "submitted": "Listing submitted for review.",
+    "submitConfirm": "The listing will be checked by the Paradis Direct team before it goes live.",
+    "furnished": "Furnished",
+    "unfurnished": "Unfurnished",
+    "rooms_one": "{{count}} room",
+    "rooms_other": "{{count}} rooms",
+    "monthlyTotal": "Monthly total (rent + charges)",
+    "noSlots": "No viewing slot offered.",
+    "removeSlot": "Remove the {{date}} slot",
+    "columns": {
+      "title": "Listing",
+      "type": "Type",
+      "size": "Size",
+      "rent": "Rent",
+      "available": "Available from",
+      "status": "Status"
+    },
+    "sections": {
+      "general": "Property details",
+      "terms": "Financial terms",
+      "visits": "Viewing slots",
+      "visitsHint": "Applicants pick one of these slots to request a viewing."
+    },
+    "fields": {
+      "title": "Listing title",
+      "type": "Property type",
+      "furnished": "Furnished",
+      "surface": "Floor area (m²)",
+      "rooms": "Number of rooms",
+      "city": "City",
+      "district": "District",
+      "description": "Description",
+      "rent": "Monthly rent (FCFA)",
+      "charges": "Monthly charges (FCFA)",
+      "deposit": "Deposit (FCFA)",
+      "availableFrom": "Available from",
+      "visitSlot": "New slot"
+    }
+  },
+  "applications": {
+    "title": "Applications",
+    "subtitle": "Applications and viewing requests received for your properties.",
+    "empty": "No applications.",
+    "tabs": { "toProcess": "To review", "all": "All" },
+    "documents": "Supporting documents",
+    "noDocuments": "No document attached.",
+    "visit": "Requested viewing",
+    "noVisit": "No viewing requested",
+    "accept": "Accept application",
+    "confirmVisit": "Confirm viewing",
+    "confirm": {
+      "accept": {
+        "title": "Accept application",
+        "action": "Accept",
+        "body": "{{name}}'s application for “{{title}}” will be accepted and the applicant notified. The listing will switch to “Reserved”."
+      },
+      "reject": {
+        "title": "Decline application",
+        "action": "Decline",
+        "body": "{{name}}'s application for “{{title}}” will be declined and the applicant notified."
+      },
+      "confirmVisit": {
+        "title": "Confirm viewing",
+        "action": "Confirm",
+        "body": "{{name}} will be notified that the viewing of “{{title}}” is confirmed."
+      }
+    },
+    "done": {
+      "accept": "Application accepted, applicant notified.",
+      "reject": "Application declined, applicant notified.",
+      "confirmVisit": "Viewing confirmed, applicant notified."
+    }
+  },
+  "leases": {
+    "title": "Leases and rent",
+    "subtitle": "Your leases, their signature, each tenant's payment schedule and overdue rent.",
+    "empty": "No lease yet.",
+    "unpaidTitle_one": "{{count}} unpaid rent",
+    "unpaidTitle_other": "{{count}} unpaid rents",
+    "unpaidBody": "Overdue amount: {{amount}}. Send a reminder from the schedule.",
+    "period": "Lease term",
+    "rent": "Rent + charges",
+    "deposit": "Deposit",
+    "document": "Lease",
+    "openDocument": "Open PDF",
+    "schedule": "Payment schedule",
+    "noSchedule": "No instalment generated.",
+    "paidOn": "on {{date}}",
+    "remind": "Remind",
+    "reminded": "Reminder sent to {{name}}.",
+    "columns": {
+      "period": "Month",
+      "dueDate": "Due date",
+      "amount": "Amount",
+      "status": "Status"
+    },
+    "inventory": {
+      "entry": "Move-in inspection",
+      "exit": "Move-out inspection",
+      "status": { "toSchedule": "To schedule", "scheduled": "Scheduled", "done": "Done" }
+    }
+  },
+  "payouts": {
+    "title": "Revenue and payouts",
+    "method": "FlexPay payouts to {{label}}",
+    "noMethod": "No payout details: add a Mobile Money or bank account to receive your revenue.",
+    "addMethod": "Complete my profile",
+    "export": "Export statement",
+    "empty": "No payouts.",
+    "filterStatus": "Filter by status",
+    "allStatuses": "All statuses",
+    "totals": {
+      "gross": "Gross amount paid out",
+      "penalties": "Penalties deducted",
+      "net": "Net received",
+      "upcoming": "Upcoming",
+      "upcomingHint_one": "{{count}} payout scheduled",
+      "upcomingHint_other": "{{count}} payouts scheduled"
+    },
+    "columns": {
+      "reference": "Reference",
+      "kind": "Type",
+      "object": "Related to",
+      "date": "Date",
+      "gross": "Gross",
+      "penalties": "Penalties",
+      "net": "Net",
+      "status": "Status"
+    }
+  },
+  "claims": {
+    "title": "Forwarded claims",
+    "subtitle": "Guest claims forwarded to you by support.",
+    "empty": "No forwarded claims.",
+    "thread": "Conversation",
+    "info": "Details",
+    "assignee": "Support agent",
+    "createdAt": "Opened on",
+    "replyLabel": "Your reply",
+    "replyHint": "Visible to the guest and to support.",
+    "replySent": "Reply sent.",
+    "closedNotice": "This claim is closed.",
+    "roles": { "client": "Guest", "partner": "Partner", "support": "Paradis Direct support" },
+    "columns": {
+      "number": "Claim",
+      "category": "Category",
+      "related": "Related to",
+      "client": "Guest",
+      "priority": "Priority",
+      "updated": "Updated",
+      "status": "Status"
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "unread": "unread"
+  },
+  "profile": {
+    "title": "Profile",
+    "subtitle": "Your company, contact details and payouts.",
+    "status": "Account status",
+    "activities": "Activities",
+    "activitiesHint": "To add an activity, contact the Paradis Direct team.",
+    "memberSince": "Partner since",
+    "passwordChanged": "Password changed.",
+    "sections": {
+      "company": "Company and contact details",
+      "payout": "FlexPay payout details",
+      "payoutHint": "Account your revenue is paid into.",
+      "account": "Account",
+      "password": "Password"
+    },
+    "fields": {
+      "companyName": "Company name",
+      "firstName": "Manager's first name",
+      "lastName": "Manager's last name",
+      "email": "Email",
+      "emailHint": "To change your email, contact support.",
+      "phone": "Phone",
+      "address": "Address",
+      "city": "City",
+      "taxId": "Tax ID / trade register",
+      "taxIdHint": "Tax identification number (IFU) or trade register number (RCCM)."
+    },
+    "payout": {
+      "kind": "Payout method",
+      "kinds": { "mobileMoney": "Mobile Money", "bank": "Bank transfer" },
+      "operator": "Operator",
+      "number": "Mobile Money number",
+      "bank": "Bank",
+      "iban": "IBAN / account number",
+      "holder": "Account holder",
+      "preview": "Shown as: {{label}}"
+    },
+    "password": {
+      "current": "Current password",
+      "next": "New password",
+      "confirm": "Confirm new password",
+      "hint": "At least 8 characters, with letters and numbers.",
+      "submit": "Change password"
+    },
+    "errors": {
+      "phone": "Invalid phone number.",
+      "iban": "Incomplete IBAN or account number.",
+      "passwordLength": "At least 8 characters.",
+      "passwordMix": "Use letters and numbers.",
+      "passwordMatch": "The two passwords do not match."
+    }
+  },
+  "demoNotifications": {
+    "cancellationWarning": {
+      "title": "Warning {{count}}/{{tolerance}}",
+      "body": "Cancellation counted: {{count}} out of {{tolerance}} allowed over 12 months."
+    },
+    "accountBlocked": {
+      "title": "Account blocked",
+      "body": "Your account is blocked after {{count}} cancellations in 12 months. Your properties are suspended."
+    },
+    "bookingCancelledForClient": {
+      "title": "Booking cancelled by the property",
+      "body": "{{name}} cancelled booking {{reference}}. You will be refunded in full ({{amount}})."
+    },
+    "eventCancelledForClient": {
+      "title": "Event cancelled",
+      "body": "“{{title}}” is cancelled. Your ticket is refunded ({{amount}})."
+    },
+    "application_accept": {
+      "title": "Application accepted",
+      "body": "Your application for “{{title}}” was accepted by the landlord."
+    },
+    "application_reject": {
+      "title": "Application declined",
+      "body": "Your application for “{{title}}” was not selected."
+    },
+    "application_confirmVisit": {
+      "title": "Viewing confirmed",
+      "body": "The landlord confirmed your viewing of “{{title}}”."
+    },
+    "rentReminder": {
+      "title": "Rent reminder",
+      "body": "Your rent for {{period}} ({{amount}}) is awaiting payment."
+    }
+  }
+}

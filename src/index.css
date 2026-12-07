@@ -1,0 +1,77 @@
+@import 'tailwindcss';
+
+/* Charte Paradis Direct — identique au site public (siteweb/src/index.css) */
+@theme {
+  --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+
+  /* Deep Navy — couleur principale (#132E49) */
+  --color-navy-50: #eef2f6;
+  --color-navy-100: #d6dee7;
+  --color-navy-200: #adbdce;
+  --color-navy-300: #7f95ae;
+  --color-navy-400: #52708f;
+  --color-navy-500: #2e4f70;
+  --color-navy-600: #1d3c5c;
+  --color-navy-700: #132e49;
+  --color-navy-800: #0e2338;
+  --color-navy-900: #091827;
+
+  /* Rouge corail (check du logo) — CTA et petits accents (#EC615C) */
+  --color-brand-50: #fdf1f0;
+  --color-brand-100: #fbdedd;
+  --color-brand-200: #f7bdbb;
+  --color-brand-300: #f39a97;
+  --color-brand-400: #ef7d79;
+  --color-brand-500: #ec615c;
+  --color-brand-600: #d84a45;
+  --color-brand-700: #b33a36;
+
+  /* Turquoise — accents secondaires discrets (#00A4A6) */
+  --color-turquoise-50: #e6f7f7;
+  --color-turquoise-100: #c0ecec;
+  --color-turquoise-500: #00a4a6;
+  --color-turquoise-600: #008a8c;
+
+  --color-surface: #f7f8fa;
+  --color-mist: #fafbfe;
+  --color-mist-blue: #f2f6fe;
+  --color-deep: #012843;
+  /* Fond des espaces (gris bleuté léger) */
+  --color-canvas: #f3f5fa;
+
+  /* Ombre douce des cartes du dashboard */
+  --shadow-card: 0 1px 2px rgb(19 46 73 / 0.04), 0 14px 36px -18px rgb(19 46 73 / 0.22);
+  --shadow-pill: 0 10px 24px -10px rgb(236 97 92 / 0.55);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Même échelle desktop que le site public : rendu d'un écran 1920 px, plancher à 80 % */
+  @media (min-width: 80rem) {
+    html {
+      font-size: clamp(0.8rem, 0.8333vw, 1rem);
+    }
+  }
+
+  body {
+    @apply bg-canvas font-sans text-navy-700 antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-turquoise-500;
+  }
+}
