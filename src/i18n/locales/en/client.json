@@ -77,14 +77,15 @@
   "bookings": {
     "title": "My bookings",
     "subtitle": "Stays you booked on Paradis Direct.",
-    "tabs": { "upcoming": "Upcoming", "past": "Past", "cancelled": "Cancelled" },
+    "tabs": { "upcoming": "Upcoming", "past": "Past", "cancelled": "Cancelled", "pending": "Awaiting payment" },
     "statusFilter": "Filter by status",
     "allStatuses": "All statuses",
     "empty": {
       "upcoming": "No upcoming stay",
       "upcomingBody": "Your next bookings will appear here.",
       "past": "No past stay",
-      "cancelled": "No cancelled booking"
+      "cancelled": "No cancelled booking",
+      "pending": "No booking awaiting payment"
     },
     "ticketsHint": "Your event tickets are in",
     "stats": {
@@ -128,6 +129,11 @@
     },
     "cancelReason": "Reason: {{reason}}",
     "cancelPenalty": "Penalty applied: {{amount}}",
+    "cancelRefund": "Amount refunded: {{amount}}",
+    "refundState": {
+      "refunding": "The refund is being processed.",
+      "refunded": "The refund has been made."
+    },
     "history": {
       "title": "Version history",
       "subtitle": "Every change keeps the previous version.",
@@ -138,6 +144,13 @@
     "actions": {
       "title": "Change or cancel",
       "freeUntil": "Free changes and cancellation until {{date}}",
+      "changeUntil": "Can be changed until {{date}}",
+      "changeClosed": "Changes closed since {{date}}",
+      "freeCancelUntil": "Free cancellation until {{date}}",
+      "penaltyCancelUntil": "Cancellation with {{penalty}} until {{date}}",
+      "penaltyEstimate": "Estimated penalty: {{amount}}, withheld from the stay price.",
+      "beforeNextTier": "before the next tier",
+      "lockedSince": "Since {{date}}, the booking can no longer be changed or cancelled online. If something is wrong, submit a claim and our team will get back to you.",
       "change": "Change booking",
       "cancel": "Cancel booking",
       "penaltyTitle": "Cancellation with a {{rate}} penalty",
@@ -154,6 +167,22 @@
     "title": "Cancellation policy",
     "subtitle": "Deadlines calculated from your check-in time.",
     "now": "Now",
+    "change": "Can be changed until {{date}}",
+    "changeBody": "Dates, guests or room type; only the price difference is charged or refunded.",
+    "tierFree": "Free cancellation until {{date}}",
+    "tierFreeBody": "The stay price is fully refunded.",
+    "tierPenalty": "Cancellation with {{penalty}} until {{date}}",
+    "tierPenaltyBody": "{{amount}} will be withheld from the stay price.",
+    "lockedFrom": "Cancellation locked from {{date}}",
+    "lockedBody2": "No online changes or cancellation. Contact support if there is a problem.",
+    "serviceFeeRefunded": "Service fees are refunded to you if you cancel.",
+    "penaltyOf": {
+      "percentOfStay": "a {{rate}}% penalty on the stay",
+      "percentOfTotal": "a {{rate}}% penalty on the total",
+      "fixed": "a {{amount}} penalty",
+      "serviceFee": "a penalty equal to the service fees",
+      "none": "free"
+    },
     "free": {
       "title": "Until {{date}}",
       "body": "Free changes and cancellation up to {{hours}} h before check-in: the stay price is refunded."
@@ -173,6 +202,7 @@
     "intro": "You are about to cancel booking {{reference}} at {{name}}.",
     "paid": "Amount paid",
     "penalty": "Penalty ({{rate}} of the stay)",
+    "penaltyTier": "Penalty ({{penalty}})",
     "serviceFee": "Non-refundable service fees",
     "refund": "Amount refunded",
     "refundTo": "Refunded to your {{method}} account {{number}}, usually within 5 to 10 business days.",
@@ -192,6 +222,10 @@
     "guests": "Guests",
     "roomType": "Room type",
     "roomOption": "{{name}} — {{price}} / night",
+    "roomUnavailable": "{{name}} — unavailable on these dates",
+    "roomTooSmall": "{{name}} — not enough capacity",
+    "roomTypesHint": "Changing the room type recalculates the stay price.",
+    "roomTypesLoading": "Checking availability…",
     "timesKept": "Check-in ({{checkIn}}) and check-out ({{checkOut}}) times stay the same.",
     "simulation": "Price simulation",
     "current": "Current booking",
@@ -214,6 +248,7 @@
     "done": "Booking changed. The new version is confirmed.",
     "lockedTitle": "Change not possible",
     "lockedBody": "A confirmed booking can be changed up to {{hours}} h before check-in. This deadline has passed, or the booking cannot be changed.",
+    "lockedSince": "This booking could be changed until {{date}} ({{hours}} h before check-in). That deadline has passed.",
     "backToBooking": "Back to the booking",
     "errors": {
       "required": "Choose a date.",
@@ -222,6 +257,8 @@
       "tooManyGuests": "This number of guests exceeds the property's capacity.",
       "changeLocked": "The change deadline has passed.",
       "noChange": "Nothing to save.",
+      "roomUnavailable": "This room type is not available for these dates or this number of guests.",
+      "unavailable": "This accommodation is no longer available on these dates.",
       "notFound": "Booking not found."
     }
   },
@@ -257,7 +294,9 @@
     "rentReceiptTitle": "PARADIS DIRECT — Rent receipt",
     "leaseTitle": "PARADIS DIRECT — Lease agreement",
     "demoNotice": "Demo document generated by the Customer Area.",
-    "downloaded": "Document downloaded."
+    "downloaded": "Document downloaded.",
+    "notAvailable": "This document is not available yet.",
+    "pdf": "PDF document"
   },
   "tickets": {
     "title": "My tickets",
@@ -268,6 +307,7 @@
       "past": "No past ticket",
       "cancelled": "No cancelled ticket"
     },
+    "search": "Search tickets (reference, event)",
     "browse": "Discover events",
     "ticketLabel": "Ticket {{event}}",
     "category": "Category",
@@ -282,6 +322,7 @@
     "cancelIntro_one": "Your ticket for {{event}} will be cancelled and will no longer be valid at the entrance.",
     "cancelIntro_other": "Your {{count}} tickets for {{event}} will be cancelled and will no longer be valid at the entrance.",
     "cancelNote": "The ticket price is refunded; service fees are not.",
+    "receiptPdf": "Receipt (PDF)",
     "cancelConfirm": "Confirm cancellation",
     "cancelled": "Ticket cancelled. The refund is in progress.",
     "stats": {
@@ -351,7 +392,57 @@
     "downloadReceipt": "Download the receipt for {{period}}",
     "toSignTitle": "Lease awaiting your signature",
     "toSignBody": "Read the lease, then sign it with the one-time code sent by text message.",
-    "toSignPartial": "{{name}} has already signed. Only your signature is missing."
+    "toSignPartial": "{{name}} has already signed. Only your signature is missing.",
+    "contractPdf": "Lease (PDF)",
+    "contractNotReady": "The lease PDF is not available yet: it is generated when the lease is sent for signature.",
+    "termination": {
+      "title": "Lease terminated: ends on {{date}}",
+      "titleDone": "Lease terminated since {{date}}",
+      "short": "Termination effective on {{date}}",
+      "notice": "Notice given on {{date}}.",
+      "reason": "Reason: {{reason}}",
+      "hint": "Rent remains due until the effective date. The security deposit is returned after the move-out inspection."
+    },
+    "amendments": {
+      "title": "Amendments",
+      "subtitle": "Changes to the lease signed electronically by both parties.",
+      "none": "No amendment.",
+      "kind": "Type",
+      "kinds": { "rentChange": "Rent change", "extension": "Extension", "other": "Other" },
+      "effectiveDate": "Effective date",
+      "newRent": "New rent",
+      "newCharges": "New charges",
+      "newEndDate": "New end date",
+      "appliedOn": "Applied to the lease on {{date}}",
+      "waitingLandlord": "Waiting for the landlord's signature.",
+      "document": "Amendment (PDF)"
+    },
+    "inspections": {
+      "title": "Inspection reports",
+      "subtitle": "Move-in and move-out: drawn up with the landlord, to approve or dispute once done.",
+      "entry": "Move-in inspection",
+      "exit": "Move-out inspection",
+      "status": { "toSchedule": "To schedule", "scheduled": "Scheduled", "done": "Done", "disputed": "Disputed" },
+      "scheduledAt": "Scheduled for {{date}}",
+      "doneAt": "Done on {{date}}",
+      "toScheduleHint": "The landlord will propose a date.",
+      "room": "Room",
+      "item": "Item",
+      "condition": "Condition",
+      "conditions": { "new": "New", "good": "Good", "fair": "Fair", "poor": "Poor", "damaged": "Damaged" },
+      "report": "View the report",
+      "agree": "Approve",
+      "dispute": "Report a disagreement",
+      "disputeTitle": "Report a disagreement",
+      "disputeConfirm": "Send",
+      "disputeIntro": "Describe the points of the report you dispute. The landlord and Paradis Direct will be informed.",
+      "disputeNote": "Your note",
+      "disputePlaceholder": "E.g. the scratch on the worktop was already there at move-in…",
+      "youAgreed": "You approved this inspection report.",
+      "youDisputed": "You reported a disagreement.",
+      "agreedToast": "Inspection report approved.",
+      "disputedToast": "Disagreement sent to the landlord."
+    }
   },
   "signature": {
     "title": "Electronic signature",
@@ -366,6 +457,12 @@
     "doneTitle": "Lease signed",
     "doneBody": "A signed copy is available in your account.",
     "toast": "Lease signed.",
+    "amendmentTitle": "Sign an amendment",
+    "acceptAmendment": "I have read the amendment and accept its terms",
+    "signAmendment": "Sign the amendment",
+    "amendmentDoneTitle": "Amendment signed",
+    "amendmentDoneBody": "Once signed by all parties, the amendment is applied to the lease and to the upcoming instalments.",
+    "amendmentToast": "Amendment signed.",
     "errors": {
       "format": "Enter the 6 digits of the code.",
       "invalid": "Wrong or expired code. Check the text message or request a new code."
@@ -376,6 +473,7 @@
     "subtitle": "Track your requests to Paradis Direct support.",
     "new": "New claim",
     "statusFilter": "Filter by status",
+    "search": "Search claims (number, subject)",
     "emptyTitle": "No claim",
     "emptyBody": "A problem with a stay, a ticket, a payment or a rental? Report it here.",
     "number": "Number",
@@ -471,13 +569,17 @@
     "recordVideo": "Record a video",
     "chooseFiles": "Add files",
     "dropHint": "Drag and drop your files here, or",
-    "rules": "JPEG, PNG, WebP, HEIC photos ({{photo}} max) · MP4, MOV videos ({{video}} max) · PDF, DOCX, XLSX, TXT files ({{file}} max) · up to {{max}} attachments.",
+    "rules": "{{photoFormats}} photos ({{photo}} max) · {{videoFormats}} videos ({{video}} max, {{seconds}} s at most) · {{fileFormats}} files ({{file}} max) · up to {{max}} attachments.",
+    "rulesNoVideo": "{{photoFormats}} photos ({{photo}} max) · {{fileFormats}} files ({{file}} max) · up to {{max}} attachments.",
+    "checking": "Checking files…",
     "count": "{{count}} / {{max}} attachments",
     "remove": "Remove {{name}}",
     "attachments": "Attachments",
     "kinds": { "photo": "Photo", "video": "Video", "file": "File" },
     "errors": {
-      "format": "“{{name}}”: format not accepted. Accepted formats: JPEG, PNG, WebP, HEIC photos; MP4, MOV videos; PDF, DOCX, XLSX, TXT files.",
+      "format": "“{{name}}”: format not accepted. Accepted formats: {{formats}}.",
+      "duration": "“{{name}}” is {{seconds}} s long: a video cannot exceed {{max}} s.",
+      "unreadableVideo": "“{{name}}”: this video could not be read to check its duration. Try another format (MP4).",
       "empty": "“{{name}}” is empty.",
       "tooMany": "“{{name}}” was not added: {{max}} attachments maximum.",
       "duplicate": "“{{name}}” is already in the list.",
@@ -530,7 +632,8 @@
     "penalties": "Deductions",
     "refunded": "Refunded",
     "emptyPayments": "No payment",
-    "emptyRefunds": "No refund"
+    "emptyRefunds": "No refund",
+    "allKinds": "All kinds"
   },
   "favorites": {
     "title": "Favourites",
@@ -552,7 +655,26 @@
     "noUnread": "No unread notifications",
     "unreadLabel": "Unread",
     "markRead": "Mark as read",
-    "allRead": "All notifications marked as read."
+    "allRead": "All notifications marked as read.",
+    "preferences": {
+      "title": "Preferences",
+      "subtitle": "Choose, for each kind of notification, the channels you want to receive.",
+      "none": "No adjustable preference for now.",
+      "email": "E-mail",
+      "inApp": "In the app",
+      "hint": "Essential notifications (confirmations, payments, account security) cannot be turned off.",
+      "categories": {
+        "account": "Account",
+        "partner": "Partnership",
+        "catalog": "Catalogue",
+        "booking": "Bookings",
+        "payment": "Payments",
+        "event": "Events and tickets",
+        "rental": "Rentals",
+        "claim": "Claims",
+        "messaging": "Messages"
+      }
+    }
   },
   "profile": {
     "title": "Profile",
@@ -606,6 +728,7 @@
     }
   },
   "notify": {
+    "amendmentSigned": { "title": "Amendment signed", "body": "{{number}}: your signature has been recorded." },
     "bookingChanged": { "title": "Booking changed", "body": "{{name}}: the new version of {{reference}} is confirmed." },
     "partnerBookingChanged": { "title": "Booking changed by the guest", "body": "{{name}}: {{reference}} has been changed." },
     "bookingCancelled": { "title": "Booking cancelled", "body": "{{reference}}: refund of {{amount}} in progress." },

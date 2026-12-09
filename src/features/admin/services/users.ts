@@ -1,7 +1,7 @@
 import type { AuthUser, Booking, Claim } from '@/domain/types'
-import { api, fetchAll } from '@/lib/api'
+import { api, fetchAll, fetchPage, type ListParams, type Paginated } from '@/lib/api'
 import { bookings, claims, fullName, users } from '@/mocks/db'
-import { mockError, mockResponse, USE_MOCKS } from '@/mocks/mock'
+import { inFilter, mockError, mockPage, mockResponse, USE_MOCKS } from '@/mocks/mock'
 import type { Actor } from '../types'
 import { logAudit } from './audit'
 
@@ -23,6 +23,53 @@ export const toAuthUser = (u: ApiUserRow): AuthUser => ({
 export async function fetchUsers(): Promise<AuthUser[]> {
   if (USE_MOCKS) return mockResponse([...users].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), 250)
   return (await fetchAll<ApiUserRow>('/admin/users', { sort: '-createdAt' })).map(toAuthUser)
+}
+
+/** Filtres de la liste (comme l'API) : ?role=client,partner&status=active */
+const filterUsers = (params: ListParams) =>
+  users.filter((u) => inFilter(params.status, u.status) && (!params.role || u.roles.some((r) => inFilter(params.role, r))))
+const userSorters = {
+  createdAt: (u: AuthUser) => u.createdAt,
+  name: (u: AuthUser) => `${u.lastName} ${u.firstName}`,
+  email: (u: AuthUser) => u.email,
+  lastLoginAt: (u: AuthUser) => u.createdAt,
+}
+
+/** Une page de la liste : tri (createdAt, name, email, lastLoginAt), recherche et filtres côté serveur */
+export async function fetchUsersPage(params: ListParams): Promise<Paginated<AuthUser>> {
+  if (USE_MOCKS)
+    return mockPage(filterUsers(params), params, {
+      search: (u) => [u.firstName, u.lastName, `${u.firstName} ${u.lastName}`, u.email, u.phone, u.partner?.companyName],
+      sorters: userSorters,
+      defaultSort: '-createdAt',
+    })
+  const page = await fetchPage<ApiUserRow>('/admin/users', { sort: '-createdAt', ...params })
+  return { ...page, items: page.items.map(toAuthUser) }
+}
+
+/** Toutes les lignes correspondant aux filtres (export CSV) */
+export async function fetchUsersFiltered(params: ListParams): Promise<AuthUser[]> {
+  if (USE_MOCKS) return (await fetchUsersPage({ ...params, page: 1, pageSize: 10_000 })).items
+  return (await fetchAll<ApiUserRow>('/admin/users', { sort: '-createdAt', ...params, page: undefined, pageSize: undefined })).map(toAuthUser)
+}
+
+export type UsersSummary = { total: number; byStatus: Partial<Record<AuthUser['status'], number>>; byRole: Record<'client' | 'partner' | 'admin', number>; pendingPartners: number }
+
+/** Répartition des comptes (cartes KPI), indépendante des filtres */
+export async function fetchUsersSummary(): Promise<UsersSummary> {
+  if (USE_MOCKS) {
+    const byStatus: Partial<Record<AuthUser['status'], number>> = {}
+    for (const u of users) byStatus[u.status] = (byStatus[u.status] ?? 0) + 1
+    const withRole = (r: AuthUser['roles'][number]) => users.filter((u) => u.roles.includes(r))
+    return mockResponse({
+      total: users.length,
+      byStatus,
+      byRole: { client: withRole('client').length, partner: withRole('partner').length, admin: withRole('admin').length },
+      pendingPartners: withRole('partner').filter((u) => u.status === 'pending').length,
+    })
+  }
+  const { data } = await api.get<UsersSummary>('/admin/users/summary')
+  return data
 }
 
 export async function fetchUser(id: string): Promise<UserDetail | null> {

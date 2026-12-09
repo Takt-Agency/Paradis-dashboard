@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
+import { AUTH_QUERY_KEY } from '@/auth/AuthProvider'
+import { Checkbox, TextArea } from '@/components/forms/inputs'
 import { Alert } from '@/components/ui/Alert'
 import { StatusBadge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -35,15 +37,29 @@ export function EventDetailPage() {
   const queryClient = useQueryClient()
   const { user, canEdit, editHint } = usePartnerAccess()
   const [cancelOpen, setCancelOpen] = useState(false)
+  const [reason, setReason] = useState('')
+  const [forceMajeure, setForceMajeure] = useState(false)
+  const reasonValid = reason.trim().length >= 3
   const query = useQuery({ queryKey: ['partner', 'event', user.id, id], queryFn: () => fetchEvent(user.id, id) })
   const ticketsQuery = useQuery({ queryKey: ['partner', 'eventTickets', user.id, id], queryFn: () => fetchEventTickets(user.id, id), enabled: Boolean(query.data) })
 
   const cancel = useMutation({
-    mutationFn: () => cancelEvent(user.id, id),
+    mutationFn: () => cancelEvent(user.id, id, { reason: reason.trim(), forceMajeure }),
     onSuccess: async (res) => {
-      await Promise.all([queryClient.invalidateQueries({ queryKey: ['partner'] }), queryClient.invalidateQueries({ queryKey: ['notifications'] })])
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['partner'] }),
+        queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+        queryClient.invalidateQueries({ queryKey: AUTH_QUERY_KEY }),
+      ])
       setCancelOpen(false)
-      toast.success(t('events.cancel.done', { count: res.refunded, amount: formatAmount(res.amount) }))
+      setReason('')
+      setForceMajeure(false)
+      toast.success(
+        res.penalty > 0
+          ? t('events.cancel.doneWithPenalty', { count: res.refunded, amount: formatAmount(res.amount), penalty: formatAmount(res.penalty) })
+          : t('events.cancel.done', { count: res.refunded, amount: formatAmount(res.amount) }),
+      )
+      if (res.blocked) toast.error(t('events.cancel.blockedToast'))
     },
     onError: (err) => toast.error(errorMessage(t, err)),
   })
@@ -187,14 +203,16 @@ export function EventDetailPage() {
       <ConfirmDialog
         open={cancelOpen}
         onClose={() => setCancelOpen(false)}
-        onConfirm={() => cancel.mutate()}
+        onConfirm={() => reasonValid && cancel.mutate()}
         loading={cancel.isPending}
+        disabled={!reasonValid}
         tone="danger"
         title={t('events.cancel.title', { title: e.title })}
         confirmLabel={t('events.cancel.confirm')}
       >
         <div className="space-y-3 text-sm text-navy-600">
           <p>{t('events.cancel.body')}</p>
+          <p className="text-xs text-navy-500">{t('events.cancel.penaltyNotice')}</p>
           <dl className="space-y-2 rounded-2xl bg-surface p-4">
             <div className="flex justify-between gap-3">
               <dt>{t('events.cancel.tickets')}</dt>
@@ -205,6 +223,22 @@ export function EventDetailPage() {
               <dd className="font-semibold text-navy-700">{formatAmount(refundTotal)}</dd>
             </div>
           </dl>
+          <TextArea
+            label={t('events.cancel.reason')}
+            required
+            rows={3}
+            maxLength={500}
+            value={reason}
+            onChange={(ev) => setReason(ev.target.value)}
+            hint={t('events.cancel.reasonHint')}
+          />
+          <Checkbox
+            label={t('events.cancel.forceMajeure')}
+            description={t('events.cancel.forceMajeureHint')}
+            checked={forceMajeure}
+            onChange={(ev) => setForceMajeure(ev.target.checked)}
+            className="rounded-xl bg-surface px-3 py-2"
+          />
           <Alert tone="warning">{t('events.cancel.irreversible')}</Alert>
         </div>
       </ConfirmDialog>

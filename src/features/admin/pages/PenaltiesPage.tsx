@@ -1,5 +1,5 @@
 import { faCalendarXmark, faCoins, faGaugeHigh, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -8,21 +8,23 @@ import { FilterSelect } from '@/components/forms/inputs'
 import { Alert } from '@/components/ui/Alert'
 import { Badge, StatusBadge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
-import { DataTable, type Column } from '@/components/ui/DataTable'
+import { DataTable, ListFooter, type Column } from '@/components/ui/DataTable'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { Tabs } from '@/components/ui/Tabs'
+import { useListParams } from '@/hooks/useListParams'
 import { formatAmount, formatDate, formatDateTime, formatNumber } from '@/lib/format'
 import { matches } from '@/lib/text'
 import { ExportButton, ListToolbar } from '../components/ListToolbar'
 import { CancellationCounter } from '../components/partners/badges'
+import { cancellationObjectLabel, withEventLabels } from '../components/partners/cancellationLabels'
 import { CancellationsTable, type PartnerCounter } from '../components/partners/CancellationsTable'
 import { QueryError } from '../components/partners/QueryError'
 import { TextCell } from '../components/Thumb'
-import { ADMIN_QK, useUrlFilters } from '../hooks'
+import { ADMIN_QK } from '../hooks'
 import { ADMIN_PATHS } from '../nav'
-import { fetchBlockLog, fetchCancellations, fetchPartners, partnerName, type PartnerSummary } from '../services/partners'
+import { fetchBlockLog, fetchCancellationsFiltered, fetchCancellationsPage, fetchCancellationsSummary, fetchPartners, partnerName, type PartnerSummary } from '../services/partners'
 import { currentSettings } from '../services/settings'
 import type { AuditEntry } from '../types'
 import { datedName, downloadCsv } from '../utils/csv'
@@ -30,16 +32,26 @@ import { datedName, downloadCsv } from '../utils/csv'
 const TABS = ['partners', 'cancellations', 'blocks'] as const
 type Tab = (typeof TABS)[number]
 
-// Annulations et pénalités : compteur par partenaire, levée de pénalité, force majeure, journal des blocages
+// Annulations et pénalités : compteur par partenaire, annulations paginées par l'API (filtres dans l'URL), journal des blocages
 export function PenaltiesPage() {
   const { t } = useTranslation('admin')
-  const tabs = useUrlFilters({ tab: 'partners' })
-  const { filters, setFilter, reset, activeCount } = useUrlFilters({ q: '', partner: '', flag: '' })
-  const tab = (TABS as readonly string[]).includes(tabs.filters.tab) ? (tabs.filters.tab as Tab) : 'partners'
+  const list = useListParams({ filters: { tab: 'partners', partnerId: '', forceMajeure: '' } })
+  const { filters, q, setFilter, setQ, reset } = list
+  const tab = (TABS as readonly string[]).includes(filters.tab) ? (filters.tab as Tab) : 'partners'
+  // L'onglet n'est pas un paramètre de l'API
+  const { tab: _tab, ...apiParams } = list.params
+  const activeCount = list.activeCount - (filters.tab !== 'partners' ? 1 : 0)
   const months = currentSettings().partnerCancellationWindowMonths
 
+  // Compteurs par partenaire : liste complète (tri par compteur, non proposé par l'API)
   const partnersQuery = useQuery({ queryKey: [ADMIN_QK, 'partners'], queryFn: fetchPartners })
-  const cancellationsQuery = useQuery({ queryKey: [ADMIN_QK, 'cancellations'], queryFn: fetchCancellations })
+  const cancellationsQuery = useQuery({
+    queryKey: [ADMIN_QK, 'cancellations', apiParams],
+    queryFn: () => fetchCancellationsPage(apiParams),
+    placeholderData: keepPreviousData,
+    enabled: tab === 'cancellations',
+  })
+  const summary = useQuery({ queryKey: [ADMIN_QK, 'cancellations', 'summary'], queryFn: fetchCancellationsSummary })
   const blocksQuery = useQuery({ queryKey: [ADMIN_QK, 'blockLog'], queryFn: fetchBlockLog, enabled: tab === 'blocks' })
 
   const partners = partnersQuery.data
@@ -59,41 +71,27 @@ export function PenaltiesPage() {
   const atRisk = partners?.filter((p) => p.windowCount >= tolerance(p) && p.user.status !== 'blocked') ?? []
 
   // Synthèse des annulations et pénalités (données non filtrées)
-  const stats = useMemo(() => {
-    const list = cancellationsQuery.data ?? []
-    return {
-      total: list.length,
-      forceMajeure: list.filter((c) => c.forceMajeure).length,
-      counted: list.filter((c) => c.inWindow && !c.forceMajeure).length,
-      due: list.filter((c) => !c.penaltyWaived && c.penalty > 0).reduce((s, c) => s + c.penalty, 0),
-      waived: list.filter((c) => c.penaltyWaived).length,
-      blocked: partners?.filter((p) => p.user.status === 'blocked').length ?? 0,
-    }
-  }, [cancellationsQuery.data, partners])
-  const showC = (n: number) => (cancellationsQuery.data ? formatNumber(n) : '—')
-  const cancellationsHref = (flag?: string) => `${ADMIN_PATHS.penalties}?tab=cancellations${flag ? `&flag=${flag}` : ''}`
+  const s = summary.data
+  const stats = {
+    total: s?.total ?? 0,
+    forceMajeure: s?.forceMajeure ?? 0,
+    counted: s?.counted ?? 0,
+    due: s?.penaltiesDue.amount ?? 0,
+    waived: s?.penaltiesWaived ?? 0,
+    blocked: partners?.filter((p) => p.user.status === 'blocked').length ?? 0,
+  }
+  const showC = (n: number) => (s ? formatNumber(n) : '—')
+  const cancellationsHref = (forceMajeure?: boolean) => `${ADMIN_PATHS.penalties}?tab=cancellations${forceMajeure ? '&forceMajeure=true' : ''}`
 
   const partnerRows = useMemo(
-    () => partners?.filter((p) => matches(filters.q, partnerName(p.user), p.user.email)).sort((a, b) => b.windowCount - a.windowCount),
-    [partners, filters.q],
+    () => partners?.filter((p) => matches(q, partnerName(p.user), p.user.email)).sort((a, b) => b.windowCount - a.windowCount),
+    [partners, q],
   )
 
-  const cancellationRows = useMemo(
-    () =>
-      cancellationsQuery.data?.filter(
-        (c) =>
-          matches(filters.q, c.partnerName, c.bookingReference, c.reason) &&
-          (!filters.partner || c.partnerId === filters.partner) &&
-          (!filters.flag ||
-            (filters.flag === 'counted' && c.inWindow && !c.forceMajeure) ||
-            (filters.flag === 'forceMajeure' && c.forceMajeure) ||
-            (filters.flag === 'waived' && c.penaltyWaived) ||
-            (filters.flag === 'due' && !c.penaltyWaived && c.penalty > 0)),
-      ),
-    [cancellationsQuery.data, filters.q, filters.partner, filters.flag],
-  )
+  // Annulations d'événement (organisateur) : le titre de l'événement remplace la référence de réservation
+  const cancellationRows = useMemo(() => withEventLabels(cancellationsQuery.data?.items, t), [cancellationsQuery.data, t])
 
-  const blockRows = useMemo(() => blocksQuery.data?.filter((e) => matches(filters.q, e.objectLabel, e.actorName, e.reason)), [blocksQuery.data, filters.q])
+  const blockRows = useMemo(() => blocksQuery.data?.filter((e) => matches(q, e.objectLabel, e.actorName, e.reason)), [blocksQuery.data, q])
 
   const partnerColumns: Column<PartnerSummary>[] = [
     {
@@ -141,7 +139,8 @@ export function PenaltiesPage() {
     { key: 'reason', header: t('common.reason'), hideBelow: 'sm', className: 'max-w-sm', cell: (e) => <span className="text-navy-500">{e.reason ?? t('common.none')}</span> },
   ]
 
-  const exportCancellations = () =>
+  // Export de toutes les annulations correspondant aux filtres (pas seulement la page affichée)
+  const exportCancellations = async () =>
     downloadCsv(
       datedName(t('penalties.exportFile')),
       [
@@ -154,10 +153,10 @@ export function PenaltiesPage() {
         t('penalties.flags.waived'),
         t('penalties.flags.counted'),
       ],
-      (cancellationRows ?? []).map((c) => [
+      (await fetchCancellationsFiltered(apiParams)).map((c) => [
         c.at.slice(0, 10),
         c.partnerName,
-        c.bookingReference,
+        cancellationObjectLabel(c, t),
         c.reason,
         c.penalty,
         c.forceMajeure ? t('common.yes') : t('common.no'),
@@ -168,7 +167,7 @@ export function PenaltiesPage() {
 
   const tabCounts: Record<Tab, number | undefined> = {
     partners: partners?.length,
-    cancellations: cancellationsQuery.data?.length,
+    cancellations: s?.total,
     blocks: blocksQuery.data?.length,
   }
 
@@ -181,7 +180,7 @@ export function PenaltiesPage() {
           value={showC(stats.total)}
           icon={faCalendarXmark}
           hint={stats.forceMajeure ? t('penalties.stats.forceMajeureHint', { count: stats.forceMajeure }) : undefined}
-          to={cancellationsHref()}
+          to={cancellationsHref(stats.forceMajeure > 0)}
           accent="navy"
         />
         <StatCard
@@ -189,15 +188,15 @@ export function PenaltiesPage() {
           value={showC(stats.counted)}
           icon={faGaugeHigh}
           hint={t('penalties.stats.countedHint', { months })}
-          to={cancellationsHref('counted')}
+          to={cancellationsHref()}
           accent="turquoise"
         />
         <StatCard
           label={t('penalties.stats.due')}
-          value={cancellationsQuery.data ? formatAmount(stats.due) : '—'}
+          value={s ? formatAmount(stats.due) : '—'}
           icon={faCoins}
           hint={stats.waived ? t('penalties.stats.waivedHint', { count: stats.waived }) : undefined}
-          to={cancellationsHref('due')}
+          to={cancellationsHref()}
           accent="amber"
         />
         <StatCard
@@ -222,32 +221,30 @@ export function PenaltiesPage() {
           className="px-3 pt-4 sm:px-4"
           items={TABS.map((k) => ({ key: k, label: t(`penalties.tabs.${k}`), count: tabCounts[k] }))}
           value={tab}
-          onChange={(k) => tabs.setFilter('tab', k)}
+          onChange={(k) => list.setFilters({ tab: k, partnerId: '', forceMajeure: '' })}
         />
         <ListToolbar
           activeCount={activeCount}
           onReset={reset}
           actions={tab === 'cancellations' && <ExportButton onExport={exportCancellations} />}
         >
-          <SearchInput value={filters.q} onChange={(v) => setFilter('q', v)} placeholder={t('penalties.searchPlaceholder')} />
+          <SearchInput value={q} onChange={setQ} placeholder={t('penalties.searchPlaceholder')} />
           {tab === 'cancellations' && (
             <>
               <FilterSelect
                 label={t('common.partner')}
-                value={filters.partner}
-                onChange={(e) => setFilter('partner', e.target.value)}
+                value={filters.partnerId}
+                onChange={(e) => setFilter('partnerId', e.target.value)}
                 options={[{ value: '', label: t('penalties.allPartners') }, ...(partners ?? []).map((p) => ({ value: p.user.id, label: partnerName(p.user) }))]}
               />
               <FilterSelect
-                label={t('penalties.columns.flags')}
-                value={filters.flag}
-                onChange={(e) => setFilter('flag', e.target.value)}
+                label={t('penalties.flags.forceMajeure')}
+                value={filters.forceMajeure}
+                onChange={(e) => setFilter('forceMajeure', e.target.value)}
                 options={[
                   { value: '', label: t('penalties.allFlags') },
-                  { value: 'counted', label: t('penalties.flags.counted') },
-                  { value: 'due', label: t('penalties.flags.due') },
-                  { value: 'waived', label: t('penalties.flags.waived') },
-                  { value: 'forceMajeure', label: t('penalties.flags.forceMajeure') },
+                  { value: 'true', label: t('penalties.flags.forceMajeure') },
+                  { value: 'false', label: t('penalties.flags.notForceMajeure') },
                 ]}
               />
             </>
@@ -268,7 +265,20 @@ export function PenaltiesPage() {
         )}
         {tab === 'cancellations' && (
           <QueryError query={cancellationsQuery}>
-            <CancellationsTable rows={cancellationRows} loading={cancellationsQuery.isPending} showPartner counterOf={(id) => counters.get(id)} />
+            <div className={cancellationsQuery.isFetching && !cancellationsQuery.isPending ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+              <CancellationsTable rows={cancellationRows} loading={cancellationsQuery.isPending} showPartner counterOf={(id) => counters.get(id)} pageSize={0} />
+            </div>
+            {cancellationsQuery.data && cancellationRows?.length ? (
+              <ListFooter
+                className="border-t border-navy-100/50 px-6 py-4"
+                total={cancellationsQuery.data.total}
+                page={list.page}
+                pageSize={list.pageSize}
+                count={cancellationRows.length}
+                onPageChange={list.setPage}
+                onPageSizeChange={list.setPageSize}
+              />
+            ) : null}
           </QueryError>
         )}
         {tab === 'blocks' && (

@@ -1,27 +1,30 @@
 import { faBan, faCheck, faCircleCheck, faHourglassHalf, faImages, faPlay, faSliders, faTriangleExclamation, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { useQuery } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { FilterSelect } from '@/components/forms/inputs'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
+import { ListFooter } from '@/components/ui/DataTable'
 import { DescriptionList } from '@/components/ui/DescriptionList'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { StatCard, StatGrid } from '@/components/ui/StatCard'
+import { useListParams } from '@/hooks/useListParams'
+import { cn } from '@/lib/cn'
 import { formatNumber, formatRelative } from '@/lib/format'
 import { MediaRequirementsDialog } from '../components/catalog/MediaRequirementsDialog'
 import { ReasonDialog } from '../components/Dialogs'
 import { ListToolbar } from '../components/ListToolbar'
 import type { MediaItem, MediaRequirements, MediaStatus } from '../demo/catalog'
-import { ADMIN_QK, useAdminMutation, useCan, useDialog, useUrlFilters } from '../hooks'
+import { ADMIN_QK, useAdminMutation, useCan, useDialog } from '../hooks'
 import { ADMIN_PATHS } from '../nav'
 import { fetchEstablishments } from '../services/catalog'
-import { approveMedia, fetchMedia, fetchMediaRequirements, mediaIssues, rejectMedia } from '../services/media'
+import { approveMedia, fetchMediaPage, fetchMediaRequirements, fetchMediaSummary, mediaIssues, rejectMedia } from '../services/media'
 
 const STATUS_TONE = { pending: 'warning', approved: 'success', rejected: 'danger' } as const
 const REJECT_REASONS = ['quality', 'nonCompliant', 'watermark', 'orientation', 'duplicate', 'other'] as const
@@ -32,12 +35,16 @@ const mb = (bytes: number) => formatNumber(Math.round((bytes / 1_000_000) * 10) 
 const ownerHref = (m: MediaItem) =>
   m.ownerType === 'establishment' ? ADMIN_PATHS.establishment(m.ownerId) : m.ownerType === 'event' ? `${ADMIN_PATHS.events}?q=${encodeURIComponent(m.ownerLabel)}` : `${ADMIN_PATHS.rentals}?tab=listings`
 
-// Médias : file de modération des photos / vidéos et exigences de qualité
+// Médias : file de modération des photos / vidéos paginée par l'API (filtres dans l'URL) et exigences de qualité
 export function MediaPage() {
   const { t } = useTranslation('admin')
   const can = useCan()
-  const { filters, setFilter, reset, activeCount } = useUrlFilters({ status: 'pending', kind: '' })
-  const mediaQuery = useQuery({ queryKey: [ADMIN_QK, 'media'], queryFn: fetchMedia })
+  const list = useListParams({ filters: { status: 'pending', kind: '' }, pageSize: 12 })
+  const { filters, setFilter, reset, activeCount } = list
+  // « all » n'est pas un statut de l'API : aucun filtre de statut
+  const apiParams = { ...list.params, status: filters.status === 'all' ? undefined : filters.status }
+  const mediaQuery = useQuery({ queryKey: [ADMIN_QK, 'media', apiParams], queryFn: () => fetchMediaPage(apiParams), placeholderData: keepPreviousData })
+  const summary = useQuery({ queryKey: [ADMIN_QK, 'media', 'summary'], queryFn: fetchMediaSummary })
   const reqQuery = useQuery({ queryKey: [ADMIN_QK, 'media', 'requirements'], queryFn: fetchMediaRequirements })
   // Fiches sous le minimum de photos (rappel aux partenaires)
   const estQuery = useQuery({ queryKey: [ADMIN_QK, 'establishments'], queryFn: fetchEstablishments })
@@ -50,26 +57,19 @@ export function MediaPage() {
   const approve = useAdminMutation(approveMedia, { success: t('media.done.approved') })
   const rejectMutation = useAdminMutation(rejectMedia, { success: t('media.done.rejected'), onSuccess: reject.close })
 
-  const items = useMemo(
-    () => mediaQuery.data?.filter((m) => (filters.status === 'all' || m.status === filters.status) && (!filters.kind || m.kind === filters.kind)),
-    [mediaQuery.data, filters.status, filters.kind],
-  )
-  const pendingCount = mediaQuery.data?.filter((m) => m.status === 'pending').length ?? 0
+  const items = mediaQuery.data?.items
   const req = reqQuery.data
-  // Répartition par statut ; médias en attente hors exigences en indication
-  const stats = useMemo(() => {
-    const list = mediaQuery.data ?? []
-    const pending = list.filter((m) => m.status === 'pending')
-    return {
-      total: list.length,
-      photos: list.filter((m) => m.kind === 'photo').length,
-      videos: list.filter((m) => m.kind === 'video').length,
-      issues: req ? pending.filter((m) => mediaIssues(m, req).length > 0).length : 0,
-      approved: list.filter((m) => m.status === 'approved').length,
-      rejected: list.filter((m) => m.status === 'rejected').length,
-    }
-  }, [mediaQuery.data, req])
-  const show = (n: number) => (mediaQuery.data ? formatNumber(n) : '—')
+  // Répartition par statut et par type (données non filtrées)
+  const s = summary.data
+  const pendingCount = s?.byStatus.pending ?? 0
+  const stats = {
+    total: s?.total ?? 0,
+    photos: s?.byKind.photo ?? 0,
+    videos: s?.byKind.video ?? 0,
+    approved: s?.byStatus.approved ?? 0,
+    rejected: s?.byStatus.rejected ?? 0,
+  }
+  const show = (n: number) => (s ? formatNumber(n) : '—')
   const belowMin = req ? (estQuery.data ?? []).filter((e) => e.status !== 'disabled' && e.photoCount < req.minPhotos) : []
 
   return (
@@ -91,7 +91,7 @@ export function MediaPage() {
           label={t('media.stats.total')}
           value={show(stats.total)}
           icon={faImages}
-          hint={mediaQuery.data ? t('media.stats.kindsHint', { photos: formatNumber(stats.photos), videos: formatNumber(stats.videos) }) : undefined}
+          hint={s ? t('media.stats.kindsHint', { photos: formatNumber(stats.photos), videos: formatNumber(stats.videos) }) : undefined}
           to={`${ADMIN_PATHS.media}?status=all`}
           accent="navy"
         />
@@ -99,7 +99,6 @@ export function MediaPage() {
           label={t('media.stats.pending')}
           value={show(pendingCount)}
           icon={faHourglassHalf}
-          hint={stats.issues ? t('media.stats.issuesHint', { count: stats.issues }) : undefined}
           tone={pendingCount ? 'warning' : 'default'}
           to={ADMIN_PATHS.media}
           accent="amber"
@@ -141,7 +140,7 @@ export function MediaPage() {
             ) : !items?.length ? (
               <EmptyState icon={faCircleCheck} title={filters.status === 'pending' ? t('media.queueEmpty') : t('common:states.noResults')} />
             ) : (
-              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+              <ul className={cn('grid grid-cols-1 gap-4 transition-opacity sm:grid-cols-2 2xl:grid-cols-3', mediaQuery.isFetching && 'opacity-60')} aria-busy={mediaQuery.isFetching || undefined}>
                 {items.map((m) => (
                   <MediaCard
                     key={m.id}
@@ -155,6 +154,17 @@ export function MediaPage() {
                 ))}
               </ul>
             )}
+            {mediaQuery.data && items?.length ? (
+              <ListFooter
+                className="mt-5"
+                total={mediaQuery.data.total}
+                page={list.page}
+                pageSize={list.pageSize}
+                count={items.length}
+                onPageChange={list.setPage}
+                onPageSizeChange={list.setPageSize}
+              />
+            ) : null}
           </CardBody>
         </Card>
 

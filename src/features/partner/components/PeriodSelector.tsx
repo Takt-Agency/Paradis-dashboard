@@ -2,13 +2,15 @@ import { faCalendar } from '@fortawesome/free-regular-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
-import type { PeriodKey } from '../types'
+import type { PeriodKey, StatsPeriod } from '../types'
 
 const PERIODS: PeriodKey[] = ['7d', '30d', '90d', '12m']
 
-// Sélecteur de période en pilule : actif en navy souligné de corail (même style que le back-office)
-export function PeriodSelector({ value, onChange }: { value: PeriodKey; onChange: (p: PeriodKey) => void }) {
+// Sélecteur de période en pilule : actif en navy souligné de corail (même style que le back-office).
+// « Personnalisée » active la saisie d'une plage du / au (GET /partner/stats?from&to).
+export function PeriodSelector({ value, onChange, allowCustom }: { value: StatsPeriod; onChange: (p: StatsPeriod) => void; allowCustom?: boolean }) {
   const { t } = useTranslation('partner')
+  const periods: StatsPeriod[] = allowCustom ? [...PERIODS, 'custom'] : PERIODS
   return (
     <div
       role="group"
@@ -16,7 +18,7 @@ export function PeriodSelector({ value, onChange }: { value: PeriodKey; onChange
       className="no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto rounded-full bg-white p-1.5 shadow-card ring-1 ring-navy-100/50"
     >
       <FontAwesomeIcon icon={faCalendar} aria-hidden className="mx-2.5 shrink-0 text-navy-400" />
-      {PERIODS.map((p) => {
+      {periods.map((p) => {
         const active = p === value
         return (
           <button

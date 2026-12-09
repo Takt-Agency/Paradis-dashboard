@@ -2,20 +2,39 @@ import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import { faFileLines, faImage } from '@fortawesome/free-regular-svg-icons'
 import { faCamera, faPaperclip, faVideo, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { useQuery } from '@tanstack/react-query'
 import { useRef, useState, type ChangeEvent, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Spinner } from '@/components/ui/Spinner'
 import { cn } from '@/lib/cn'
-import { ACCEPT_ALL, ACCEPT_PHOTO, ACCEPT_VIDEO, ATTACHMENT_RULES, formatFileSize, MAX_ATTACHMENTS, validateFiles, type AttachmentKind, type FileError, type PickedFile } from '../lib/files'
+import { formatFileSize, type AttachmentKind, type PickedFile } from '../lib/files'
+import { fetchClaimAttachmentRules } from '../services/claims'
+import { acceptFor, DEFAULT_CLAIM_ATTACHMENT_RULES, formatLabels, validateAttachments, type ClaimAttachmentRules, type FileError } from './attachmentRules'
 
 export const KIND_ICONS: Record<AttachmentKind, IconDefinition> = { photo: faImage, video: faVideo, file: faFileLines }
 
+/** Règles des pièces jointes (GET /public/rules) ; valeurs par défaut tant que la réponse n'est pas là ou si l'appel échoue */
+export function useClaimAttachmentRules(): ClaimAttachmentRules {
+  const query = useQuery({ queryKey: ['public', 'rules', 'claimAttachments'], queryFn: fetchClaimAttachmentRules, staleTime: 10 * 60_000, retry: 1 })
+  return query.data ?? DEFAULT_CLAIM_ATTACHMENT_RULES
+}
+
 /** Message précis pour chaque fichier refusé */
-export function useFileErrorMessage() {
+export function useFileErrorMessage(rules: ClaimAttachmentRules = DEFAULT_CLAIM_ATTACHMENT_RULES) {
   const { t } = useTranslation('client')
-  return (e: FileError) =>
-    e.code === 'size'
-      ? t(`files.errors.size.${e.kind}`, { name: e.name, size: formatFileSize(e.size), max: formatFileSize(e.max) })
-      : t(`files.errors.${e.code}`, { name: e.name, max: MAX_ATTACHMENTS })
+  const formats = [formatLabels(rules.photoTypes), formatLabels(rules.videoTypes), formatLabels(rules.documentTypes)].filter(Boolean).join(', ')
+  return (e: FileError) => {
+    switch (e.code) {
+      case 'size':
+        return t(`files.errors.size.${e.kind}`, { name: e.name, size: formatFileSize(e.size), max: formatFileSize(e.max) })
+      case 'duration':
+        return t('files.errors.duration', { name: e.name, seconds: e.seconds, max: e.max })
+      case 'format':
+        return t('files.errors.format', { name: e.name, formats })
+      default:
+        return t(`files.errors.${e.code}`, { name: e.name, max: rules.maxPerMessage })
+    }
+  }
 }
 
 type Props = {
@@ -25,49 +44,59 @@ type Props = {
   disabled?: boolean
 }
 
-// Sélection des pièces jointes : appareil photo / caméra sur mobile, fichiers, glisser-déposer ; contrôle des formats et tailles
+// Sélection des pièces jointes : appareil photo / caméra sur mobile, fichiers, glisser-déposer ; contrôle des formats, tailles et durées selon les règles de la plateforme
 export function AttachmentPicker({ files, onChange, compact, disabled }: Props) {
   const { t } = useTranslation('client')
+  const rules = useClaimAttachmentRules()
   const [errors, setErrors] = useState<FileError[]>([])
   const [dragging, setDragging] = useState(false)
+  const [checking, setChecking] = useState(false)
   const photoRef = useRef<HTMLInputElement>(null)
   const videoRef = useRef<HTMLInputElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const inputs = { photo: photoRef, video: videoRef, file: fileRef }
-  const errorMessage = useFileErrorMessage()
+  const errorMessage = useFileErrorMessage(rules)
+  const allowVideo = rules.videoTypes.length > 0
 
-  const add = (list: File[]) => {
-    const { accepted, errors: refused } = validateFiles(list, files)
-    setErrors(refused)
-    if (accepted.length) onChange([...files, ...accepted])
+  const add = async (list: File[]) => {
+    if (list.length === 0) return
+    setChecking(true)
+    try {
+      const { accepted, errors: refused } = await validateAttachments(list, files, rules)
+      setErrors(refused)
+      if (accepted.length) onChange([...files, ...accepted])
+    } finally {
+      setChecking(false)
+    }
   }
   const onInput = (e: ChangeEvent<HTMLInputElement>) => {
-    add(Array.from(e.target.files ?? []))
+    void add(Array.from(e.target.files ?? []))
     e.target.value = ''
   }
   const onDrop = (e: DragEvent) => {
     e.preventDefault()
     setDragging(false)
-    if (!disabled) add(Array.from(e.dataTransfer.files))
+    if (!disabled) void add(Array.from(e.dataTransfer.files))
   }
   const remove = (p: PickedFile) => {
     if (p.previewUrl) URL.revokeObjectURL(p.previewUrl)
     onChange(files.filter((f) => f.id !== p.id))
   }
 
-  const full = files.length >= MAX_ATTACHMENTS
+  const full = files.length >= rules.maxPerMessage
   const buttons = [
-    { key: 'photo', icon: faCamera, label: t('files.takePhoto'), className: 'sm:hidden' },
-    { key: 'video', icon: faVideo, label: t('files.recordVideo'), className: 'sm:hidden' },
-    { key: 'file', icon: faPaperclip, label: t('files.chooseFiles'), className: '' },
+    { key: 'photo', icon: faCamera, label: t('files.takePhoto'), className: 'sm:hidden', show: true },
+    { key: 'video', icon: faVideo, label: t('files.recordVideo'), className: 'sm:hidden', show: allowVideo },
+    { key: 'file', icon: faPaperclip, label: t('files.chooseFiles'), className: '', show: true },
   ] as const
+  const acceptAll = acceptFor([...rules.photoTypes, ...rules.videoTypes, ...rules.documentTypes])
 
   return (
     <div className="space-y-3">
       {/* Sur mobile, `capture` ouvre directement l'appareil photo ou la caméra */}
-      <input ref={inputs.photo} type="file" accept={ACCEPT_PHOTO} capture="environment" className="sr-only" tabIndex={-1} onChange={onInput} aria-hidden />
-      <input ref={inputs.video} type="file" accept={ACCEPT_VIDEO} capture="environment" className="sr-only" tabIndex={-1} onChange={onInput} aria-hidden />
-      <input ref={inputs.file} type="file" multiple accept={ACCEPT_ALL} className="sr-only" tabIndex={-1} onChange={onInput} aria-hidden />
+      <input ref={inputs.photo} type="file" accept={acceptFor(rules.photoTypes)} capture="environment" className="sr-only" tabIndex={-1} onChange={onInput} aria-hidden />
+      <input ref={inputs.video} type="file" accept={acceptFor(rules.videoTypes)} capture="environment" className="sr-only" tabIndex={-1} onChange={onInput} aria-hidden />
+      <input ref={inputs.file} type="file" multiple accept={acceptAll} className="sr-only" tabIndex={-1} onChange={onInput} aria-hidden />
 
       <div
         onDragOver={(e) => {
@@ -84,31 +113,43 @@ export function AttachmentPicker({ files, onChange, compact, disabled }: Props) 
       >
         <div className={cn('flex flex-wrap items-center gap-2', !compact && 'sm:flex-col sm:text-center')}>
           {!compact && <p className="hidden text-sm text-navy-500 sm:block">{t('files.dropHint')}</p>}
-          <div className="flex flex-wrap gap-2">
-            {buttons.map((b) => (
-              <button
-                key={b.key}
-                type="button"
-                disabled={disabled || full}
-                onClick={() => inputs[b.key].current?.click()}
-                className={cn(
-                  'inline-flex h-10 items-center gap-2 rounded-xl bg-white px-3.5 text-sm font-semibold text-navy-700 ring-1 ring-navy-100 ring-inset hover:bg-navy-50 disabled:opacity-50',
-                  b.className,
-                )}
-              >
-                <FontAwesomeIcon icon={b.icon} className="text-navy-400" />
-                {b.label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            {buttons
+              .filter((b) => b.show)
+              .map((b) => (
+                <button
+                  key={b.key}
+                  type="button"
+                  disabled={disabled || full || checking}
+                  onClick={() => inputs[b.key].current?.click()}
+                  className={cn(
+                    'inline-flex h-10 items-center gap-2 rounded-xl bg-white px-3.5 text-sm font-semibold text-navy-700 ring-1 ring-navy-100 ring-inset hover:bg-navy-50 disabled:opacity-50',
+                    b.className,
+                  )}
+                >
+                  <FontAwesomeIcon icon={b.icon} className="text-navy-400" />
+                  {b.label}
+                </button>
+              ))}
+            {checking && (
+              <span className="inline-flex items-center gap-2 text-xs text-navy-400" role="status">
+                <Spinner className="size-3.5" />
+                {t('files.checking')}
+              </span>
+            )}
           </div>
         </div>
         {!compact && (
           <p className="mt-3 text-xs text-navy-400 sm:text-center">
-            {t('files.rules', {
-              photo: formatFileSize(ATTACHMENT_RULES.photo.maxBytes),
-              video: formatFileSize(ATTACHMENT_RULES.video.maxBytes),
-              file: formatFileSize(ATTACHMENT_RULES.file.maxBytes),
-              max: MAX_ATTACHMENTS,
+            {t(allowVideo ? 'files.rules' : 'files.rulesNoVideo', {
+              photoFormats: formatLabels(rules.photoTypes),
+              photo: formatFileSize(rules.photoMaxBytes),
+              videoFormats: formatLabels(rules.videoTypes),
+              video: formatFileSize(rules.videoMaxBytes),
+              seconds: rules.videoMaxSeconds,
+              fileFormats: formatLabels(rules.documentTypes),
+              file: formatFileSize(rules.documentMaxBytes),
+              max: rules.maxPerMessage,
             })}
           </p>
         )}
@@ -126,7 +167,7 @@ export function AttachmentPicker({ files, onChange, compact, disabled }: Props) 
 
       {files.length > 0 && (
         <div>
-          <p className="mb-2 text-xs font-medium text-navy-400">{t('files.count', { count: files.length, max: MAX_ATTACHMENTS })}</p>
+          <p className="mb-2 text-xs font-medium text-navy-400">{t('files.count', { count: files.length, max: rules.maxPerMessage })}</p>
           <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {files.map((p) => (
               <li key={p.id} className="flex items-center gap-3 rounded-xl bg-surface p-2 pr-1 ring-1 ring-navy-100/70 ring-inset">

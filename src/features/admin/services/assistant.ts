@@ -14,6 +14,7 @@ import {
 import { dailyStats, type DailyStat } from '../mocks'
 import type { Actor, Localized } from '../types'
 import { logAudit } from './audit'
+import { DEFAULT_API_SETTINGS, type Settings } from './settings'
 
 // Assistant IA et messagerie (CDC §14, §16) : conversations, base de connaissances, paramètres, indicateurs
 
@@ -119,18 +120,23 @@ export async function deleteKnowledge(id: string, actor: Actor) {
 
 /* ---------- Paramètres ---------- */
 
-export async function fetchAssistantSettings(): Promise<AssistantSettings> {
-  if (USE_MOCKS) return mockResponse(assistantSettings, 200)
-  const { data } = await api.get<AssistantSettings>('/admin/assistant/settings')
+/** Horaires du support (groupe `support` des paramètres), transmis en lecture seule avec les réglages de l'assistant */
+export type SupportHours = Settings['support']
+export type AssistantSettingsResponse = AssistantSettings & { support?: SupportHours }
+
+export async function fetchAssistantSettings(): Promise<AssistantSettingsResponse> {
+  if (USE_MOCKS) return mockResponse({ ...assistantSettings, support: DEFAULT_API_SETTINGS.support }, 200)
+  const { data } = await api.get<AssistantSettingsResponse>('/admin/assistant/settings')
   return data
 }
 
-export async function saveAssistantSettings(values: AssistantSettings, actor: Actor): Promise<AssistantSettings> {
+export async function saveAssistantSettings({ support: _support, ...values }: AssistantSettingsResponse, actor: Actor): Promise<AssistantSettings> {
   if (USE_MOCKS) {
     Object.assign(assistantSettings, structuredClone(values))
     logAudit(actor, 'assistantSettings', { type: 'settings', id: 'assistant', label: 'Assistant IA' })
     return mockResponse(assistantSettings)
   }
+  // Les horaires du support se modifient dans « Paramètres » : ils ne sont pas renvoyés ici
   const { data } = await api.put<AssistantSettings>('/admin/assistant/settings', values)
   return data
 }

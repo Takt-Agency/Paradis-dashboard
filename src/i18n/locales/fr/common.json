@@ -101,6 +101,21 @@
     "sortDesc": "Trier par ordre décroissant",
     "actions": "Actions"
   },
+  "assistant": {
+    "open": "Ouvrir l'assistant",
+    "close": "Fermer l'assistant",
+    "title": "Assistant Paradis Direct",
+    "conversations": "Conversations",
+    "supportOpen": "Support ouvert jusqu'à {{close}}",
+    "supportClosed": "Support fermé",
+    "supportClosedUntil": "Fermé, réouverture {{when}}",
+    "unread_one": "{{count}} nouvelle réponse",
+    "unread_other": "{{count}} nouvelles réponses"
+  },
+  "pwa": {
+    "updateAvailable": "Nouvelle version disponible",
+    "reload": "Recharger"
+  },
   "pagination": {
     "label": "Pagination",
     "previous": "Page précédente",
@@ -114,6 +129,9 @@
     "30d": "30 jours",
     "90d": "90 jours",
     "12m": "12 mois",
+    "custom": "Personnalisée",
+    "from": "Du",
+    "to": "au",
     "vsPrevious": "vs période précédente"
   },
   "account": {
@@ -250,7 +268,8 @@
       "processing": "En cours",
       "done": "Effectué",
       "failed": "Échoué",
-      "pendingApproval": "À valider"
+      "pendingApproval": "À valider",
+      "cancelled": "Annulé"
     }
   },
   "domain": {

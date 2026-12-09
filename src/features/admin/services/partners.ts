@@ -1,9 +1,9 @@
-import type { AuthUser, Establishment, Listing, PartnerCancellation, Payout, PdEvent } from '@/domain/types'
+import type { AccountStatus, AuthUser, Establishment, Listing, PartnerActivity, PartnerCancellation, Payout, PdEvent } from '@/domain/types'
 import i18n from '@/i18n'
-import { api, fetchAll } from '@/lib/api'
+import { api, fetchAll, fetchPage, type ListParams, type Paginated } from '@/lib/api'
 import { ROUTES } from '@/lib/routes'
 import { bookings, establishments, events, listings, notifications, partnerCancellations, payouts, users } from '@/mocks/db'
-import { mockError, mockId, mockResponse, USE_MOCKS } from '@/mocks/mock'
+import { inFilter, mockError, mockId, mockPage, mockResponse, USE_MOCKS } from '@/mocks/mock'
 import { auditLogs } from '../mocks'
 import type { Actor, AuditEntry } from '../types'
 import { logAudit } from './audit'
@@ -128,6 +128,68 @@ export async function fetchPartners(): Promise<PartnerSummary[]> {
   return partners.map((p) => toSummary(p, waived(p.id)))
 }
 
+/** Filtres de la liste (comme l'API) : ?status=active,pending&activity=host,organizer */
+const filterPartners = (params: ListParams) =>
+  users.filter((u) => u.roles.includes('partner') && inFilter(params.status, u.status) && (!params.activity || (u.partner?.activities ?? []).some((a) => inFilter(params.activity, a))))
+const partnerSorters = {
+  createdAt: (p: PartnerSummary) => p.user.createdAt,
+  name: (p: PartnerSummary) => companyOf(p.user),
+  status: (p: PartnerSummary) => p.user.status,
+}
+
+/** Une page de la liste : tri (createdAt, name, status), recherche et filtres côté serveur */
+export async function fetchPartnersPage(params: ListParams): Promise<Paginated<PartnerSummary>> {
+  if (USE_MOCKS)
+    return mockPage(filterPartners(params).map(summarize), params, {
+      search: (p) => [p.user.partner?.companyName, `${p.user.firstName} ${p.user.lastName}`, p.user.email],
+      sorters: partnerSorters,
+      defaultSort: '-createdAt',
+    })
+  const page = await fetchPage<ApiPartner>('/admin/partners', { sort: '-createdAt', ...params })
+  return { ...page, items: page.items.map((p) => toSummary(p)) }
+}
+
+/** Toutes les lignes correspondant aux filtres (export CSV) */
+export async function fetchPartnersFiltered(params: ListParams): Promise<PartnerSummary[]> {
+  if (USE_MOCKS) return (await fetchPartnersPage({ ...params, page: 1, pageSize: 10_000 })).items
+  return (await fetchAll<ApiPartner>('/admin/partners', { sort: '-createdAt', ...params, page: undefined, pageSize: undefined })).map((p) => toSummary(p))
+}
+
+export type PartnersSummary = {
+  total: number
+  byStatus: Partial<Record<AccountStatus, number>>
+  byActivity: Partial<Record<PartnerActivity, number>>
+  /** Partenaires au-dessus / au seuil de tolérance d'annulations */
+  aboveTolerance: number
+  atTolerance: number
+  tolerance: number
+}
+
+/** Répartition des partenaires (cartes KPI), indépendante des filtres */
+export async function fetchPartnersSummary(): Promise<PartnersSummary> {
+  if (USE_MOCKS) {
+    const list = users.filter((u) => u.roles.includes('partner'))
+    const byStatus: Partial<Record<AccountStatus, number>> = {}
+    const byActivity: Partial<Record<PartnerActivity, number>> = {}
+    for (const u of list) {
+      byStatus[u.status] = (byStatus[u.status] ?? 0) + 1
+      for (const a of u.partner?.activities ?? []) byActivity[a] = (byActivity[a] ?? 0) + 1
+    }
+    const tolerance = currentSettings().partnerCancellationTolerance
+    const counts = list.map((u) => u.partner?.cancellationCount ?? 0)
+    return mockResponse({
+      total: list.length,
+      byStatus,
+      byActivity,
+      aboveTolerance: counts.filter((c) => c > tolerance).length,
+      atTolerance: counts.filter((c) => c === tolerance).length,
+      tolerance,
+    })
+  }
+  const { data } = await api.get<PartnersSummary>('/admin/partners/summary')
+  return data
+}
+
 export async function fetchPartner(id: string): Promise<PartnerDetail | null> {
   if (USE_MOCKS) {
     const user = users.find((u) => u.id === id && u.roles.includes('partner'))
@@ -244,6 +306,69 @@ export async function fetchCancellations(): Promise<CancellationRow[]> {
     return mockResponse(partnerCancellations.map((c) => toRow(c, since)).sort((a, b) => b.at.localeCompare(a.at)), 250)
   }
   return (await fetchAll<ApiCancellation>('/admin/partner-cancellations')).map((c) => toRowApi(c, c.partnerId))
+}
+
+/** Filtres de la liste (comme l'API) : partenaire, force majeure, période (ISO) */
+const filterCancellations = (params: ListParams) =>
+  partnerCancellations.filter(
+    (c) =>
+      (!params.partnerId || c.partnerId === params.partnerId) &&
+      (!params.forceMajeure || c.forceMajeure === (params.forceMajeure === 'true')) &&
+      (!params.from || c.at >= String(params.from)) &&
+      (!params.to || c.at <= String(params.to)),
+  )
+
+/** Une page des annulations partenaires (tri fixe : plus récentes d'abord), recherche et filtres côté serveur */
+export async function fetchCancellationsPage(params: ListParams): Promise<Paginated<CancellationRow>> {
+  if (USE_MOCKS) {
+    const since = windowStart()
+    return mockPage(filterCancellations(params).map((c) => toRow(c, since)), params, {
+      search: (c) => [c.bookingReference, c.partnerName],
+      sorters: { createdAt: (c) => c.at },
+      defaultSort: '-createdAt',
+    })
+  }
+  const page = await fetchPage<ApiCancellation>('/admin/partner-cancellations', params)
+  return { ...page, items: page.items.map((c) => toRowApi(c, c.partnerId)) }
+}
+
+/** Toutes les annulations correspondant aux filtres (export CSV) */
+export async function fetchCancellationsFiltered(params: ListParams): Promise<CancellationRow[]> {
+  if (USE_MOCKS) return (await fetchCancellationsPage({ ...params, page: 1, pageSize: 10_000 })).items
+  return (await fetchAll<ApiCancellation>('/admin/partner-cancellations', { ...params, page: undefined, pageSize: undefined })).map((c) => toRowApi(c, c.partnerId))
+}
+
+export type CancellationsSummary = {
+  total: number
+  /** Annulations comptabilisées (hors force majeure, dans la fenêtre) */
+  counted: number
+  forceMajeure: number
+  penaltiesDue: { count: number; amount: number }
+  penaltiesWaived: number
+  partnersAtThreshold: number
+  tolerance: number
+}
+
+/** Indicateurs des annulations et pénalités (cartes KPI), indépendants des filtres */
+export async function fetchCancellationsSummary(): Promise<CancellationsSummary> {
+  if (USE_MOCKS) {
+    const since = windowStart()
+    const tolerance = currentSettings().partnerCancellationTolerance
+    const due = partnerCancellations.filter((c) => !c.penaltyWaived && c.penalty > 0)
+    const perPartner = new Map<string, number>()
+    for (const c of partnerCancellations) if (!c.forceMajeure && c.at >= since) perPartner.set(c.partnerId, (perPartner.get(c.partnerId) ?? 0) + 1)
+    return mockResponse({
+      total: partnerCancellations.length,
+      counted: partnerCancellations.filter((c) => !c.forceMajeure && c.at >= since).length,
+      forceMajeure: partnerCancellations.filter((c) => c.forceMajeure).length,
+      penaltiesDue: { count: due.length, amount: due.reduce((s, c) => s + c.penalty, 0) },
+      penaltiesWaived: partnerCancellations.filter((c) => c.penaltyWaived).length,
+      partnersAtThreshold: [...perPartner.values()].filter((n) => n >= tolerance).length,
+      tolerance,
+    })
+  }
+  const { data } = await api.get<CancellationsSummary>('/admin/partner-cancellations/summary')
+  return data
 }
 
 /** Lève la pénalité d'une annulation (non retenue sur les reversements) */

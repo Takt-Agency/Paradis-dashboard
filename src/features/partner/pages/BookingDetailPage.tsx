@@ -20,7 +20,7 @@ import { CancellationMeter } from '../components/CancellationMeter'
 import { NotFoundCard } from '../components/NotFoundCard'
 import { usePartnerAccess } from '../hooks/usePartnerAccess'
 import { PARTNER_PATHS } from '../nav'
-import { canPartnerCancel, fetchBooking } from '../services/bookings'
+import { fetchBooking } from '../services/bookings'
 
 // Détail d'une réservation reçue et annulation par le partenaire (CDC §10.4, §15.2)
 export function BookingDetailPage() {
@@ -42,8 +42,10 @@ export function BookingDetailPage() {
     )
   }
 
-  const cancellable = canPartnerCancel(b)
+  // Délai propre à la réservation (règles copiées à sa création), sinon règle par défaut du CDC
+  const cancelHours = b.policy?.partnerCancelUntilHours ?? RULES.cancellationLimitHours
   const hours = hoursUntil(b.checkIn)
+  const cancellable = (b.status === 'confirmed' || b.status === 'modified') && hours > cancelHours
   const nights = Math.max(1, Math.round((new Date(b.checkOut).getTime() - new Date(b.checkIn).getTime()) / 86_400_000))
 
   return (
@@ -94,7 +96,9 @@ export function BookingDetailPage() {
                     { label: t('bookings.detail.cancelledBy'), value: t(`bookings.detail.by.${b.cancellation.by}`) },
                     { label: t('bookings.detail.cancelledAt'), value: formatDateTime(b.cancellation.at) },
                     ...(b.cancellation.reason ? [{ label: t('bookings.detail.reason'), value: b.cancellation.reason }] : []),
+                    ...(b.cancellation.refundAmount !== undefined ? [{ label: t('bookings.detail.refund'), value: formatAmount(b.cancellation.refundAmount) }] : []),
                     ...(b.cancellation.by === 'partner' ? [{ label: t('bookings.cancel.penalty'), value: formatAmount(b.cancellation.penalty) }] : []),
+                    ...(b.status === 'refunding' || b.status === 'refunded' ? [{ label: t('bookings.detail.refundState'), value: t(`common:status.booking.${b.status}`) }] : []),
                   ]}
                 />
               </CardBody>
@@ -115,7 +119,7 @@ export function BookingDetailPage() {
             <CardBody className="space-y-4">
               {cancellable ? (
                 <>
-                  <p className="text-sm text-navy-500">{t('bookings.detail.cancelPossible', { hours: RULES.cancellationLimitHours })}</p>
+                  <p className="text-sm text-navy-500">{t('bookings.detail.cancelPossible', { hours: cancelHours })}</p>
                   <Button variant="danger" icon={faBan} className="w-full" onClick={() => setCancelOpen(true)} disabled={!canEdit}>
                     {t('bookings.cancel.button')}
                   </Button>
@@ -124,7 +128,7 @@ export function BookingDetailPage() {
               ) : (
                 <Alert tone="info">
                   {b.status === 'confirmed' || b.status === 'modified'
-                    ? t('bookings.detail.cancelTooLate', { hours: RULES.cancellationLimitHours, remaining: Math.max(0, hours) })
+                    ? t('bookings.detail.cancelTooLate', { hours: cancelHours, remaining: Math.max(0, hours) })
                     : t('bookings.detail.cancelUnavailable')}
                 </Alert>
               )}

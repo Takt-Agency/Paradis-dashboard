@@ -9,7 +9,7 @@ export type UserRole = 'client' | 'partner' | 'admin'
 /** Activités d'un partenaire : chacune ouvre un groupe de modules (CDC §15) */
 export type PartnerActivity = 'host' | 'organizer' | 'landlord'
 
-/** Rôles du back-office (CDC §16.6) */
+/** Rôles système du back-office (CDC §16.6) ; l'API accepte aussi des rôles personnalisés (clé libre) */
 export type AdminRole = 'superAdmin' | 'admin' | 'manager' | 'support' | 'realEstate' | 'finance'
 
 export type AccountStatus = 'active' | 'pending' | 'blocked' | 'disabled'
@@ -38,6 +38,8 @@ export type AuthUser = {
   status: AccountStatus
   partner?: PartnerProfile
   adminRole?: AdminRole
+  /** Niveaux accordés par module (view | create | edit | delete | validate), transmis par `/auth/me` pour les administrateurs */
+  permissions?: Record<string, string[]>
   createdAt: ISODate
 }
 
@@ -64,6 +66,31 @@ export type Establishment = {
   updatedAt: ISODate
 }
 
+/** Type de chambre d'un établissement (prix de base par nuit, nombre d'unités réservables) */
+export type RoomType = {
+  id: string
+  name: string
+  capacity: number
+  units: number
+  basePrice: number
+  active: boolean
+  position?: number
+}
+
+/** Champs d'un type de chambre à la création / modification */
+export type RoomTypeInput = Omit<RoomType, 'id' | 'position'>
+
+/** Fiche complète d'un établissement (champs saisis par le partenaire, en plus de la fiche courte) */
+export type EstablishmentDetails = {
+  district?: string
+  address?: string
+  description: string
+  practicalInfo: string
+  checkInTime: string
+  checkOutTime: string
+  roomTypes: RoomType[]
+}
+
 export type EventStatus = 'draft' | 'pending' | 'published' | 'soldOut' | 'cancelled' | 'ended'
 export type EventCategory = 'festival' | 'concert' | 'culture' | 'sport' | 'conference' | 'excursion'
 
@@ -84,6 +111,8 @@ export type PdEvent = {
   status: EventStatus
   featured: boolean
   reviewNote?: string
+  /** Titre anglais (obligatoire à la soumission) ; `title` reste le titre français */
+  titleEn?: string
 }
 
 export type ListingStatus = 'draft' | 'pending' | 'published' | 'reserved' | 'rented' | 'archived'
@@ -111,6 +140,35 @@ export type Listing = {
 }
 
 /* ---------- Réservations (CDC §9, §10) ---------- */
+
+/** Règle de montant paramétrable (taux en points de base : 500 = 5 %) */
+export type Amount =
+  | { type: 'percentOfStay'; rate: number; min?: number; max?: number }
+  | { type: 'percentOfTotal'; rate: number; min?: number; max?: number }
+  | { type: 'fixed'; amount: number }
+  | { type: 'serviceFee'; min?: number; max?: number }
+  | { type: 'none' }
+
+/** Palier d'annulation : s'applique tant que l'arrivée est à au moins `hoursBefore` heures */
+export type CancellationTier = { hoursBefore: number; penalty: Amount }
+
+/** Règles copiées sur la réservation à sa création : un changement de paramètre ne modifie pas une réservation existante */
+export type BookingPolicy = {
+  serviceFee?: Amount
+  clientChangeUntilHours: number
+  clientCancellationTiers: CancellationTier[]
+  clientRefundServiceFee: boolean
+  partnerCancelUntilHours?: number
+  partnerPenalty?: Amount
+  partnerCancelRefundsServiceFee?: boolean
+}
+
+/** Dates limites déjà calculées par l'API à partir de l'heure d'arrivée */
+export type BookingDeadlines = {
+  changeUntil: ISODate
+  cancellationTiers: { until: ISODate; penalty: Amount }[]
+  lockedFrom: ISODate
+}
 
 export type BookingStatus =
   | 'pending'
@@ -141,6 +199,7 @@ export type Booking = {
   checkIn: ISODate
   checkOut: ISODate
   guests: number
+  roomTypeId?: string
   roomType: string
   stayAmount: number
   /** Toujours à la charge du client (CDC §10.6) */
@@ -149,7 +208,11 @@ export type Booking = {
   status: BookingStatus
   paymentStatus: PaymentStatus
   refund?: { amount: number; status: PayoutStatus }
-  cancellation?: { by: 'client' | 'partner' | 'admin'; at: ISODate; reason?: string; penalty: number; forceMajeure?: boolean }
+  /** `penalty` : pénalité du partenaire (annulation partenaire) ou retenue sur le séjour (annulation client) */
+  cancellation?: { by: 'client' | 'partner' | 'admin'; at: ISODate; reason?: string; penalty: number; refundAmount?: number; clientPenalty?: number; forceMajeure?: boolean }
+  /** Règles propres à cette réservation (mode API) ; à défaut, règles par défaut du CDC */
+  policy?: BookingPolicy
+  deadlines?: BookingDeadlines
   versions: BookingVersion[]
   createdAt: ISODate
 }
@@ -177,6 +240,8 @@ export type Ticket = {
   qrCode: string
   status: TicketStatus
   purchasedAt: ISODate
+  /** Commande d'origine (mode API) : reçu PDF via /me/ticket-orders/:orderId/receipt.pdf */
+  orderId?: string
 }
 
 /* ---------- Location longue durée (CDC §12) ---------- */
@@ -217,6 +282,50 @@ export type Lease = {
   signatureStatus: SignatureStatus
   status: LeaseStatus
   documentUrl?: string
+  /** Résiliation anticipée (préavis, date d'effet, motif) */
+  termination?: LeaseTermination
+  /** Détail d'un contrat (mode API) : avenants et états des lieux */
+  amendments?: LeaseAmendment[]
+  inspections?: LeaseInspection[]
+}
+
+export type LeaseTermination = { noticeAt?: ISODate; effectiveDate: ISODate; reason?: string }
+
+export type AmendmentKind = 'rentChange' | 'extension' | 'other'
+
+/** Avenant à un contrat : signé électroniquement par les deux parties puis appliqué au bail */
+export type LeaseAmendment = {
+  id: string
+  leaseId: string
+  number: string
+  kind: AmendmentKind
+  description: string
+  effectiveDate: ISODate
+  changes: { rent?: number; charges?: number; endDate?: ISODate }
+  signatureStatus: SignatureStatus
+  signatures: { role: 'tenant' | 'landlord' | string; signed: boolean; signedAt?: ISODate }[]
+  documentUrl?: string
+  appliedAt?: ISODate
+  createdAt: ISODate
+}
+
+export type InspectionKind = 'entry' | 'exit'
+export type InspectionStatus = 'toSchedule' | 'scheduled' | 'done' | 'disputed'
+export type InspectionItem = { room: string; item: string; condition: string; comment?: string }
+
+/** État des lieux d'entrée ou de sortie, validé ou contesté par le locataire */
+export type LeaseInspection = {
+  id: string
+  leaseId: string
+  kind: InspectionKind
+  status: InspectionStatus
+  scheduledAt?: ISODate
+  doneAt?: ISODate
+  notes?: string
+  items: InspectionItem[]
+  documentUrl?: string
+  tenantAgreed?: boolean
+  tenantNote?: string
 }
 
 export type RentStatus = 'upcoming' | 'due' | 'paid' | 'late'
@@ -272,7 +381,7 @@ export type Claim = {
 /* ---------- Paiements FlexPay (CDC §17) ---------- */
 
 export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'expired' | 'partiallyRefunded' | 'refunded'
-export type PayoutStatus = 'pendingApproval' | 'scheduled' | 'processing' | 'done' | 'failed'
+export type PayoutStatus = 'pendingApproval' | 'scheduled' | 'processing' | 'done' | 'failed' | 'cancelled'
 export type PaymentMethod = 'mobileMoney' | 'card'
 
 export type Payment = {
@@ -311,14 +420,89 @@ export type Payout = {
 export type PartnerCancellation = {
   id: string
   partnerId: string
+  /** Annulation d'un séjour : réservation concernée (absente pour l'annulation d'un événement) */
   bookingId: string
   bookingReference: string
+  /** Annulation d'un événement par l'organisateur : présents quand `bookingReference` est absent */
+  eventId?: string
+  eventTitle?: string
   at: ISODate
   reason: string
   penalty: number
   forceMajeure: boolean
   penaltyWaived: boolean
 }
+
+/* ---------- Administration de la plateforme (CDC §6) ---------- */
+
+export type LocalizedText = Record<Language, string>
+
+export type NotificationCategory = 'account' | 'partner' | 'catalog' | 'booking' | 'payment' | 'event' | 'rental' | 'claim' | 'messaging'
+export type NotificationAudience = 'client' | 'partner' | 'staff' | 'any'
+
+/** Modèle d'une notification (e-mail et / ou in-app), FR / EN, surchargeable par l'administration */
+export type NotificationTemplate = {
+  key: string
+  category: NotificationCategory
+  audience: NotificationAudience
+  description: LocalizedText
+  /** Variables disponibles, sans accolades */
+  variables: string[]
+  hasEmail: boolean
+  hasNotif: boolean
+  subject?: LocalizedText
+  body?: LocalizedText
+  notifTitle?: LocalizedText
+  notifBody?: LocalizedText
+  emailEnabled: boolean
+  userCanDisable: boolean
+  /** Textes modifiés par rapport au modèle par défaut du code */
+  customized: boolean
+}
+
+/** Rôle du back-office (système ou personnalisé) et ses permissions par module */
+export type AdminRoleRecord = {
+  key: string
+  name: LocalizedText
+  description?: LocalizedText
+  system: boolean
+  usersCount: number
+  permissions: Record<string, string[]>
+}
+
+export type HighlightLinkType = 'establishment' | 'event' | 'listing' | 'url'
+
+/** Mise en avant de la page d'accueil */
+export type Highlight = {
+  id: string
+  title: LocalizedText
+  subtitle?: LocalizedText
+  imageUrl?: string
+  linkType: HighlightLinkType
+  linkId?: string
+  url?: string
+  link: { type: HighlightLinkType; id?: string; slug?: string; label?: string; url?: string }
+  position: number
+  published: boolean
+  startsAt?: ISODate
+  endsAt?: ISODate
+  updatedAt: ISODate
+}
+
+/** Modèle de contrat de location (corps FR / EN avec variables {{nom}}) */
+export type LeaseTemplate = {
+  id: string
+  name: string
+  description?: string
+  body: LocalizedText
+  isDefault: boolean
+  active: boolean
+  /** Baux rédigés à partir de ce modèle */
+  usedBy: number
+  updatedAt: ISODate
+}
+
+export type LeaseTemplateVariable = { name: string; description: LocalizedText }
 
 /* ---------- Notifications (CDC §18) ---------- */
 
@@ -331,4 +515,6 @@ export type AppNotification = {
   read: boolean
   /** Lien interne vers l'écran concerné */
   to?: string
+  /** Type de notification (clé du catalogue : bookingConfirmed, rentReminder…) */
+  kind?: string
 }

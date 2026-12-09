@@ -260,6 +260,7 @@
       "amounts": "Amounts",
       "serviceFeeHint": "Paid by the guest, kept by Paradis Direct.",
       "refund": "Guest refund",
+      "refundState": "Refund",
       "cancellation": "Cancellation",
       "cancelledBy": "Cancelled by",
       "cancelledAt": "On",
@@ -298,6 +299,9 @@
       "upcoming": "Upcoming stays",
       "upcomingHint_one": "{{count}} arrival within 7 days",
       "upcomingHint_other": "{{count}} arrivals within 7 days",
+      "arrivalsToday_zero": "No arrival today",
+      "arrivalsToday_one": "{{count}} arrival today",
+      "arrivalsToday_other": "{{count}} arrivals today",
       "pending": "Awaiting payment",
       "pendingHint": "Amount: {{amount}}",
       "cancelled": "Cancelled",
@@ -429,6 +433,14 @@
       "tickets": "Valid tickets refunded",
       "refundTotal": "Total amount refunded",
       "irreversible": "This cannot be undone: the tickets will no longer be usable.",
+      "penaltyNotice": "The cancellation counts in your cancellation counter and a penalty covering the refunded service fees is withheld from your payouts, unless Paradis Direct confirms force majeure.",
+      "reason": "Reason for cancelling",
+      "reasonHint": "At least 3 characters. Sent to attendees and the Paradis Direct team.",
+      "forceMajeure": "Force majeure",
+      "forceMajeureHint": "Severe weather, administrative ban… The Paradis Direct team checks and then waives the penalty.",
+      "doneWithPenalty_one": "Cancellation recorded: {{count}} ticket refunded ({{amount}}); penalty {{penalty}}.",
+      "doneWithPenalty_other": "Cancellation recorded: {{count}} tickets refunded ({{amount}}); penalty {{penalty}}.",
+      "blockedToast": "Cancellation tolerance exceeded: your account is blocked and your offers removed from search.",
       "done_one": "Event cancelled: {{count}} ticket refunded ({{amount}}).",
       "done_other": "Event cancelled: {{count}} tickets refunded ({{amount}}).",
       "cancelledNotice": "Event cancelled: attendees have been refunded."
@@ -536,12 +548,19 @@
       "reject": {
         "title": "Decline application",
         "action": "Decline",
-        "body": "{{name}}'s application for “{{title}}” will be declined and the applicant notified."
+        "body": "{{name}}'s application for “{{title}}” will be declined and the applicant notified.",
+        "reason": "Reason for declining",
+        "reasonHint": "At least 3 characters. The reason is sent to the applicant.",
+        "reasonPlaceholder": "Incomplete file, insufficient income, property already allocated…"
       },
       "confirmVisit": {
         "title": "Confirm viewing",
         "action": "Confirm",
-        "body": "{{name}} will be notified that the viewing of “{{title}}” is confirmed."
+        "body": "{{name}} will be notified that the viewing of “{{title}}” is confirmed.",
+        "visitAt": "Viewing date and time",
+        "visitAtHint": "The applicant receives the confirmed date by notification and email.",
+        "requested": "Slot requested by the applicant: {{date}}. You can offer another one.",
+        "visitAtInvalid": "Pick a date in the future."
       }
     },
     "done": {
@@ -633,6 +652,8 @@
     "title": "Forwarded claims",
     "subtitle": "Guest claims forwarded to you by support.",
     "empty": "No forwarded claims.",
+    "filterStatus": "Filter by status",
+    "allStatuses": "All statuses",
     "thread": "Conversation",
     "info": "Details",
     "assignee": "Support agent",

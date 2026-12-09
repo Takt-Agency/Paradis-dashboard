@@ -41,3 +41,16 @@ export async function fetchAll<T>(url: string, params: Record<string, unknown> =
 
 /** Réponse paginée standard de l'API */
 export type Paginated<T> = { items: T[]; total: number; page: number; pageSize: number }
+
+/** Paramètres d'une liste paginée côté serveur : ?page=1&pageSize=20&sort=-createdAt&q=… + filtres du module (énumérations séparées par des virgules) */
+export type ListParams = { page?: number; pageSize?: number; sort?: string; q?: string } & Record<string, string | number | boolean | undefined>
+
+/** Retire les paramètres vides avant l'appel (l'API refuse les énumérations vides) */
+export const cleanParams = (params: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '' && v !== false))
+
+/** Une page d'une ressource (`{ items, total, page, pageSize }`) */
+export async function fetchPage<T>(url: string, params: ListParams = {}): Promise<Paginated<T>> {
+  const { data } = await api.get<Paginated<T>>(url, { params: cleanParams(params) })
+  return data
+}

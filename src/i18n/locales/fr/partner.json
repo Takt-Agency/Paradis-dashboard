@@ -258,6 +258,7 @@
       "amounts": "Montants",
       "serviceFeeHint": "Payés par le client, reversés à Paradis Direct.",
       "refund": "Remboursement client",
+      "refundState": "Remboursement",
       "cancellation": "Annulation",
       "cancelledBy": "Annulée par",
       "cancelledAt": "Le",
@@ -296,6 +297,9 @@
       "upcoming": "Séjours à venir",
       "upcomingHint_one": "{{count}} arrivée sous 7 jours",
       "upcomingHint_other": "{{count}} arrivées sous 7 jours",
+      "arrivalsToday_zero": "Aucune arrivée aujourd'hui",
+      "arrivalsToday_one": "{{count}} arrivée aujourd'hui",
+      "arrivalsToday_other": "{{count}} arrivées aujourd'hui",
       "pending": "En attente de paiement",
       "pendingHint": "Montant : {{amount}}",
       "cancelled": "Annulées",
@@ -427,6 +431,14 @@
       "tickets": "Billets valides remboursés",
       "refundTotal": "Montant total remboursé",
       "irreversible": "Cette action est définitive : les billets ne pourront plus être utilisés.",
+      "penaltyNotice": "L'annulation entre dans votre compteur d'annulations et une pénalité couvrant les frais de service remboursés est retenue sur vos reversements, sauf force majeure confirmée par Paradis Direct.",
+      "reason": "Motif de l'annulation",
+      "reasonHint": "3 caractères minimum. Transmis aux participants et à l'équipe Paradis Direct.",
+      "forceMajeure": "Force majeure",
+      "forceMajeureHint": "Intempéries, interdiction administrative… L'équipe Paradis Direct vérifie et lève alors la pénalité.",
+      "doneWithPenalty_one": "Annulation enregistrée : {{count}} billet remboursé ({{amount}}) ; pénalité {{penalty}}.",
+      "doneWithPenalty_other": "Annulation enregistrée : {{count}} billets remboursés ({{amount}}) ; pénalité {{penalty}}.",
+      "blockedToast": "Tolérance d'annulations dépassée : votre compte est bloqué et vos offres retirées de la recherche.",
       "done_one": "Événement annulé : {{count}} billet remboursé ({{amount}}).",
       "done_other": "Événement annulé : {{count}} billets remboursés ({{amount}}).",
       "cancelledNotice": "Événement annulé : les participants ont été remboursés."
@@ -534,12 +546,19 @@
       "reject": {
         "title": "Refuser la candidature",
         "action": "Refuser",
-        "body": "Le dossier de {{name}} pour « {{title}} » sera refusé et le candidat notifié."
+        "body": "Le dossier de {{name}} pour « {{title}} » sera refusé et le candidat notifié.",
+        "reason": "Motif du refus",
+        "reasonHint": "3 caractères minimum. Le motif est transmis au candidat.",
+        "reasonPlaceholder": "Dossier incomplet, revenus insuffisants, bien déjà attribué…"
       },
       "confirmVisit": {
         "title": "Confirmer la visite",
         "action": "Confirmer",
-        "body": "{{name}} sera notifié que la visite de « {{title}} » est confirmée."
+        "body": "{{name}} sera notifié que la visite de « {{title}} » est confirmée.",
+        "visitAt": "Date et heure de la visite",
+        "visitAtHint": "Le candidat recevra la date confirmée par notification et e-mail.",
+        "requested": "Créneau demandé par le candidat : {{date}}. Vous pouvez en proposer un autre.",
+        "visitAtInvalid": "Choisissez une date à venir."
       }
     },
     "done": {
@@ -631,6 +650,8 @@
     "title": "Réclamations transmises",
     "subtitle": "Réclamations de clients que le support vous a transmises.",
     "empty": "Aucune réclamation transmise.",
+    "filterStatus": "Filtrer par statut",
+    "allStatuses": "Tous les statuts",
     "thread": "Échanges",
     "info": "Informations",
     "assignee": "Agent support",

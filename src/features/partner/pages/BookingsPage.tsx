@@ -1,6 +1,6 @@
 import { faBan, faCalendarCheck, faHourglassHalf, faListCheck } from '@fortawesome/free-solid-svg-icons'
-import { useQuery } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SearchInput } from '@/components/forms/SearchInput'
 import { StatusBadge } from '@/components/ui/Badge'
@@ -11,66 +11,82 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { Tabs } from '@/components/ui/Tabs'
 import type { Booking } from '@/domain/types'
+import { useListParams } from '@/hooks/useListParams'
+import type { ListParams } from '@/lib/api'
 import { formatAmount, formatDateRange, formatNumber, formatPercent } from '@/lib/format'
-import { matches } from '@/lib/text'
 import { usePartnerAccess } from '../hooks/usePartnerAccess'
 import { PARTNER_PATHS } from '../nav'
-import { fetchMyBookings } from '../services/bookings'
+import { ACTIVE_STATUSES, CANCELLED_STATUSES, fetchMyBookingsPage, fetchMyBookingsSummary } from '../services/bookings'
 
 type Tab = 'upcoming' | 'past' | 'cancelled' | 'all'
+const TABS: Tab[] = ['upcoming', 'past', 'cancelled', 'all']
 
-const isCancelled = (b: Booking) => b.status.startsWith('cancelled') || b.status === 'refunding' || b.status === 'refunded'
-
-const FILTERS: Record<Tab, (b: Booking, now: string) => boolean> = {
-  upcoming: (b, now) => !isCancelled(b) && b.checkOut >= now && b.status !== 'expired',
-  past: (b, now) => !isCancelled(b) && (b.checkOut < now || b.status === 'completed' || b.status === 'expired'),
-  cancelled: (b) => isCancelled(b),
-  all: () => true,
+/** Date locale (yyyy-MM-dd) décalée de N jours */
+const dayOffset = (days: number) => {
+  const d = new Date()
+  d.setDate(d.getDate() + days)
+  return d.toLocaleDateString('en-CA')
 }
 
-// Réservations reçues (CDC §15.2)
+/**
+ * Onglets → filtres de l'API (GET /partner/bookings : status=a,b · from / to = date d'arrivée) :
+ * - à venir : séjours actifs (pending, confirmed, modified) dont l'arrivée est aujourd'hui ou plus tard, triés par arrivée croissante
+ * - passées : séjours non annulés (confirmed, modified, completed) dont l'arrivée est avant aujourd'hui
+ * - annulées : statuts annulés / remboursés
+ * - toutes : aucun filtre de statut (l'API masque déjà les retenues expirées)
+ */
+const tabParams = (tab: Tab): ListParams => {
+  switch (tab) {
+    case 'upcoming':
+      return { status: ACTIVE_STATUSES.join(','), from: dayOffset(0), sort: 'checkIn' }
+    case 'past':
+      return { status: ['confirmed', 'modified', 'completed'].join(','), to: dayOffset(-1) }
+    case 'cancelled':
+      return { status: CANCELLED_STATUSES.join(',') }
+    default:
+      return {}
+  }
+}
+
+// Réservations reçues (CDC §15.2) : liste paginée par l'API, onglet et recherche dans l'URL
 export function BookingsPage() {
   const { t } = useTranslation('partner')
   const { user } = usePartnerAccess()
-  const [tab, setTab] = useState<Tab>('upcoming')
-  const [search, setSearch] = useState('')
-  const query = useQuery({ queryKey: ['partner', 'bookings', user.id], queryFn: () => fetchMyBookings(user.id) })
-  const [now] = useState(() => new Date().toISOString())
+  const list = useListParams({ filters: { tab: 'upcoming' } })
+  const tab = (TABS.includes(list.filters.tab as Tab) ? list.filters.tab : 'upcoming') as Tab
+  // Le tri choisi par l'utilisateur l'emporte sur le tri par défaut de l'onglet
+  const params = useMemo(() => {
+    const { tab: _tab, ...rest } = list.params
+    const base = tabParams(tab)
+    return { ...base, ...rest, sort: rest.sort ?? base.sort }
+  }, [list.params, tab])
+  const query = useQuery({ queryKey: ['partner', 'bookings', user.id, params], queryFn: () => fetchMyBookingsPage(user.id, params), placeholderData: keepPreviousData })
+  const rows = query.data?.items
 
-  const counts = useMemo(
-    () => Object.fromEntries((Object.keys(FILTERS) as Tab[]).map((k) => [k, query.data?.filter((b) => FILTERS[k](b, now)).length])) as Record<Tab, number | undefined>,
-    [query.data, now],
-  )
-  // Indicateurs calculés sur l'ensemble des réservations (indépendants de l'onglet et de la recherche)
-  const stats = useMemo(() => {
-    const list = query.data
-    if (!list) return undefined
-    const inWeek = new Date(Date.parse(now) + 7 * 24 * 3600 * 1000).toISOString()
-    const active = list.filter((b) => !isCancelled(b) && b.status !== 'expired')
-    const pending = active.filter((b) => b.status === 'pending')
-    const confirmed = active.filter((b) => b.status !== 'pending')
-    const cancelled = list.filter(isCancelled).length
-    return {
-      total: list.length,
-      upcoming: list.filter((b) => FILTERS.upcoming(b, now)).length,
-      arrivals: active.filter((b) => b.checkIn >= now && b.checkIn <= inWeek).length,
-      pending: pending.length,
-      pendingAmount: pending.reduce((s, b) => s + b.stayAmount, 0),
-      revenue: confirmed.reduce((s, b) => s + b.stayAmount, 0),
-      cancelled,
-      cancelledRate: list.length ? cancelled / list.length : 0,
-    }
-  }, [query.data, now])
-  const rows = useMemo(() => {
-    const list = query.data?.filter((b) => FILTERS[tab](b, now) && matches(search, b.reference, b.clientName, b.establishmentName))
-    return tab === 'upcoming' ? list?.toSorted((a, b) => a.checkIn.localeCompare(b.checkIn)) : list
-  }, [query.data, tab, search, now])
+  // Indicateurs et compteurs d'onglets : résumé indépendant de l'onglet et de la recherche
+  const summary = useQuery({ queryKey: ['partner', 'bookings', user.id, 'summary'], queryFn: () => fetchMyBookingsSummary(user.id) })
+  const s = summary.data
+  const stats = s && {
+    total: s.total,
+    upcoming: s.upcoming,
+    arrivals: s.arrivalsToday,
+    pending: s.pending,
+    revenue: s.revenue,
+    cancelled: s.cancelled,
+    cancelledRate: s.total ? s.cancelled / s.total : 0,
+  }
+  const counts: Record<Tab, number | undefined> = {
+    upcoming: s?.upcoming,
+    past: s ? Math.max(0, s.total - s.upcoming - s.cancelled) : undefined,
+    cancelled: s?.cancelled,
+    all: s?.total,
+  }
 
   const columns: Column<Booking>[] = [
     {
       key: 'reference',
       header: t('bookings.columns.reference'),
-      sortValue: (b) => b.reference,
+      sortKey: 'createdAt',
       cell: (b) => (
         <span>
           <span className="block font-semibold text-navy-700">{b.reference}</span>
@@ -78,11 +94,11 @@ export function BookingsPage() {
         </span>
       ),
     },
-    { key: 'client', header: t('bookings.columns.client'), sortValue: (b) => b.clientName, cell: (b) => b.clientName, hideBelow: 'sm' },
+    { key: 'client', header: t('bookings.columns.client'), cell: (b) => b.clientName, hideBelow: 'sm' },
     { key: 'establishment', header: t('bookings.columns.establishment'), cell: (b) => b.establishmentName, hideBelow: 'lg' },
-    { key: 'dates', header: t('bookings.columns.dates'), sortValue: (b) => b.checkIn, cell: (b) => <span className="whitespace-nowrap">{formatDateRange(b.checkIn, b.checkOut)}</span> },
+    { key: 'dates', header: t('bookings.columns.dates'), sortKey: 'checkIn', cell: (b) => <span className="whitespace-nowrap">{formatDateRange(b.checkIn, b.checkOut)}</span> },
     { key: 'guests', header: t('bookings.columns.guests'), cell: (b) => b.guests, align: 'center', hideBelow: 'md' },
-    { key: 'amount', header: t('bookings.columns.amount'), sortValue: (b) => b.stayAmount, cell: (b) => formatAmount(b.stayAmount), align: 'right', hideBelow: 'md' },
+    { key: 'amount', header: t('bookings.columns.amount'), sortKey: 'total', cell: (b) => formatAmount(b.stayAmount), align: 'right', hideBelow: 'md' },
     { key: 'status', header: t('bookings.columns.status'), cell: (b) => <StatusBadge family="booking" status={b.status} /> },
   ]
 
@@ -101,14 +117,13 @@ export function BookingsPage() {
           label={t('bookings.stats.upcoming')}
           value={stats ? formatNumber(stats.upcoming) : '—'}
           icon={faCalendarCheck}
-          hint={stats ? t('bookings.stats.upcomingHint', { count: stats.arrivals }) : undefined}
+          hint={stats ? t('bookings.stats.arrivalsToday', { count: stats.arrivals }) : undefined}
           accent="turquoise"
         />
         <StatCard
           label={t('bookings.stats.pending')}
           value={stats ? formatNumber(stats.pending) : '—'}
           icon={faHourglassHalf}
-          hint={stats?.pending ? t('bookings.stats.pendingHint', { amount: formatAmount(stats.pendingAmount) }) : undefined}
           tone={stats?.pending ? 'warning' : 'default'}
           accent="amber"
         />
@@ -122,21 +137,29 @@ export function BookingsPage() {
       </StatGrid>
       <Card>
         <Tabs
-          items={(Object.keys(FILTERS) as Tab[]).map((k) => ({ key: k, label: t(`bookings.tabs.${k}`), count: counts[k] }))}
+          items={TABS.map((k) => ({ key: k, label: t(`bookings.tabs.${k}`), count: counts[k] }))}
           value={tab}
-          onChange={setTab}
+          onChange={(k) => list.setFilters({ tab: k })}
           className="px-4 pt-4"
         />
         <div className="border-b border-navy-50 p-4">
-          <SearchInput value={search} onChange={setSearch} placeholder={t('bookings.search')} className="max-w-sm" />
+          <SearchInput value={list.q} onChange={list.setQ} placeholder={t('bookings.search')} className="max-w-sm" />
         </div>
         <DataTable
           rows={rows}
           loading={query.isPending}
+          fetching={query.isFetching && !query.isPending}
+          total={query.data?.total ?? 0}
+          page={list.page}
+          pageSize={list.pageSize}
+          onPageChange={list.setPage}
+          onPageSizeChange={list.setPageSize}
+          sort={list.sort}
+          onSortChange={list.setSort}
           columns={columns}
           rowKey={(b) => b.id}
           rowHref={(b) => PARTNER_PATHS.booking(b.id)}
-          empty={<EmptyState icon={faCalendarCheck} title={search ? t('common:states.noResults') : t('bookings.empty')} />}
+          empty={<EmptyState icon={faCalendarCheck} title={list.q ? t('common:states.noResults') : t('bookings.empty')} />}
         />
       </Card>
     </>

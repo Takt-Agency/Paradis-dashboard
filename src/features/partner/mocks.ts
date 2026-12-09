@@ -2,7 +2,19 @@ import type { Establishment, Listing, Payout, PdEvent } from '@/domain/types'
 import { daysFromNow } from '@/mocks/mock'
 import { findUser } from '@/mocks/db'
 import { dayKey } from './lib/dates'
-import type { DayOverride, EstablishmentDetails, EventDetails, InventoryStatus, ListingDetails, MediaItem, PartnerProfileDetails } from './types'
+import type {
+  DayOverride,
+  EstablishmentDetails,
+  EventDetails,
+  InspectionKind,
+  LeaseAmendment,
+  LeaseInspection,
+  LeaseTermination,
+  ListingDetails,
+  MediaItem,
+  PartnerProfileDetails,
+  RoomTypeAvailability,
+} from './types'
 
 // Données de démo propres à l'Espace Partenaire : compléments des fiches de `mocks/db.ts`
 // (description, médias, disponibilités, créneaux de visite, coordonnées de reversement…).
@@ -63,19 +75,32 @@ export function establishmentDetails(e: Establishment): EstablishmentDetails {
 
 export const setEstablishmentDetails = (id: string, d: EstablishmentDetails) => establishmentStore.set(id, d)
 
-/* ---------- Disponibilités (dates fermées, prix spécifiques) ---------- */
+/* ---------- Disponibilités (par type de chambre : dates fermées, prix / unités spécifiques) ---------- */
+
+/** Types de chambre de démo : la Villa du Littoral en propose deux, les autres établissements un seul */
+const ROOM_TYPES: Record<string, Omit<RoomTypeAvailability, 'overrides'>[]> = {
+  'est-1': [
+    { id: 'rt-est-1-a', name: 'Villa entière', capacity: 8, units: 1, basePrice: 85000, active: true },
+    { id: 'rt-est-1-b', name: 'Chambre d’hôtes (annexe)', capacity: 2, units: 2, basePrice: 35000, active: true },
+  ],
+}
+
+export function demoRoomTypes(e: Establishment): Omit<RoomTypeAvailability, 'overrides'>[] {
+  return ROOM_TYPES[e.id] ?? [{ id: `rt-${e.id}`, name: e.category === 'hotel' || e.category === 'residence' ? 'Chambre standard' : 'Logement entier', capacity: e.capacity, units: e.category === 'hotel' ? 6 : 1, basePrice: e.pricePerNight, active: true }]
+}
 
 const availabilityStore = new Map<string, Record<string, DayOverride>>()
 
-export function availabilityOverrides(establishmentId: string) {
-  let o = availabilityStore.get(establishmentId)
+/** Clé : établissement + type de chambre */
+export function availabilityOverrides(establishmentId: string, roomTypeId: string) {
+  const key = `${establishmentId}:${roomTypeId}`
+  let o = availabilityStore.get(key)
   if (!o) {
     o = {}
-    // Démo : quelques jours fermés pour travaux sur la Villa du Littoral
-    if (establishmentId === 'est-1') {
-      for (const offset of [6, 7, 8]) o[dayKey(daysFromNow(offset))] = { closed: true }
-    }
-    availabilityStore.set(establishmentId, o)
+    // Démo : quelques jours fermés pour travaux sur la Villa du Littoral, un tarif haute saison sur l'annexe
+    if (roomTypeId === 'rt-est-1-a') for (const offset of [6, 7, 8]) o[dayKey(daysFromNow(offset))] = { closed: true }
+    if (roomTypeId === 'rt-est-1-b') for (const offset of [20, 21, 22, 23]) o[dayKey(daysFromNow(offset))] = { price: 45000 }
+    availabilityStore.set(key, o)
   }
   return o
 }
@@ -88,6 +113,12 @@ const EVENT_TEXTS: Record<string, string> = {
   'ev-4': 'Exposants de toute l’Afrique de l’Ouest : textile, bronze, vannerie.',
 }
 
+/** Version anglaise (événements publics bilingues) ; ev-2 n'en a pas encore : sa soumission est refusée (422) */
+const EVENT_TEXTS_EN: Record<string, { title: string; description: string }> = {
+  'ev-1': { title: 'Benin Jazz Festival', description: 'Three nights of Beninese and international jazz on the Amazone Esplanade.' },
+  'ev-4': { title: 'International Crafts Fair', description: 'Exhibitors from all over West Africa: textiles, bronze, basketry.' },
+}
+
 const eventStore = new Map<string, EventDetails>()
 
 export function eventDetails(e: PdEvent): EventDetails {
@@ -97,6 +128,8 @@ export function eventDetails(e: PdEvent): EventDetails {
     start.setHours(start.getHours() - 2)
     d = {
       description: EVENT_TEXTS[e.id] ?? '',
+      titleEn: EVENT_TEXTS_EN[e.id]?.title ?? '',
+      descriptionEn: EVENT_TEXTS_EN[e.id]?.description ?? '',
       salesEndAt: start.toISOString(),
       isFree: e.ticketTypes.every((tt) => tt.price === 0),
       media: demoMedia(e.id, e.coverUrl, 3, 0),
@@ -133,12 +166,74 @@ export const setListingDetails = (id: string, d: ListingDetails) => listingStore
 
 /* ---------- États des lieux ---------- */
 
-const inventoryStore = new Map<string, { entry: InventoryStatus; exit: InventoryStatus }>([
-  ['le-1', { entry: 'done', exit: 'toSchedule' }],
-  ['le-2', { entry: 'scheduled', exit: 'toSchedule' }],
+const inspectionStore = new Map<string, LeaseInspection[]>()
+
+/** Les deux états des lieux (entrée, sortie) d'un bail, créés à la demande */
+export function leaseInspections(leaseId: string): LeaseInspection[] {
+  let list = inspectionStore.get(leaseId)
+  if (!list) {
+    const base = (kind: InspectionKind, extra: Partial<LeaseInspection> = {}): LeaseInspection => ({
+      id: `insp-${leaseId}-${kind}`, leaseId, kind, status: 'toSchedule', items: [], updatedAt: daysFromNow(-1), ...extra,
+    })
+    list =
+      leaseId === 'le-1'
+        ? [
+            base('entry', {
+              status: 'done',
+              scheduledAt: daysFromNow(-60, 10),
+              doneAt: daysFromNow(-60, 11),
+              notes: 'Logement propre, compteurs relevés.',
+              items: [
+                { room: 'Séjour', item: 'Murs et plafond', condition: 'Bon état' },
+                { room: 'Séjour', item: 'Climatiseur', condition: 'Neuf' },
+                { room: 'Cuisine', item: 'Plaques de cuisson', condition: 'Usure normale', comment: 'Une plaque rayée' },
+                { room: 'Chambre', item: 'Sol carrelé', condition: 'Bon état' },
+              ],
+              documentUrl: '#',
+              tenantAgreed: true,
+            }),
+            base('exit'),
+          ]
+        : leaseId === 'le-2'
+          ? [base('entry', { status: 'scheduled', scheduledAt: daysFromNow(9, 9) }), base('exit')]
+          : [base('entry'), base('exit')]
+    inspectionStore.set(leaseId, list)
+  }
+  return list
+}
+
+export const leaseInventory = (leaseId: string) => {
+  const [entry, exit] = leaseInspections(leaseId)
+  return { entry: entry.status, exit: exit.status }
+}
+
+/* ---------- Avenants et résiliation ---------- */
+
+const amendmentStore = new Map<string, LeaseAmendment[]>([
+  [
+    'le-1',
+    [
+      {
+        id: 'am-1', leaseId: 'le-1', number: 'AV-2026-0012-1', kind: 'other', description: 'Mise à disposition d’une place de parking couverte.',
+        effectiveDate: dayKey(daysFromNow(-20)), changes: {}, signatureStatus: 'signed', appliedAt: daysFromNow(-22), createdAt: daysFromNow(-25), documentUrl: '#',
+        signatures: [{ role: 'landlord', signed: true, signedAt: daysFromNow(-24) }, { role: 'tenant', signed: true, signedAt: daysFromNow(-22) }],
+      },
+    ],
+  ],
 ])
 
-export const leaseInventory = (leaseId: string) => inventoryStore.get(leaseId) ?? { entry: 'toSchedule' as const, exit: 'toSchedule' as const }
+export const leaseAmendments = (leaseId: string) => {
+  let list = amendmentStore.get(leaseId)
+  if (!list) amendmentStore.set(leaseId, (list = []))
+  return list
+}
+
+const terminationStore = new Map<string, LeaseTermination>()
+export const leaseTermination = (leaseId: string) => terminationStore.get(leaseId)
+export const setLeaseTermination = (leaseId: string, termination: LeaseTermination) => terminationStore.set(leaseId, termination)
+
+/** Code de signature accepté en démo */
+export const DEMO_SIGNATURE_CODE = '123456'
 
 /* ---------- Reversements des mois précédents (graphique et relevé) ---------- */
 

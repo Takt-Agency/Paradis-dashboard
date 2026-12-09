@@ -1,8 +1,9 @@
 import { differenceInCalendarDays, parseISO } from 'date-fns'
 import type { Booking, BookingStatus, Establishment } from '@/domain/types'
-import { api, fetchAll } from '@/lib/api'
+import { api, fetchAll, fetchPage, type ListParams, type Paginated } from '@/lib/api'
+import { downloadFile, saveBlob } from '@/lib/download'
 import { bookings, establishments, payments } from '@/mocks/db'
-import { mockError, mockResponse, USE_MOCKS } from '@/mocks/mock'
+import { inFilter, mockError, mockPage, mockResponse, USE_MOCKS } from '@/mocks/mock'
 import { CLIENT_LINKS, createRefundPayout, notifyUser } from '../demo/operations'
 import type { Actor } from '../types'
 import { logAudit } from './audit'
@@ -36,6 +37,74 @@ const find = (id: string) => bookings.find((b) => b.id === id)
 export async function fetchBookings(): Promise<Booking[]> {
   if (USE_MOCKS) return mockResponse([...bookings].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), 250)
   return (await fetchAll<Booking>('/admin/bookings', { sort: '-createdAt' })).map(toBooking)
+}
+
+/** Filtres de la liste (comme l'API) : statut(s), statut de paiement, établissement, partenaire, client, période d'arrivée (yyyy-MM-dd) */
+const filterBookings = (params: ListParams) =>
+  bookings.filter((b) => {
+    const day = b.checkIn.slice(0, 10)
+    return (
+      inFilter(params.status, b.status) &&
+      inFilter(params.paymentStatus, b.paymentStatus) &&
+      (!params.establishmentId || b.establishmentId === params.establishmentId) &&
+      (!params.partnerId || b.partnerId === params.partnerId) &&
+      (!params.clientId || b.clientId === params.clientId) &&
+      (!params.from || day >= String(params.from)) &&
+      (!params.to || day <= String(params.to))
+    )
+  })
+const bookingSorters = { checkIn: (b: Booking) => b.checkIn, createdAt: (b: Booking) => b.createdAt, total: (b: Booking) => b.total }
+
+/** Une page de la liste : tri (checkIn, createdAt, total), recherche et filtres côté serveur */
+export async function fetchBookingsPage(params: ListParams): Promise<Paginated<Booking>> {
+  if (USE_MOCKS)
+    return mockPage(filterBookings(params), params, {
+      search: (b) => [b.reference, b.clientName, b.clientEmail, b.establishmentName],
+      sorters: bookingSorters,
+      defaultSort: '-createdAt',
+    })
+  const page = await fetchPage<Booking>('/admin/bookings', { sort: '-createdAt', ...params })
+  return { ...page, items: page.items.map(toBooking) }
+}
+
+/** Toutes les lignes correspondant aux filtres (export CSV) */
+export async function fetchBookingsFiltered(params: ListParams): Promise<Booking[]> {
+  if (USE_MOCKS) return (await fetchBookingsPage({ ...params, page: 1, pageSize: 10_000 })).items
+  return (await fetchAll<Booking>('/admin/bookings', { sort: '-createdAt', ...params, page: undefined, pageSize: undefined })).map(toBooking)
+}
+
+export type BookingsSummary = {
+  total: number
+  byStatus: Partial<Record<BookingStatus, number>>
+  confirmed: number
+  pending: number
+  cancelled: number
+  upcoming: number
+  /** Montant total des réservations payées */
+  value: number
+  serviceFees: number
+}
+
+/** Répartition par statut et montants (cartes KPI), indépendante des filtres */
+export async function fetchBookingsSummary(): Promise<BookingsSummary> {
+  if (USE_MOCKS) {
+    const byStatus: Partial<Record<BookingStatus, number>> = {}
+    for (const b of bookings) byStatus[b.status] = (byStatus[b.status] ?? 0) + 1
+    const paid = bookings.filter((b) => b.paymentStatus === 'paid' || b.paymentStatus === 'partiallyRefunded')
+    const now = new Date().toISOString()
+    return mockResponse({
+      total: bookings.length,
+      byStatus,
+      confirmed: (byStatus.confirmed ?? 0) + (byStatus.modified ?? 0),
+      pending: byStatus.pending ?? 0,
+      cancelled: bookings.filter((b) => b.cancellation).length,
+      upcoming: bookings.filter((b) => b.checkIn >= now && (b.status === 'confirmed' || b.status === 'modified')).length,
+      value: paid.reduce((s, b) => s + b.total, 0),
+      serviceFees: paid.reduce((s, b) => s + b.serviceFee, 0),
+    })
+  }
+  const { data } = await api.get<BookingsSummary>('/admin/bookings/summary')
+  return data
 }
 
 export async function fetchBooking(id: string): Promise<Booking | null> {
@@ -110,6 +179,29 @@ export async function cancelBooking(input: CancelInput, actor: Actor): Promise<B
     chargePartner: input.motive === 'partnerBlocked',
   })
   return toBooking(data.booking)
+}
+
+export type BookingDocument = 'confirmation' | 'receipt'
+
+/** Un paiement a-t-il été encaissé ? (le reçu n'existe qu'à partir de là) */
+export const hasPayment = (b: Pick<Booking, 'paymentStatus'>) => b.paymentStatus !== 'pending' && b.paymentStatus !== 'failed'
+
+/**
+ * Confirmation ou reçu PDF (`/admin/bookings/:id/confirmation.pdf` | `receipt.pdf`).
+ * L'API répond 409 `invalidState` si le document n'est pas encore disponible (réservation non payée).
+ */
+export async function downloadBookingDocument(id: string, kind: BookingDocument): Promise<string> {
+  if (USE_MOCKS) {
+    const b = find(id)
+    if (!b) return mockError('notFound')
+    if (kind === 'receipt' ? !hasPayment(b) : b.status === 'pending' || b.status === 'expired') return mockError('invalidState')
+    const name = `${kind === 'receipt' ? 'recu' : 'confirmation'}-${b.reference}.pdf`
+    // Démo : document texte minimal au nom du PDF (aucun générateur côté navigateur)
+    const lines = [kind === 'receipt' ? 'Reçu de paiement' : 'Confirmation de réservation', b.reference, b.establishmentName, `${b.checkIn} → ${b.checkOut}`, `${b.total} FCFA`]
+    saveBlob(new Blob([lines.join('\n')], { type: 'application/pdf' }), name)
+    return mockResponse(name, 200)
+  }
+  return downloadFile(`/admin/bookings/${id}/${kind}.pdf`)
 }
 
 /** Établissements équivalents disponibles : même ville, validés, capacité suffisante (démo) */

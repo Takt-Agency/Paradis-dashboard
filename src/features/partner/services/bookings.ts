@@ -1,9 +1,9 @@
-import type { Booking, PartnerCancellation } from '@/domain/types'
+import type { Booking, BookingStatus, PartnerCancellation } from '@/domain/types'
 import { RULES } from '@/domain/rules'
-import { api, fetchAll } from '@/lib/api'
+import { api, fetchAll, fetchPage, type ListParams, type Paginated } from '@/lib/api'
 import { formatAmount, hoursUntil } from '@/lib/format'
 import { bookings, establishments, findUser, partnerCancellations, payouts } from '@/mocks/db'
-import { mockError, mockId, mockResponse, USE_MOCKS } from '@/mocks/mock'
+import { inFilter, mockError, mockId, mockPage, mockResponse, USE_MOCKS } from '@/mocks/mock'
 import { PARTNER_PATHS } from '../nav'
 import { pushDemoNotification } from './notify'
 
@@ -15,6 +15,75 @@ export async function fetchMyBookings(partnerId: string): Promise<Booking[]> {
     return mockResponse(list)
   }
   return fetchAll<Booking>('/partner/bookings', { sort: '-checkIn' })
+}
+
+/** Statuts « annulée » au sens des onglets et du résumé de l'API */
+export const CANCELLED_STATUSES: BookingStatus[] = ['cancelledByClient', 'cancelledByPartner', 'cancelledByAdmin', 'refunding', 'refunded']
+/** Statuts actifs (séjour à venir ou en cours) */
+export const ACTIVE_STATUSES: BookingStatus[] = ['pending', 'confirmed', 'modified']
+
+/** Filtres de la liste (comme l'API) : statut(s), établissement, période d'arrivée (yyyy-MM-dd) ; les retenues expirées ne sont pas montrées au partenaire */
+const filterMyBookings = (partnerId: string, params: ListParams) =>
+  bookings.filter((b) => {
+    const day = b.checkIn.slice(0, 10)
+    return (
+      b.partnerId === partnerId &&
+      (params.status ? inFilter(params.status, b.status) : b.status !== 'expired') &&
+      (!params.establishmentId || b.establishmentId === params.establishmentId) &&
+      (!params.from || day >= String(params.from)) &&
+      (!params.to || day <= String(params.to))
+    )
+  })
+const bookingSorters = { checkIn: (b: Booking) => b.checkIn, createdAt: (b: Booking) => b.createdAt, total: (b: Booking) => b.total }
+
+/** Une page des réservations reçues : tri (checkIn, createdAt, total), recherche et filtres côté serveur */
+export async function fetchMyBookingsPage(partnerId: string, params: ListParams): Promise<Paginated<Booking>> {
+  if (USE_MOCKS)
+    return mockPage(filterMyBookings(partnerId, params), params, {
+      search: (b) => [b.reference, b.clientName, b.establishmentName],
+      sorters: bookingSorters,
+      defaultSort: '-checkIn',
+    })
+  return fetchPage<Booking>('/partner/bookings', { sort: '-checkIn', ...params })
+}
+
+export type MyBookingsSummary = {
+  total: number
+  byStatus: Partial<Record<BookingStatus, number>>
+  confirmed: number
+  pending: number
+  cancelled: number
+  /** Séjours actifs dont l'arrivée est à venir */
+  upcoming: number
+  arrivalsToday: number
+  departuresToday: number
+  /** Montant des séjours actifs ou terminés */
+  revenue: number
+}
+
+/** Répartition et montants (cartes KPI et compteurs des onglets), indépendants des filtres */
+export async function fetchMyBookingsSummary(partnerId: string): Promise<MyBookingsSummary> {
+  if (USE_MOCKS) {
+    const list = bookings.filter((b) => b.partnerId === partnerId && b.status !== 'expired')
+    const byStatus: Partial<Record<BookingStatus, number>> = {}
+    for (const b of list) byStatus[b.status] = (byStatus[b.status] ?? 0) + 1
+    const now = new Date().toISOString()
+    const today = now.slice(0, 10)
+    const active = list.filter((b) => ACTIVE_STATUSES.includes(b.status))
+    return mockResponse({
+      total: list.length,
+      byStatus,
+      confirmed: (byStatus.confirmed ?? 0) + (byStatus.modified ?? 0),
+      pending: byStatus.pending ?? 0,
+      cancelled: CANCELLED_STATUSES.reduce((s, st) => s + (byStatus[st] ?? 0), 0),
+      upcoming: active.filter((b) => b.checkIn >= now).length,
+      arrivalsToday: active.filter((b) => b.checkIn.slice(0, 10) === today).length,
+      departuresToday: active.filter((b) => b.checkOut.slice(0, 10) === today).length,
+      revenue: list.filter((b) => ACTIVE_STATUSES.includes(b.status) || b.status === 'completed').reduce((s, b) => s + b.stayAmount, 0),
+    })
+  }
+  const { data } = await api.get<MyBookingsSummary>('/partner/bookings/summary')
+  return data
 }
 
 export async function fetchBooking(partnerId: string, id: string): Promise<Booking | null> {

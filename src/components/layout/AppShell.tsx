@@ -10,6 +10,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/cn'
 import { USE_MOCKS } from '@/lib/env'
 import { SPACE_HOME } from '@/lib/routes'
+import { AssistantBubble } from '@/components/assistant/AssistantBubble'
 import { AccountMenu } from './AccountMenu'
 import { GlobalSearch } from './GlobalSearch'
 import { LanguageMenu } from './LanguageMenu'
@@ -114,6 +115,9 @@ export function AppShell({ space, nav, namespace, profilePath, banner, bottomNav
       </main>
 
       {bottomNav && <div className="fixed inset-x-0 bottom-0 z-20 lg:hidden">{bottomNav}</div>}
+
+      {/* Bulle de l'assistant IA : espaces Client et Partenaire seulement (CDC §3) */}
+      {space !== 'admin' && <AssistantBubble space={space} aboveBottomNav={Boolean(bottomNav)} />}
     </div>
   )
 }

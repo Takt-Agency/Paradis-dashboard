@@ -1,4 +1,5 @@
 import { faNoteSticky } from '@fortawesome/free-regular-svg-icons'
+import { faPen } from '@fortawesome/free-solid-svg-icons'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -17,8 +18,10 @@ import { cn } from '@/lib/cn'
 import { formatAmount, formatDateTime } from '@/lib/format'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { AuditTrail } from '../components/AuditTrail'
+import { EstablishmentEditDialog } from '../components/catalog/EstablishmentEditDialog'
 import { EstablishmentReviewActions } from '../components/catalog/EstablishmentReviewActions'
-import { ADMIN_QK, useAdminMutation } from '../hooks'
+import { RoomTypesCard } from '../components/catalog/RoomTypesCard'
+import { ADMIN_QK, useAdminMutation, useCan } from '../hooks'
 import { ADMIN_PATHS } from '../nav'
 import { addEstablishmentNote, fetchEstablishment, type EstablishmentDetail } from '../services/catalog'
 
@@ -46,8 +49,10 @@ export function EstablishmentDetailPage() {
 
 function Detail({ detail }: { detail: EstablishmentDetail }) {
   const { t } = useTranslation('admin')
-  const { establishment: e, gallery, notes } = detail
+  const can = useCan()
+  const { establishment: e, details, gallery, notes } = detail
   const [current, setCurrent] = useState(0)
+  const [editing, setEditing] = useState(false)
   const image = gallery[Math.min(current, gallery.length - 1)]
 
   return (
@@ -63,8 +68,18 @@ function Detail({ detail }: { detail: EstablishmentDetail }) {
             </span>
           </span>
         }
-        actions={<EstablishmentReviewActions establishment={e} />}
+        actions={
+          <>
+            {can('catalog', 'manage') && (
+              <Button variant="outline" size="sm" icon={faPen} onClick={() => setEditing(true)}>
+                {t('common:actions.edit')}
+              </Button>
+            )}
+            <EstablishmentReviewActions establishment={e} />
+          </>
+        }
       />
+      {editing && <EstablishmentEditDialog establishment={e} details={details} onClose={() => setEditing(false)} />
 
       {e.reviewNote && (
         <Alert tone="warning" title={t('establishments.detail.reviewNote')} className="mb-6">
@@ -128,10 +143,26 @@ function Detail({ detail }: { detail: EstablishmentDetail }) {
                     ),
                   },
                   { label: t('common.updatedAt'), value: formatDateTime(e.updatedAt) },
+                  { label: t('establishments.form.address'), value: [details.address, details.district].filter(Boolean).join(', ') || t('common.none') },
+                  { label: t('establishments.form.hours'), value: t('establishments.form.hoursValue', { checkIn: details.checkInTime, checkOut: details.checkOutTime }) },
                 ]}
               />
+              {details.description && (
+                <div className="mt-5">
+                  <p className="text-xs font-medium tracking-wide text-navy-400 uppercase">{t('establishments.form.description')}</p>
+                  <p className="mt-1 text-sm whitespace-pre-line text-navy-600">{details.description}</p>
+                </div>
+              )}
+              {details.practicalInfo && (
+                <div className="mt-4">
+                  <p className="text-xs font-medium tracking-wide text-navy-400 uppercase">{t('establishments.form.practicalInfo')}</p>
+                  <p className="mt-1 text-sm whitespace-pre-line text-navy-600">{details.practicalInfo}</p>
+                </div>
+              )}
             </CardBody>
           </Card>
+
+          <RoomTypesCard establishmentId={e.id} rooms={details.roomTypes} />
         </div>
 
         <div className="space-y-6">

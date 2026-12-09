@@ -2,6 +2,7 @@ import { faBuilding, faUser } from '@fortawesome/free-regular-svg-icons'
 import {
   faBan,
   faCalendarCheck,
+  faCalendarDays,
   faChartPie,
   faClockRotateLeft,
   faEnvelopeOpenText,
@@ -30,6 +31,7 @@ export const ADMIN_PATHS = {
   partner: (id: string) => `${ADMIN}/partenaires/${id}`,
   establishments: `${ADMIN}/etablissements`,
   establishment: (id: string) => `${ADMIN}/etablissements/${id}`,
+  availability: `${ADMIN}/etablissements/disponibilites`,
   bookings: `${ADMIN}/reservations`,
   booking: (id: string) => `${ADMIN}/reservations/${id}`,
   penalties: `${ADMIN}/penalites`,
@@ -65,6 +67,7 @@ export const ADMIN_NAV: NavSection[] = [
     title: 'nav.sectionCatalog',
     items: [
       { to: ADMIN_PATHS.establishments, label: 'nav.establishments', icon: faBuilding, visible: (u) => canAdmin(u, 'catalog') },
+      { to: ADMIN_PATHS.availability, label: 'nav.availability', icon: faCalendarDays, visible: (u) => canAdmin(u, 'catalog') },
       { to: ADMIN_PATHS.events, label: 'nav.events', icon: faTicket, visible: (u) => canAdmin(u, 'catalog') },
       { to: ADMIN_PATHS.rentals, label: 'nav.rentals', icon: faFileContract, visible: (u) => canAdmin(u, 'rentals') },
       { to: ADMIN_PATHS.media, label: 'nav.media', icon: faImages, visible: (u) => canAdmin(u, 'catalog') },

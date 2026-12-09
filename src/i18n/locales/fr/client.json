@@ -77,14 +77,15 @@
   "bookings": {
     "title": "Mes réservations",
     "subtitle": "Vos séjours réservés sur Paradis Direct.",
-    "tabs": { "upcoming": "À venir", "past": "Passées", "cancelled": "Annulées" },
+    "tabs": { "upcoming": "À venir", "past": "Passées", "cancelled": "Annulées", "pending": "En attente de paiement" },
     "statusFilter": "Filtrer par statut",
     "allStatuses": "Tous les statuts",
     "empty": {
       "upcoming": "Aucun séjour à venir",
       "upcomingBody": "Vos prochaines réservations apparaîtront ici.",
       "past": "Aucun séjour passé",
-      "cancelled": "Aucune réservation annulée"
+      "cancelled": "Aucune réservation annulée",
+      "pending": "Aucune réservation en attente de paiement"
     },
     "ticketsHint": "Vos billets d'événements sont rangés dans",
     "stats": {
@@ -128,6 +129,11 @@
     },
     "cancelReason": "Motif : {{reason}}",
     "cancelPenalty": "Pénalité appliquée : {{amount}}",
+    "cancelRefund": "Montant remboursé : {{amount}}",
+    "refundState": {
+      "refunding": "Le remboursement est en cours de traitement.",
+      "refunded": "Le remboursement a été effectué."
+    },
     "history": {
       "title": "Historique des versions",
       "subtitle": "Chaque modification conserve la version précédente.",
@@ -138,6 +144,13 @@
     "actions": {
       "title": "Modifier ou annuler",
       "freeUntil": "Modification et annulation gratuites jusqu'au {{date}}",
+      "changeUntil": "Modifiable jusqu'au {{date}}",
+      "changeClosed": "Modification fermée depuis le {{date}}",
+      "freeCancelUntil": "Annulation gratuite jusqu'au {{date}}",
+      "penaltyCancelUntil": "Annulation avec {{penalty}} jusqu'au {{date}}",
+      "penaltyEstimate": "Pénalité estimée : {{amount}}, retenue sur le prix du séjour.",
+      "beforeNextTier": "avant le palier suivant",
+      "lockedSince": "Depuis le {{date}}, la réservation ne peut plus être modifiée ni annulée en ligne. En cas de problème, déposez une réclamation : notre équipe vous répondra.",
       "change": "Modifier la réservation",
       "cancel": "Annuler la réservation",
       "penaltyTitle": "Annulation avec pénalité de {{rate}}",
@@ -154,6 +167,22 @@
     "title": "Conditions d'annulation",
     "subtitle": "Dates limites calculées à partir de votre heure d'arrivée.",
     "now": "En ce moment",
+    "change": "Modifiable jusqu'au {{date}}",
+    "changeBody": "Dates, voyageurs ou type de logement ; seule la différence de prix est facturée ou remboursée.",
+    "tierFree": "Annulation gratuite jusqu'au {{date}}",
+    "tierFreeBody": "Le prix du séjour est remboursé intégralement.",
+    "tierPenalty": "Annulation avec {{penalty}} jusqu'au {{date}}",
+    "tierPenaltyBody": "{{amount}} seront retenus sur le prix du séjour.",
+    "lockedFrom": "Annulation verrouillée à partir du {{date}}",
+    "lockedBody2": "Ni modification ni annulation en ligne. Contactez le support en cas de problème.",
+    "serviceFeeRefunded": "Les frais de service vous sont remboursés en cas d'annulation.",
+    "penaltyOf": {
+      "percentOfStay": "pénalité de {{rate}} % du séjour",
+      "percentOfTotal": "pénalité de {{rate}} % du total",
+      "fixed": "pénalité de {{amount}}",
+      "serviceFee": "pénalité égale aux frais de service",
+      "none": "gratuite"
+    },
     "free": {
       "title": "Jusqu'au {{date}}",
       "body": "Modification et annulation gratuites jusqu'à {{hours}} h avant l'arrivée : le prix du séjour est remboursé."
@@ -173,6 +202,7 @@
     "intro": "Vous êtes sur le point d'annuler la réservation {{reference}} à {{name}}.",
     "paid": "Montant payé",
     "penalty": "Pénalité ({{rate}} du séjour)",
+    "penaltyTier": "Pénalité ({{penalty}})",
     "serviceFee": "Frais de service non remboursés",
     "refund": "Montant remboursé",
     "refundTo": "Remboursement sur votre compte {{method}} {{number}}, généralement sous 5 à 10 jours ouvrés.",
@@ -192,6 +222,10 @@
     "guests": "Voyageurs",
     "roomType": "Type de logement",
     "roomOption": "{{name}} — {{price}} / nuit",
+    "roomUnavailable": "{{name}} — indisponible à ces dates",
+    "roomTooSmall": "{{name}} — capacité insuffisante",
+    "roomTypesHint": "Changer de type de logement recalcule le prix du séjour.",
+    "roomTypesLoading": "Vérification des disponibilités…",
     "timesKept": "Les heures d'arrivée ({{checkIn}}) et de départ ({{checkOut}}) restent identiques.",
     "simulation": "Simulation du prix",
     "current": "Réservation actuelle",
@@ -214,6 +248,7 @@
     "done": "Réservation modifiée. La nouvelle version est confirmée.",
     "lockedTitle": "Modification impossible",
     "lockedBody": "Une réservation confirmée peut être modifiée jusqu'à {{hours}} h avant l'arrivée. Ce délai est dépassé, ou la réservation n'est pas modifiable.",
+    "lockedSince": "Cette réservation pouvait être modifiée jusqu'au {{date}} ({{hours}} h avant l'arrivée). Ce délai est dépassé.",
     "backToBooking": "Retour à la réservation",
     "errors": {
       "required": "Choisissez une date.",
@@ -222,6 +257,8 @@
       "tooManyGuests": "Ce nombre de voyageurs dépasse la capacité de l'hébergement.",
       "changeLocked": "Le délai de modification est dépassé.",
       "noChange": "Aucune modification à enregistrer.",
+      "roomUnavailable": "Ce type de logement n'est pas disponible pour ces dates ou ce nombre de voyageurs.",
+      "unavailable": "Ce logement n'est plus disponible à ces dates.",
       "notFound": "Réservation introuvable."
     }
   },
@@ -257,7 +294,9 @@
     "rentReceiptTitle": "PARADIS DIRECT — Quittance de loyer",
     "leaseTitle": "PARADIS DIRECT — Contrat de location",
     "demoNotice": "Document de démonstration généré par l'Espace Client.",
-    "downloaded": "Document téléchargé."
+    "downloaded": "Document téléchargé.",
+    "notAvailable": "Ce document n'est pas encore disponible.",
+    "pdf": "Document PDF"
   },
   "tickets": {
     "title": "Mes billets",
@@ -268,6 +307,7 @@
       "past": "Aucun billet passé",
       "cancelled": "Aucun billet annulé"
     },
+    "search": "Rechercher un billet (référence, événement)",
     "browse": "Découvrir les événements",
     "ticketLabel": "Billet {{event}}",
     "category": "Catégorie",
@@ -282,6 +322,7 @@
     "cancelIntro_one": "Votre billet pour {{event}} sera annulé et ne sera plus valable à l'entrée.",
     "cancelIntro_other": "Vos {{count}} billets pour {{event}} seront annulés et ne seront plus valables à l'entrée.",
     "cancelNote": "Le prix des billets est remboursé ; les frais de service ne le sont pas.",
+    "receiptPdf": "Reçu (PDF)",
     "cancelConfirm": "Confirmer l'annulation",
     "cancelled": "Billet annulé. Le remboursement est en cours.",
     "stats": {
@@ -351,7 +392,57 @@
     "downloadReceipt": "Télécharger la quittance de {{period}}",
     "toSignTitle": "Contrat en attente de votre signature",
     "toSignBody": "Relisez le contrat puis signez-le avec le code à usage unique reçu par SMS.",
-    "toSignPartial": "{{name}} a déjà signé. Il ne manque plus que votre signature."
+    "toSignPartial": "{{name}} a déjà signé. Il ne manque plus que votre signature.",
+    "contractPdf": "Contrat (PDF)",
+    "contractNotReady": "Le contrat PDF n'est pas encore disponible : il est généré à l'envoi pour signature.",
+    "termination": {
+      "title": "Contrat résilié : fin le {{date}}",
+      "titleDone": "Contrat résilié depuis le {{date}}",
+      "short": "Résiliation effective le {{date}}",
+      "notice": "Préavis donné le {{date}}.",
+      "reason": "Motif : {{reason}}",
+      "hint": "Les loyers restent dus jusqu'à la date d'effet. Le dépôt de garantie est restitué après l'état des lieux de sortie."
+    },
+    "amendments": {
+      "title": "Avenants",
+      "subtitle": "Modifications du contrat signées électroniquement par les deux parties.",
+      "none": "Aucun avenant.",
+      "kind": "Nature",
+      "kinds": { "rentChange": "Révision du loyer", "extension": "Prolongation", "other": "Autre" },
+      "effectiveDate": "Date d'effet",
+      "newRent": "Nouveau loyer",
+      "newCharges": "Nouvelles charges",
+      "newEndDate": "Nouvelle date de fin",
+      "appliedOn": "Appliqué au contrat le {{date}}",
+      "waitingLandlord": "En attente de la signature du bailleur.",
+      "document": "Avenant (PDF)"
+    },
+    "inspections": {
+      "title": "États des lieux",
+      "subtitle": "Entrée et sortie : fiche établie avec le bailleur, à valider ou contester une fois réalisée.",
+      "entry": "État des lieux d'entrée",
+      "exit": "État des lieux de sortie",
+      "status": { "toSchedule": "À planifier", "scheduled": "Planifié", "done": "Réalisé", "disputed": "Contesté" },
+      "scheduledAt": "Prévu le {{date}}",
+      "doneAt": "Réalisé le {{date}}",
+      "toScheduleHint": "Le bailleur vous proposera une date.",
+      "room": "Pièce",
+      "item": "Élément",
+      "condition": "État",
+      "conditions": { "new": "Neuf", "good": "Bon état", "fair": "État d'usage", "poor": "Mauvais état", "damaged": "Dégradé" },
+      "report": "Voir le rapport",
+      "agree": "Valider",
+      "dispute": "Signaler un désaccord",
+      "disputeTitle": "Signaler un désaccord",
+      "disputeConfirm": "Envoyer",
+      "disputeIntro": "Décrivez les points de la fiche que vous contestez. Le bailleur et Paradis Direct en seront informés.",
+      "disputeNote": "Votre remarque",
+      "disputePlaceholder": "Ex. : la rayure du plan de travail était déjà présente à l'entrée…",
+      "youAgreed": "Vous avez validé cet état des lieux.",
+      "youDisputed": "Vous avez signalé un désaccord.",
+      "agreedToast": "État des lieux validé.",
+      "disputedToast": "Désaccord transmis au bailleur."
+    }
   },
   "signature": {
     "title": "Signature électronique",
@@ -366,6 +457,12 @@
     "doneTitle": "Contrat signé",
     "doneBody": "Une copie signée est disponible dans votre espace.",
     "toast": "Contrat signé.",
+    "amendmentTitle": "Signature d'un avenant",
+    "acceptAmendment": "J'ai lu l'avenant et j'en accepte les conditions",
+    "signAmendment": "Signer l'avenant",
+    "amendmentDoneTitle": "Avenant signé",
+    "amendmentDoneBody": "Une fois signé par toutes les parties, l'avenant est appliqué au contrat et aux prochaines échéances.",
+    "amendmentToast": "Avenant signé.",
     "errors": {
       "format": "Saisissez les 6 chiffres du code.",
       "invalid": "Code incorrect ou expiré. Vérifiez le SMS ou demandez un nouveau code."
@@ -376,6 +473,7 @@
     "subtitle": "Suivez vos demandes auprès du support Paradis Direct.",
     "new": "Nouvelle réclamation",
     "statusFilter": "Filtrer par statut",
+    "search": "Rechercher une réclamation (numéro, sujet)",
     "emptyTitle": "Aucune réclamation",
     "emptyBody": "Un problème avec un séjour, un billet, un paiement ou une location ? Signalez-le ici.",
     "number": "Numéro",
@@ -471,13 +569,17 @@
     "recordVideo": "Filmer",
     "chooseFiles": "Ajouter des fichiers",
     "dropHint": "Glissez-déposez vos fichiers ici, ou",
-    "rules": "Photos JPEG, PNG, WebP, HEIC ({{photo}} max) · vidéos MP4, MOV ({{video}} max) · fichiers PDF, DOCX, XLSX, TXT ({{file}} max) · {{max}} pièces jointes au plus.",
+    "rules": "Photos {{photoFormats}} ({{photo}} max) · vidéos {{videoFormats}} ({{video}} max, {{seconds}} s au plus) · fichiers {{fileFormats}} ({{file}} max) · {{max}} pièces jointes au plus.",
+    "rulesNoVideo": "Photos {{photoFormats}} ({{photo}} max) · fichiers {{fileFormats}} ({{file}} max) · {{max}} pièces jointes au plus.",
+    "checking": "Vérification des fichiers…",
     "count": "{{count}} / {{max}} pièces jointes",
     "remove": "Retirer {{name}}",
     "attachments": "Pièces jointes",
     "kinds": { "photo": "Photo", "video": "Vidéo", "file": "Fichier" },
     "errors": {
-      "format": "« {{name}} » : format non accepté. Formats acceptés : photos JPEG, PNG, WebP, HEIC ; vidéos MP4, MOV ; fichiers PDF, DOCX, XLSX, TXT.",
+      "format": "« {{name}} » : format non accepté. Formats acceptés : {{formats}}.",
+      "duration": "« {{name}} » dure {{seconds}} s : une vidéo ne peut pas dépasser {{max}} s.",
+      "unreadableVideo": "« {{name}} » : impossible de lire cette vidéo pour vérifier sa durée. Essayez un autre format (MP4).",
       "empty": "« {{name}} » est vide.",
       "tooMany": "« {{name}} » n'a pas été ajouté : {{max}} pièces jointes au maximum.",
       "duplicate": "« {{name}} » est déjà dans la liste.",
@@ -530,7 +632,8 @@
     "penalties": "Retenues",
     "refunded": "Remboursé",
     "emptyPayments": "Aucun paiement",
-    "emptyRefunds": "Aucun remboursement"
+    "emptyRefunds": "Aucun remboursement",
+    "allKinds": "Toutes les natures"
   },
   "favorites": {
     "title": "Favoris",
@@ -552,7 +655,26 @@
     "noUnread": "Aucune notification non lue",
     "unreadLabel": "Non lue",
     "markRead": "Marquer comme lu",
-    "allRead": "Toutes les notifications sont lues."
+    "allRead": "Toutes les notifications sont lues.",
+    "preferences": {
+      "title": "Préférences",
+      "subtitle": "Choisissez, pour chaque type de notification, les canaux que vous souhaitez recevoir.",
+      "none": "Aucune préférence réglable pour le moment.",
+      "email": "E-mail",
+      "inApp": "Dans l'application",
+      "hint": "Les notifications indispensables (confirmations, paiements, sécurité du compte) ne peuvent pas être désactivées.",
+      "categories": {
+        "account": "Compte",
+        "partner": "Partenariat",
+        "catalog": "Catalogue",
+        "booking": "Réservations",
+        "payment": "Paiements",
+        "event": "Événements et billets",
+        "rental": "Locations",
+        "claim": "Réclamations",
+        "messaging": "Messagerie"
+      }
+    }
   },
   "profile": {
     "title": "Profil",
@@ -606,6 +728,7 @@
     }
   },
   "notify": {
+    "amendmentSigned": { "title": "Avenant signé", "body": "{{number}} : votre signature a été enregistrée." },
     "bookingChanged": { "title": "Réservation modifiée", "body": "{{name}} : la nouvelle version de {{reference}} est confirmée." },
     "partnerBookingChanged": { "title": "Réservation modifiée par le client", "body": "{{name}} : {{reference}} a été modifiée." },
     "bookingCancelled": { "title": "Réservation annulée", "body": "{{reference}} : remboursement de {{amount}} en cours." },

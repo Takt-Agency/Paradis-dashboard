@@ -67,7 +67,7 @@ export const STATUS_TONES = {
     PaymentStatus,
     Tone
   >,
-  payout: { pendingApproval: 'warning', scheduled: 'neutral', processing: 'info', done: 'success', failed: 'danger' } satisfies Record<PayoutStatus, Tone>,
+  payout: { pendingApproval: 'warning', scheduled: 'neutral', processing: 'info', done: 'success', failed: 'danger', cancelled: 'neutral' } satisfies Record<PayoutStatus, Tone>,
 } as const
 
 export type StatusFamily = keyof typeof STATUS_TONES

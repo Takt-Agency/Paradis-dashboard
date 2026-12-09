@@ -1,10 +1,12 @@
-import type { PdEvent, Ticket } from '@/domain/types'
-import { api, fetchAll } from '@/lib/api'
-import { formatAmount } from '@/lib/format'
+import type { EventStatus, PdEvent, Ticket } from '@/domain/types'
+import { api, fetchAll, fetchPage, type ListParams, type Paginated } from '@/lib/api'
+import { formatAmount, formatDateTime } from '@/lib/format'
 import { events, findUser, payouts, tickets } from '@/mocks/db'
-import { mockError, mockId, mockResponse, USE_MOCKS } from '@/mocks/mock'
+import { inFilter, mockError, mockFieldsError, mockId, mockPage, mockResponse, USE_MOCKS } from '@/mocks/mock'
+import { downloadCsv } from '../lib/csv'
+import { downloadApiFile } from '../lib/download'
 import { eventDetails, setEventDetails } from '../mocks'
-import type { EventFull, EventInput, TicketCheckResult } from '../types'
+import type { EventFull, EventInput, ExportFormat, TicketCheckResult } from '../types'
 import { syncMedia } from './media'
 import { pushDemoNotification } from './notify'
 
@@ -12,13 +14,64 @@ import { pushDemoNotification } from './notify'
 
 const full = (e: PdEvent): EventFull => ({ ...e, ...eventDetails(e) })
 
+/** DTO de l'API → fiche complète (champs EN à null tant qu'ils ne sont pas saisis) */
+const fromApi = (e: Partial<EventFull> & PdEvent): EventFull => ({
+  description: '', salesEndAt: '', isFree: false, media: [], ...e,
+  titleEn: e.titleEn ?? '', descriptionEn: e.descriptionEn ?? '',
+})
+
 export async function fetchMyEvents(partnerId: string): Promise<EventFull[]> {
   if (USE_MOCKS) {
     const list = events.filter((e) => e.organizerId === partnerId).toSorted((a, b) => b.startAt.localeCompare(a.startAt))
     return mockResponse(list.map(full))
   }
   const list = await fetchAll<PdEvent>('/partner/events', { sort: '-startAt' })
-  return list.map((e) => ({ description: '', salesEndAt: '', isFree: false, media: [], ...e }))
+  return list.map(fromApi)
+}
+
+/** Une page des événements de l'organisateur : filtre statut (?status=a,b), tri startAt / createdAt */
+export async function fetchMyEventsPage(partnerId: string, params: ListParams): Promise<Paginated<EventFull>> {
+  if (USE_MOCKS) {
+    const list = events.filter((e) => e.organizerId === partnerId && inFilter(params.status, e.status))
+    const page = await mockPage(list, params, {
+      search: (e) => [e.title, e.city, e.venue],
+      sorters: { startAt: (e) => e.startAt, createdAt: (e) => e.startAt },
+      defaultSort: '-startAt',
+    })
+    return { ...page, items: page.items.map(full) }
+  }
+  const page = await fetchPage<PdEvent>('/partner/events', { sort: '-startAt', ...params })
+  return { ...page, items: page.items.map(fromApi) }
+}
+
+export type MyEventsSummary = {
+  total: number
+  byStatus: Partial<Record<EventStatus, number>>
+  upcoming: number
+  ticketsSold: number
+  capacity: number
+  revenue: number
+}
+
+/** Répartition et ventes (cartes KPI), indépendantes des filtres */
+export async function fetchMyEventsSummary(partnerId: string): Promise<MyEventsSummary> {
+  if (USE_MOCKS) {
+    const list = events.filter((e) => e.organizerId === partnerId)
+    const byStatus: Partial<Record<EventStatus, number>> = {}
+    for (const e of list) byStatus[e.status] = (byStatus[e.status] ?? 0) + 1
+    const now = new Date().toISOString()
+    const totals = list.map(eventTotals)
+    return mockResponse({
+      total: list.length,
+      byStatus,
+      upcoming: list.filter((e) => e.startAt >= now && e.status !== 'cancelled' && e.status !== 'draft').length,
+      ticketsSold: totals.reduce((s, x) => s + x.sold, 0),
+      capacity: totals.reduce((s, x) => s + x.capacity, 0),
+      revenue: totals.reduce((s, x) => s + x.revenue, 0),
+    })
+  }
+  const { data } = await api.get<MyEventsSummary>('/partner/events/summary')
+  return data
 }
 
 export async function fetchEvent(partnerId: string, id: string): Promise<EventFull | null> {
@@ -27,7 +80,7 @@ export async function fetchEvent(partnerId: string, id: string): Promise<EventFu
     return mockResponse(e ? full(e) : null)
   }
   const { data } = await api.get<EventFull>(`/partner/events/${id}`)
-  return data
+  return fromApi(data)
 }
 
 export async function saveEvent(partnerId: string, id: string | undefined, input: EventInput): Promise<EventFull> {
@@ -49,13 +102,16 @@ export async function saveEvent(partnerId: string, id: string | undefined, input
       // Les ventes déjà réalisées sont conservées
       ticketTypes: input.ticketTypes.map((tt) => ({ ...tt, price: input.isFree ? 0 : tt.price, sold: ev.ticketTypes.find((x) => x.id === tt.id)?.sold ?? 0 })),
     })
-    setEventDetails(ev.id, { description: input.description, salesEndAt: input.salesEndAt, isFree: input.isFree, media: input.media })
+    setEventDetails(ev.id, { description: input.description, titleEn: input.titleEn, descriptionEn: input.descriptionEn, salesEndAt: input.salesEndAt, isFree: input.isFree, media: input.media })
     return mockResponse(full(ev))
   }
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-  const { media, ticketTypes, salesEndAt, ...fields } = input
+  const { media, ticketTypes, salesEndAt, titleEn, descriptionEn, ...fields } = input
   const payload = {
     ...fields,
+    // Traductions facultatives sur un brouillon (null = non saisie) ; l'API les exige à la soumission
+    titleEn: titleEn.trim() || null,
+    descriptionEn: descriptionEn.trim() || null,
     salesEndAt: salesEndAt || null,
     // Les types ajoutés dans le formulaire ont un id local : l'API les crée
     ticketTypes: ticketTypes.map((tt) => ({ ...(UUID.test(tt.id) ? { id: tt.id } : {}), name: tt.name, price: input.isFree ? 0 : tt.price, capacity: tt.capacity })),
@@ -63,18 +119,45 @@ export async function saveEvent(partnerId: string, id: string | undefined, input
   const { data } = id ? await api.patch<EventFull>(`/partner/events/${id}`, payload) : await api.post<EventFull>('/partner/events', payload)
   await syncMedia('event', data.id, media)
   const { data: saved } = await api.get<EventFull>(`/partner/events/${data.id}`)
-  return saved
+  return fromApi(saved)
 }
 
+/** Soumission pour validation : l'API exige les deux langues (422 `validation`, `fields: { titleEn: 'required', descriptionEn: 'required' }`) */
 export async function submitEvent(partnerId: string, id: string) {
   if (USE_MOCKS) {
     const e = events.find((x) => x.id === id && x.organizerId === partnerId)
     if (!e) return mockError('notFound')
+    if (e.status !== 'draft') return mockError('invalidState')
+    const d = eventDetails(e)
+    const missing: Record<string, string> = {}
+    if (!d.titleEn.trim()) missing.titleEn = 'required'
+    if (!d.descriptionEn.trim()) missing.descriptionEn = 'required'
+    if (Object.keys(missing).length) return mockFieldsError('validation', missing)
     e.status = 'pending'
     e.reviewNote = undefined
     return mockResponse(null)
   }
   await api.post(`/partner/events/${id}/submit`)
+}
+
+/** Liste des participants (CSV / Excel) — en démo, un CSV généré localement dans les deux cas */
+export async function exportParticipants(
+  partnerId: string,
+  eventId: string,
+  format: ExportFormat,
+  labels: { title: string; header: string[]; status: (s: Ticket['status']) => string },
+) {
+  const slug = labels.title.toLowerCase().replace(/[^a-z0-9]+/gi, '-')
+  if (USE_MOCKS) {
+    const list = await fetchEventTickets(partnerId, eventId)
+    downloadCsv(
+      `participants-${slug}.csv`,
+      labels.header,
+      list.map((tk) => [tk.reference, tk.holderName, tk.ticketTypeName, tk.quantity, tk.total, labels.status(tk.status), formatDateTime(tk.purchasedAt)]),
+    )
+    return
+  }
+  await downloadApiFile(`/partner/events/${eventId}/participants.${format}`, {}, `participants-${slug}.${format}`)
 }
 
 export async function fetchEventTickets(partnerId: string, eventId: string): Promise<Ticket[]> {
@@ -87,8 +170,12 @@ export async function fetchEventTickets(partnerId: string, eventId: string): Pro
   return list.map((t) => ({ qrCode: '', ...t }))
 }
 
-/** Annulation de l'événement : tous les participants sont remboursés, frais de service inclus */
-export async function cancelEvent(partnerId: string, eventId: string): Promise<{ refunded: number; amount: number }> {
+export type CancelEventInput = { reason: string; forceMajeure: boolean }
+/** `penalty` : pénalité retenue sur les reversements (0 si force majeure confirmée plus tard) ; `blocked` : la tolérance d'annulations est dépassée */
+export type CancelEventResult = { refunded: number; amount: number; penalty: number; blocked: boolean }
+
+/** Annulation de l'événement : tous les participants sont remboursés, frais de service inclus ; l'annulation entre dans le compteur de l'organisateur */
+export async function cancelEvent(partnerId: string, eventId: string, input: CancelEventInput): Promise<CancelEventResult> {
   if (USE_MOCKS) {
     const e = events.find((x) => x.id === eventId && x.organizerId === partnerId)
     if (!e) return mockError('notFound')
@@ -111,10 +198,21 @@ export async function cancelEvent(partnerId: string, eventId: string): Promise<{
       const p = payouts[i]
       if (p.beneficiaryId === partnerId && p.kind === 'ticketPayout' && p.objectLabel === e.title && p.status === 'scheduled') payouts.splice(i, 1)
     }
-    return mockResponse({ refunded: concerned.length, amount: concerned.reduce((s, t) => s + t.total, 0) })
+    const user = findUser(partnerId)
+    const amount = concerned.reduce((s, t) => s + t.total, 0)
+    // En démo : la pénalité couvre les frais de service remboursés (10 % du billet) ; le compteur avance sauf force majeure
+    const penalty = Math.round(amount * 0.1)
+    let blocked = false
+    if (user?.partner) {
+      user.partner.cancellationCount += 1
+      blocked = user.partner.cancellationCount > user.partner.cancellationTolerance
+      if (blocked) user.status = 'blocked'
+    }
+    e.reviewNote = input.forceMajeure ? `Force majeure (à confirmer) : ${input.reason}` : input.reason
+    return mockResponse({ refunded: concerned.length, amount, penalty, blocked })
   }
-  const { data } = await api.post<{ refunded: number; amount: number }>(`/partner/events/${eventId}/cancel`, { reason: "Événement annulé par l'organisateur" })
-  return data
+  const { data } = await api.post<Partial<CancelEventResult>>(`/partner/events/${eventId}/cancel`, { reason: input.reason.trim(), forceMajeure: input.forceMajeure })
+  return { refunded: data.refunded ?? 0, amount: data.amount ?? 0, penalty: data.penalty ?? 0, blocked: data.blocked ?? false }
 }
 
 /** Contrôle d'un billet à l'entrée : code QR ou référence */

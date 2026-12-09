@@ -1,9 +1,9 @@
 import { canAdmin } from '@/auth/permissions'
-import type { Attachment, Claim, ClaimMessage, ClaimStatus } from '@/domain/types'
-import { api, fetchAll } from '@/lib/api'
+import type { Attachment, Claim, ClaimCategory, ClaimMessage, ClaimStatus } from '@/domain/types'
+import { api, fetchAll, fetchPage, type ListParams, type Paginated } from '@/lib/api'
 import { formatAmount } from '@/lib/format'
 import { bookings, claims, users } from '@/mocks/db'
-import { mockError, mockId, mockResponse, USE_MOCKS } from '@/mocks/mock'
+import { inFilter, mockError, mockId, mockPage, mockResponse, USE_MOCKS } from '@/mocks/mock'
 import { CLIENT_LINKS, createRefundPayout, notifyUser, refundedFor } from '../demo/operations'
 import type { Actor } from '../types'
 import { hoursSince } from '../utils/options'
@@ -61,6 +61,82 @@ export async function fetchClaims(): Promise<Claim[]> {
   if (USE_MOCKS) return mockResponse([...claims].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), 250)
   const rows = await fetchAll<ApiClaimRow>('/admin/claims')
   return rows.map(toClaim)
+}
+
+const PRIORITY_RANK = { low: 0, normal: 1, high: 2, urgent: 3 }
+const OPEN_STATUSES: ClaimStatus[] = ['open', 'inProgress', 'waitingClient', 'forwarded']
+
+/** Filtres de la liste (comme l'API) : statut(s), catégorie(s), priorité(s), agent (id, 'none'), partenaire, client, délai dépassé */
+const filterClaims = (params: ListParams) => {
+  const assignee = params.assigneeId ? users.find((u) => u.id === params.assigneeId) : undefined
+  const assigneeName = assignee ? `${assignee.firstName} ${assignee.lastName}` : undefined
+  return claims.filter(
+    (c) =>
+      inFilter(params.status, c.status) &&
+      inFilter(params.category, c.category) &&
+      inFilter(params.priority, c.priority) &&
+      (!params.assigneeId || (params.assigneeId === 'none' ? !c.assigneeName : c.assigneeName === assigneeName)) &&
+      (!params.partnerId || c.partnerId === params.partnerId) &&
+      (!params.clientId || c.clientId === params.clientId) &&
+      (!(params.overdue === '1' || params.overdue === 'true') || firstResponse(c).overdue),
+  )
+}
+const claimSorters = {
+  createdAt: (c: Claim) => c.createdAt,
+  updatedAt: (c: Claim) => c.updatedAt,
+  priority: (c: Claim) => PRIORITY_RANK[c.priority],
+  firstResponseDueAt: (c: Claim) => c.createdAt,
+}
+
+/** Une page de la file : tri (createdAt, updatedAt, priority, firstResponseDueAt), recherche et filtres côté serveur */
+export async function fetchClaimsPage(params: ListParams): Promise<Paginated<Claim>> {
+  if (USE_MOCKS)
+    return mockPage(filterClaims(params), params, { search: (c) => [c.number, c.subject, c.clientName, c.related?.label], sorters: claimSorters, defaultSort: '-updatedAt' })
+  const page = await fetchPage<ApiClaimRow>('/admin/claims', params)
+  return { ...page, items: page.items.map(toClaim) }
+}
+
+/** Toutes les lignes correspondant aux filtres (export CSV) */
+export async function fetchClaimsFiltered(params: ListParams): Promise<Claim[]> {
+  if (USE_MOCKS) return (await fetchClaimsPage({ ...params, page: 1, pageSize: 10_000 })).items
+  return (await fetchAll<ApiClaimRow>('/admin/claims', { ...params, page: undefined, pageSize: undefined })).map(toClaim)
+}
+
+export type ClaimsSummary = {
+  total: number
+  byStatus: Partial<Record<ClaimStatus, number>>
+  byCategory: Partial<Record<ClaimCategory, number>>
+  /** Réclamations non terminées (ouvertes, en cours, en attente du client, transmises) */
+  open: number
+  /** Délai de première réponse dépassé */
+  overdue: number
+  unassigned: number
+  satisfaction: { average: number | null; count: number }
+}
+
+/** Répartition de la file (cartes KPI), indépendante des filtres */
+export async function fetchClaimsSummary(): Promise<ClaimsSummary> {
+  if (USE_MOCKS) {
+    const byStatus: Partial<Record<ClaimStatus, number>> = {}
+    const byCategory: Partial<Record<ClaimCategory, number>> = {}
+    for (const c of claims) {
+      byStatus[c.status] = (byStatus[c.status] ?? 0) + 1
+      byCategory[c.category] = (byCategory[c.category] ?? 0) + 1
+    }
+    const ongoing = claims.filter((c) => OPEN_STATUSES.includes(c.status))
+    const rated = claims.filter((c) => c.satisfaction)
+    return mockResponse({
+      total: claims.length,
+      byStatus,
+      byCategory,
+      open: ongoing.length,
+      overdue: claims.filter((c) => firstResponse(c).overdue).length,
+      unassigned: ongoing.filter((c) => !c.assigneeName).length,
+      satisfaction: { average: rated.length ? Math.round((rated.reduce((s, c) => s + (c.satisfaction ?? 0), 0) / rated.length) * 10) / 10 : null, count: rated.length },
+    })
+  }
+  const { data } = await api.get<ClaimsSummary>('/admin/claims/summary')
+  return data
 }
 
 export async function fetchClaim(id: string): Promise<Claim | null> {

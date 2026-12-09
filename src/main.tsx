@@ -8,6 +8,7 @@ import { RouterProvider } from 'react-router-dom'
 import '@/i18n'
 import { router } from '@/app/router'
 import { AuthProvider } from '@/auth/AuthProvider'
+import { UpdatePrompt } from '@/components/pwa/UpdatePrompt'
 import { ToastProvider } from '@/components/ui/Toast'
 import './index.css'
 
@@ -25,6 +26,7 @@ createRoot(document.getElementById('root')!).render(
         <AuthProvider>
           <ToastProvider>
             <RouterProvider router={router} />
+            <UpdatePrompt />
           </ToastProvider>
         </AuthProvider>
       </MotionConfig>
