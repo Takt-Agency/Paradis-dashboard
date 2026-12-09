@@ -1,6 +1,7 @@
-import { faLocationDot, faPlus, faTicket } from '@fortawesome/free-solid-svg-icons'
+import { faCalendarDays, faCoins, faLayerGroup, faLocationDot, faPlus, faTicket } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useQuery } from '@tanstack/react-query'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { StatusBadge } from '@/components/ui/Badge'
@@ -10,7 +11,8 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { QueryState } from '@/components/ui/QueryState'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { formatAmount, formatDateRange, formatNumber } from '@/lib/format'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
+import { formatAmount, formatDateRange, formatNumber, formatPercent } from '@/lib/format'
 import { LinkButton } from '../components/LinkButton'
 import { usePartnerAccess } from '../hooks/usePartnerAccess'
 import { PARTNER_PATHS } from '../nav'
@@ -21,6 +23,27 @@ export function EventsPage() {
   const { t } = useTranslation('partner')
   const { user, canEdit, editHint } = usePartnerAccess()
   const query = useQuery({ queryKey: ['partner', 'events', user.id], queryFn: () => fetchMyEvents(user.id) })
+  const [now] = useState(() => new Date().toISOString())
+
+  // Indicateurs de billetterie sur l'ensemble des événements (annulés exclus des ventes)
+  const stats = useMemo(() => {
+    const list = query.data
+    if (!list) return undefined
+    const upcoming = list.filter((e) => (e.status === 'published' || e.status === 'soldOut') && e.startAt >= now)
+    const selling = list.filter((e) => e.status !== 'cancelled').map(eventTotals)
+    const sold = selling.reduce((s, x) => s + x.sold, 0)
+    const capacity = selling.reduce((s, x) => s + x.capacity, 0)
+    return {
+      total: list.length,
+      upcoming: upcoming.length,
+      soldOut: upcoming.filter((e) => e.status === 'soldOut').length,
+      sold,
+      fillRate: capacity ? sold / capacity : 0,
+      revenue: selling.reduce((s, x) => s + x.revenue, 0),
+      drafts: list.filter((e) => e.status === 'draft').length,
+      pending: list.filter((e) => e.status === 'pending').length,
+    }
+  }, [query.data, now])
 
   return (
     <>
@@ -33,6 +56,30 @@ export function EventsPage() {
           </LinkButton>
         }
       />
+      <StatGrid>
+        <StatCard
+          label={t('events.stats.total')}
+          value={stats ? formatNumber(stats.total) : '—'}
+          icon={faLayerGroup}
+          hint={stats ? t('events.stats.totalHint', { drafts: stats.drafts, pending: stats.pending }) : undefined}
+          accent="brand"
+        />
+        <StatCard
+          label={t('events.stats.upcoming')}
+          value={stats ? formatNumber(stats.upcoming) : '—'}
+          icon={faCalendarDays}
+          hint={stats?.soldOut ? t('events.stats.upcomingHint', { count: stats.soldOut }) : undefined}
+          accent="turquoise"
+        />
+        <StatCard
+          label={t('events.stats.sold')}
+          value={stats ? formatNumber(stats.sold) : '—'}
+          icon={faTicket}
+          hint={stats ? t('events.stats.fillRate', { rate: formatPercent(stats.fillRate) }) : undefined}
+          accent="navy"
+        />
+        <StatCard label={t('events.stats.revenue')} value={stats ? formatAmount(stats.revenue) : '—'} icon={faCoins} hint={t('events.stats.revenueHint')} accent="amber" />
+      </StatGrid>
       <QueryState
         query={query}
         skeleton={

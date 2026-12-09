@@ -27,11 +27,10 @@ export function PeriodSelect({ value, onChange }: { value: StatsPeriod; onChange
             onClick={() => onChange(p)}
             className={cn(
               'relative h-10 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors',
-              active ? 'bg-navy-700 text-white shadow-md shadow-navy-700/25' : 'text-navy-600 hover:bg-navy-50 hover:text-navy-700',
+              active ? 'bg-gradient-to-r from-brand-500 to-brand-400 text-white shadow-pill' : 'text-navy-600 hover:bg-navy-50 hover:text-navy-700',
             )}
           >
             {t(`period.${p}`)}
-            {active && <span aria-hidden className="absolute -bottom-0.5 left-1/2 h-1 w-6 -translate-x-1/2 rounded-full bg-brand-500" />}
           </button>
         )
       })}

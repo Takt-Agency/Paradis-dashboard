@@ -1,6 +1,6 @@
-import { faLifeRing, faPlus } from '@fortawesome/free-solid-svg-icons'
+import { faCircleCheck, faHourglassHalf, faLifeRing, faPlus, faReply } from '@fortawesome/free-solid-svg-icons'
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from '@/auth/AuthProvider'
 import { FilterSelect } from '@/components/forms/inputs'
@@ -10,8 +10,9 @@ import { Card } from '@/components/ui/Card'
 import { DataTable } from '@/components/ui/DataTable'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import type { ClaimStatus } from '@/domain/types'
-import { formatDate, formatRelative } from '@/lib/format'
+import { formatDate, formatNumber, formatRelative } from '@/lib/format'
 import { CLIENT_PATHS } from '../nav'
 import { fetchMyClaims } from '../services/claims'
 import { clientKeys } from '../services/keys'
@@ -22,6 +23,19 @@ export function ClaimsPage() {
   const user = useCurrentUser()
   const [status, setStatus] = useState<'' | ClaimStatus>('')
   const query = useQuery({ queryKey: clientKeys.claims(user.id), queryFn: () => fetchMyClaims(user.id) })
+  // Total + répartition par statut (en cours / attente de votre réponse / clôturées), sans tenir compte du filtre
+  const stats = useMemo(() => {
+    if (!query.data) return null
+    const closed: ClaimStatus[] = ['resolved', 'closed', 'rejected']
+    return {
+      total: query.data.length,
+      unread: query.data.filter((c) => c.unreadReply).length,
+      open: query.data.filter((c) => !closed.includes(c.status) && c.status !== 'waitingClient').length,
+      waitingClient: query.data.filter((c) => c.status === 'waitingClient').length,
+      closed: query.data.filter((c) => closed.includes(c.status)).length,
+      rejected: query.data.filter((c) => c.status === 'rejected').length,
+    }
+  }, [query.data])
   const statuses = [...new Set((query.data ?? []).map((c) => c.status))]
   const rows = status ? query.data?.filter((c) => c.status === status) : query.data
 
@@ -34,6 +48,31 @@ export function ClaimsPage() {
   return (
     <>
       <PageHeader title={t('claims.title')} subtitle={t('claims.subtitle')} actions={newButton} />
+      <StatGrid>
+        <StatCard
+          label={t('claims.stats.total')}
+          value={stats ? formatNumber(stats.total) : '—'}
+          icon={faLifeRing}
+          hint={stats && (stats.unread ? t('claims.stats.unread', { count: stats.unread }) : t('claims.stats.noUnread'))}
+          accent="navy"
+        />
+        <StatCard label={t('claims.stats.open')} value={stats ? formatNumber(stats.open) : '—'} icon={faHourglassHalf} hint={t('claims.stats.openHint')} accent="turquoise" />
+        <StatCard
+          label={t('claims.stats.waitingClient')}
+          value={stats ? formatNumber(stats.waitingClient) : '—'}
+          icon={faReply}
+          hint={t('claims.stats.waitingClientHint')}
+          tone={stats?.waitingClient ? 'warning' : 'default'}
+          accent="amber"
+        />
+        <StatCard
+          label={t('claims.stats.closed')}
+          value={stats ? formatNumber(stats.closed) : '—'}
+          icon={faCircleCheck}
+          hint={stats?.rejected ? t('claims.stats.closedHint', { count: stats.rejected }) : undefined}
+          accent="brand"
+        />
+      </StatGrid>
       <Card>
         {statuses.length > 1 && (
           <div className="flex justify-end border-b border-navy-50 p-4">

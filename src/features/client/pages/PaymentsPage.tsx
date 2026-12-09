@@ -9,7 +9,7 @@ import { Card } from '@/components/ui/Card'
 import { DataTable } from '@/components/ui/DataTable'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { StatCard } from '@/components/ui/StatCard'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { Tabs } from '@/components/ui/Tabs'
 import { formatAmount, formatDate } from '@/lib/format'
 import { clientKeys } from '../services/keys'
@@ -30,11 +30,11 @@ export function PaymentsPage() {
   return (
     <>
       <PageHeader title={t('payments.title')} subtitle={t('payments.subtitle')} />
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <StatCard label={t('payments.totalPaid')} value={query.data ? formatAmount(paidTotal) : '—'} icon={faCreditCard} />
-        <StatCard label={t('payments.refundsPending')} value={query.data ? formatAmount(pendingRefunds) : '—'} icon={faHourglassHalf} tone={pendingRefunds ? 'warning' : 'default'} />
-        <StatCard label={t('payments.refundsDone')} value={query.data ? formatAmount(doneRefunds) : '—'} icon={faArrowRotateLeft} />
-      </div>
+      <StatGrid className="xl:grid-cols-3">
+        <StatCard label={t('payments.totalPaid')} value={query.data ? formatAmount(paidTotal) : '—'} icon={faCreditCard} accent="navy" />
+        <StatCard label={t('payments.refundsPending')} value={query.data ? formatAmount(pendingRefunds) : '—'} icon={faHourglassHalf} tone={pendingRefunds ? 'warning' : 'default'} accent="amber" />
+        <StatCard label={t('payments.refundsDone')} value={query.data ? formatAmount(doneRefunds) : '—'} icon={faArrowRotateLeft} accent="turquoise" />
+      </StatGrid>
       <Tabs
         className="mb-4"
         value={tab}

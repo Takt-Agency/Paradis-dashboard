@@ -93,6 +93,8 @@
     "readOnly": "Lecture seule"
   },
   "table": {
+    "showing": "Affichage de {{from}} à {{to}} sur {{count}}",
+    "perPage": "Afficher par :",
     "rows_one": "{{count}} élément",
     "rows_other": "{{count}} éléments",
     "sortAsc": "Trier par ordre croissant",
@@ -199,7 +201,8 @@
       "submitted": "Dossier déposé",
       "accepted": "Acceptée",
       "rejected": "Refusée",
-      "withdrawn": "Retirée"
+      "withdrawn": "Retirée",
+      "visitConfirmed": "Visite confirmée"
     },
     "signature": {
       "toSign": "À signer",
@@ -239,13 +242,15 @@
       "paid": "Validé",
       "failed": "Échoué",
       "partiallyRefunded": "Remboursé partiellement",
-      "refunded": "Remboursé"
+      "refunded": "Remboursé",
+      "expired": "Expiré"
     },
     "payout": {
       "scheduled": "Programmé",
       "processing": "En cours",
       "done": "Effectué",
-      "failed": "Échoué"
+      "failed": "Échoué",
+      "pendingApproval": "À valider"
     }
   },
   "domain": {

@@ -12,7 +12,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { QueryState } from '@/components/ui/QueryState'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { StatCard } from '@/components/ui/StatCard'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { SITE_URL } from '@/lib/env'
 import { formatAmount, formatDate, formatDateTime } from '@/lib/format'
 import { formatPeriod, RentSchedule, SignButton, useDownloadReceipt, useLeaseActions } from '../components/RentalBlocks'
@@ -63,17 +63,18 @@ export function RentalsPage() {
           return (
             <div className="space-y-6">
               {active && (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  <StatCard label={t('rentals.monthly')} value={formatAmount(active.rent + active.charges)} icon={faHouseChimney} hint={active.listingTitle} />
+                <StatGrid className="mb-0 xl:grid-cols-3">
+                  <StatCard label={t('rentals.monthly')} value={formatAmount(active.rent + active.charges)} icon={faHouseChimney} hint={active.listingTitle} accent="navy" />
                   <StatCard
                     label={t('rentals.nextDue')}
                     value={nextRent ? formatAmount(nextRent.amount + nextRent.serviceFee) : '—'}
                     icon={faCalendar}
+                    accent="turquoise"
                     tone={nextRent?.status === 'due' || nextRent?.status === 'late' ? 'warning' : 'default'}
                     hint={nextRent ? t('rentals.dueOn', { date: formatDate(nextRent.dueDate) }) : undefined}
                   />
-                  <StatCard label={t('rentals.deposit')} value={formatAmount(active.deposit)} icon={faShieldHalved} hint={t('rentals.depositHeld')} />
-                </div>
+                  <StatCard label={t('rentals.deposit')} value={formatAmount(active.deposit)} icon={faShieldHalved} hint={t('rentals.depositHeld')} accent="brand" />
+                </StatGrid>
               )}
 
               <Card>

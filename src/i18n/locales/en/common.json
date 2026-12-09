@@ -93,6 +93,8 @@
     "readOnly": "Read only"
   },
   "table": {
+    "showing": "Showing {{from}} to {{to}} of {{count}}",
+    "perPage": "Show per page:",
     "rows_one": "{{count}} item",
     "rows_other": "{{count}} items",
     "sortAsc": "Sort ascending",
@@ -199,7 +201,8 @@
       "submitted": "Application submitted",
       "accepted": "Accepted",
       "rejected": "Rejected",
-      "withdrawn": "Withdrawn"
+      "withdrawn": "Withdrawn",
+      "visitConfirmed": "Visit confirmed"
     },
     "signature": {
       "toSign": "To sign",
@@ -239,13 +242,15 @@
       "paid": "Paid",
       "failed": "Failed",
       "partiallyRefunded": "Partially refunded",
-      "refunded": "Refunded"
+      "refunded": "Refunded",
+      "expired": "Expired"
     },
     "payout": {
       "scheduled": "Scheduled",
       "processing": "Processing",
       "done": "Done",
-      "failed": "Failed"
+      "failed": "Failed",
+      "pendingApproval": "Awaiting approval"
     }
   },
   "domain": {

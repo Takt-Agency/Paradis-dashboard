@@ -1,10 +1,11 @@
 import type { PdEvent, Ticket } from '@/domain/types'
-import { api } from '@/lib/api'
+import { api, fetchAll } from '@/lib/api'
 import { formatAmount } from '@/lib/format'
 import { events, findUser, payouts, tickets } from '@/mocks/db'
 import { mockError, mockId, mockResponse, USE_MOCKS } from '@/mocks/mock'
 import { eventDetails, setEventDetails } from '../mocks'
 import type { EventFull, EventInput, TicketCheckResult } from '../types'
+import { syncMedia } from './media'
 import { pushDemoNotification } from './notify'
 
 // Événements de l'organisateur et billetterie (CDC §11, §15.3)
@@ -16,8 +17,8 @@ export async function fetchMyEvents(partnerId: string): Promise<EventFull[]> {
     const list = events.filter((e) => e.organizerId === partnerId).toSorted((a, b) => b.startAt.localeCompare(a.startAt))
     return mockResponse(list.map(full))
   }
-  const { data } = await api.get<EventFull[]>('/events', { params: { organizerId: 'me' } })
-  return data
+  const list = await fetchAll<PdEvent>('/partner/events', { sort: '-startAt' })
+  return list.map((e) => ({ description: '', salesEndAt: '', isFree: false, media: [], ...e }))
 }
 
 export async function fetchEvent(partnerId: string, id: string): Promise<EventFull | null> {
@@ -25,7 +26,7 @@ export async function fetchEvent(partnerId: string, id: string): Promise<EventFu
     const e = events.find((x) => x.id === id && x.organizerId === partnerId)
     return mockResponse(e ? full(e) : null)
   }
-  const { data } = await api.get<EventFull>(`/events/${id}`)
+  const { data } = await api.get<EventFull>(`/partner/events/${id}`)
   return data
 }
 
@@ -51,8 +52,18 @@ export async function saveEvent(partnerId: string, id: string | undefined, input
     setEventDetails(ev.id, { description: input.description, salesEndAt: input.salesEndAt, isFree: input.isFree, media: input.media })
     return mockResponse(full(ev))
   }
-  const { data } = id ? await api.put<EventFull>(`/events/${id}`, input) : await api.post<EventFull>('/events', input)
-  return data
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+  const { media, ticketTypes, salesEndAt, ...fields } = input
+  const payload = {
+    ...fields,
+    salesEndAt: salesEndAt || null,
+    // Les types ajoutés dans le formulaire ont un id local : l'API les crée
+    ticketTypes: ticketTypes.map((tt) => ({ ...(UUID.test(tt.id) ? { id: tt.id } : {}), name: tt.name, price: input.isFree ? 0 : tt.price, capacity: tt.capacity })),
+  }
+  const { data } = id ? await api.patch<EventFull>(`/partner/events/${id}`, payload) : await api.post<EventFull>('/partner/events', payload)
+  await syncMedia('event', data.id, media)
+  const { data: saved } = await api.get<EventFull>(`/partner/events/${data.id}`)
+  return saved
 }
 
 export async function submitEvent(partnerId: string, id: string) {
@@ -63,7 +74,7 @@ export async function submitEvent(partnerId: string, id: string) {
     e.reviewNote = undefined
     return mockResponse(null)
   }
-  await api.post(`/events/${id}/submit`)
+  await api.post(`/partner/events/${id}/submit`)
 }
 
 export async function fetchEventTickets(partnerId: string, eventId: string): Promise<Ticket[]> {
@@ -72,8 +83,8 @@ export async function fetchEventTickets(partnerId: string, eventId: string): Pro
     if (!e) return mockError('notFound')
     return mockResponse(tickets.filter((t) => t.eventId === eventId).toSorted((a, b) => b.purchasedAt.localeCompare(a.purchasedAt)))
   }
-  const { data } = await api.get<Ticket[]>('/tickets', { params: { eventId } })
-  return data
+  const list = await fetchAll<Omit<Ticket, 'qrCode'>>(`/partner/events/${eventId}/tickets`)
+  return list.map((t) => ({ qrCode: '', ...t }))
 }
 
 /** Annulation de l'événement : tous les participants sont remboursés, frais de service inclus */
@@ -102,7 +113,7 @@ export async function cancelEvent(partnerId: string, eventId: string): Promise<{
     }
     return mockResponse({ refunded: concerned.length, amount: concerned.reduce((s, t) => s + t.total, 0) })
   }
-  const { data } = await api.post<{ refunded: number; amount: number }>(`/events/${eventId}/cancel`)
+  const { data } = await api.post<{ refunded: number; amount: number }>(`/partner/events/${eventId}/cancel`, { reason: "Événement annulé par l'organisateur" })
   return data
 }
 
@@ -120,7 +131,10 @@ export async function checkTicket(partnerId: string, code: string): Promise<Tick
       300,
     )
   }
-  const { data } = await api.post<TicketCheckResult>('/tickets/check', { code })
+  // L'API contrôle le jeton du QR code ; une saisie trop courte ne peut pas en être un
+  const qrToken = code.trim()
+  if (qrToken.length < 10) return { result: 'invalid' }
+  const { data } = await api.post<TicketCheckResult>('/partner/tickets/scan', { qrToken })
   return data
 }
 

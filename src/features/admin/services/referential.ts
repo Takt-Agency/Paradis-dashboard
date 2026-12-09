@@ -8,6 +8,17 @@ import { logAudit } from './audit'
 
 // Référentiels : catégories, lieux / destinations, contenus, modèles d'emails (CDC §16, §18)
 
+/** Codes d'erreur de l'API → codes connus des écrans (admin:errors.*) */
+async function mapErrors<T>(promise: Promise<T>, codes: Record<string, string>): Promise<T> {
+  try {
+    return await promise
+  } catch (error) {
+    const code = (error as { code?: string }).code
+    if (code && codes[code]) (error as { code?: string }).code = codes[code]
+    throw error
+  }
+}
+
 /* ---------- Catégories ---------- */
 
 export type CategoryWithUsage = Category & { usage: number }
@@ -21,7 +32,7 @@ function categoryUsage(c: Pick<Category, 'type' | 'key'>) {
 
 export async function fetchCategories(): Promise<CategoryWithUsage[]> {
   if (USE_MOCKS) return mockResponse(categories.map((c) => ({ ...c, usage: categoryUsage(c) })), 200)
-  const { data } = await api.get<CategoryWithUsage[]>('/categories')
+  const { data } = await api.get<CategoryWithUsage[]>('/admin/categories')
   return data
 }
 
@@ -41,7 +52,11 @@ export async function saveCategory(input: CategoryInput, actor: Actor): Promise<
     logAudit(actor, input.id ? 'categoryUpdate' : 'categoryCreate', { type: 'category', id: category.id, label: category.label.fr })
     return mockResponse(category)
   }
-  const { data } = input.id ? await api.put<Category>(`/categories/${input.id}`, input) : await api.post<Category>('/categories', input)
+  const { id, ...body } = input
+  const { data } = await mapErrors(
+    id ? api.patch<Category>(`/admin/categories/${id}`, body) : api.post<Category>('/admin/categories', body),
+    { conflict: 'categoryKeyTaken', inUse: 'categoryInUse' },
+  )
   return data
 }
 
@@ -54,7 +69,7 @@ export async function deleteCategory(id: string, actor: Actor) {
     logAudit(actor, 'categoryDelete', { type: 'category', id, label: removed.label.fr })
     return mockResponse(null)
   }
-  await api.delete(`/categories/${id}`)
+  await mapErrors(api.delete(`/admin/categories/${id}`), { inUse: 'categoryInUse' })
 }
 
 /* ---------- Lieux / destinations ---------- */
@@ -69,8 +84,9 @@ function placeUsage(p: Pick<Place, 'name'>) {
 
 export async function fetchPlaces(): Promise<PlaceWithUsage[]> {
   if (USE_MOCKS) return mockResponse(places.map((p) => ({ ...p, usage: placeUsage(p) })), 200)
-  const { data } = await api.get<PlaceWithUsage[]>('/places')
-  return data
+  // L'API ne stocke pas encore type (ville / site), mise en avant et description : valeurs neutres
+  const { data } = await api.get<(Omit<PlaceWithUsage, 'kind' | 'featured' | 'description'> & { active: boolean })[]>('/admin/places')
+  return data.map((p) => ({ kind: 'city', featured: false, description: { fr: '', en: '' }, ...p }))
 }
 
 export type PlaceInput = Omit<Place, 'id'> & { id?: string }
@@ -87,8 +103,12 @@ export async function savePlace(input: PlaceInput, actor: Actor): Promise<Place>
     logAudit(actor, input.id ? 'placeUpdate' : 'placeCreate', { type: 'place', id: place.id, label: place.name })
     return mockResponse(place)
   }
-  const { data } = input.id ? await api.put<Place>(`/places/${input.id}`, input) : await api.post<Place>('/places', input)
-  return data
+  const body = { name: input.name, department: input.department }
+  const { data } = await mapErrors(
+    input.id ? api.patch<Place>(`/admin/places/${input.id}`, body) : api.post<Place>('/admin/places', body),
+    { inUse: 'placeInUse' },
+  )
+  return { ...input, ...data }
 }
 
 export async function deletePlace(id: string, actor: Actor) {
@@ -100,15 +120,15 @@ export async function deletePlace(id: string, actor: Actor) {
     logAudit(actor, 'placeDelete', { type: 'place', id, label: removed.name })
     return mockResponse(null)
   }
-  await api.delete(`/places/${id}`)
+  await mapErrors(api.delete(`/admin/places/${id}`), { inUse: 'placeInUse' })
 }
 
 /* ---------- Contenus ---------- */
 
 export async function fetchContents(): Promise<ContentPage[]> {
   if (USE_MOCKS) return mockResponse(contents, 200)
-  const { data } = await api.get<ContentPage[]>('/contents')
-  return data
+  const { data } = await api.get<{ id: string; key: string; title: ContentPage['title']; body: ContentPage['body']; updatedAt: string }[]>('/admin/pages')
+  return data.map((p) => ({ id: p.key, slug: p.key, title: p.title, body: p.body, published: true, updatedAt: p.updatedAt }))
 }
 
 export async function saveContent(input: Omit<ContentPage, 'updatedAt'>, actor: Actor): Promise<ContentPage> {
@@ -119,16 +139,37 @@ export async function saveContent(input: Omit<ContentPage, 'updatedAt'>, actor: 
     logAudit(actor, 'contentUpdate', { type: 'content', id: page.id, label: page.title.fr })
     return mockResponse(page)
   }
-  const { data } = await api.put<ContentPage>(`/contents/${input.id}`, input)
-  return data
+  const { data } = await api.put<{ key: string; title: ContentPage['title']; body: ContentPage['body']; updatedAt: string }>(`/admin/pages/${input.id}`, {
+    title: input.title,
+    body: input.body,
+  })
+  return { id: data.key, slug: data.key, title: data.title, body: data.body, published: input.published, updatedAt: data.updatedAt }
 }
 
 /* ---------- Modèles d'emails ---------- */
 
+type ApiTemplate = { id: string; key: string; subject: EmailTemplate['subject']; body: EmailTemplate['body']; updatedAt: string }
+
+/** Variables {{nom}} présentes dans le modèle */
+const variablesOf = (t: ApiTemplate) => [
+  ...new Set([t.subject.fr, t.subject.en, t.body.fr, t.body.en].flatMap((s) => [...s.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((m) => m[1]))),
+]
+
+const toTemplate = (t: ApiTemplate): EmailTemplate => ({
+  id: t.key,
+  key: t.key,
+  recipient: 'client',
+  subject: t.subject,
+  body: t.body,
+  variables: variablesOf(t),
+  active: true,
+  updatedAt: t.updatedAt,
+})
+
 export async function fetchEmailTemplates(): Promise<EmailTemplate[]> {
   if (USE_MOCKS) return mockResponse(emailTemplates, 200)
-  const { data } = await api.get<EmailTemplate[]>('/email-templates')
-  return data
+  const { data } = await api.get<ApiTemplate[]>('/admin/email-templates')
+  return data.map(toTemplate)
 }
 
 export async function saveEmailTemplate(input: Pick<EmailTemplate, 'id' | 'subject' | 'body' | 'active'>, actor: Actor): Promise<EmailTemplate> {
@@ -139,6 +180,6 @@ export async function saveEmailTemplate(input: Pick<EmailTemplate, 'id' | 'subje
     logAudit(actor, 'emailTemplateUpdate', { type: 'emailTemplate', id: tpl.id, label: tpl.key })
     return mockResponse(tpl)
   }
-  const { data } = await api.put<EmailTemplate>(`/email-templates/${input.id}`, input)
-  return data
+  const { data } = await api.put<ApiTemplate>(`/admin/email-templates/${input.id}`, { subject: input.subject, body: input.body })
+  return toTemplate(data)
 }

@@ -1,5 +1,16 @@
+import {
+  faCoins,
+  faHeadset,
+  faHouse,
+  faShieldHalved,
+  faUser,
+  faUserGear,
+  faUserTie,
+  faUsers,
+} from '@fortawesome/free-solid-svg-icons'
 import { useTranslation } from 'react-i18next'
-import type { AuthUser, PartnerActivity } from '@/domain/types'
+import type { Tone } from '@/domain/statuses'
+import type { AdminRole, AuthUser, PartnerActivity } from '@/domain/types'
 import { Badge } from '@/components/ui/Badge'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { cn } from '@/lib/cn'
@@ -9,7 +20,24 @@ export function roleLabels(user: AuthUser, t: (key: string) => string) {
   return user.roles.map((r) => (r === 'admin' && user.adminRole ? t(`common:roles.adminRoles.${user.adminRole}`) : t(`common:roles.${r}`)))
 }
 
-const ROLE_TONE = { client: 'neutral', partner: 'info', admin: 'brand' } as const
+const ROLE_STYLE = {
+  client: { tone: 'violet', icon: faUser },
+  partner: { tone: 'info', icon: faUsers },
+} as const satisfies Record<'client' | 'partner', { tone: Tone; icon: unknown }>
+
+const ADMIN_ROLE_STYLE = {
+  superAdmin: { tone: 'brand', icon: faShieldHalved },
+  admin: { tone: 'brand', icon: faUserGear },
+  manager: { tone: 'info', icon: faUserTie },
+  support: { tone: 'violet', icon: faHeadset },
+  realEstate: { tone: 'danger', icon: faHouse },
+  finance: { tone: 'warning', icon: faCoins },
+} as const satisfies Record<AdminRole, { tone: Tone; icon: unknown }>
+
+function roleStyle(role: AuthUser['roles'][number], adminRole?: AdminRole) {
+  if (role === 'admin') return ADMIN_ROLE_STYLE[adminRole ?? 'admin']
+  return ROLE_STYLE[role]
+}
 
 // Badges des rôles d'un compte
 export function RoleBadges({ user }: { user: AuthUser }) {
@@ -17,7 +45,7 @@ export function RoleBadges({ user }: { user: AuthUser }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {user.roles.map((r) => (
-        <Badge key={r} tone={ROLE_TONE[r]} dot={false}>
+        <Badge key={r} {...roleStyle(r, user.adminRole)}>
           {r === 'admin' && user.adminRole ? t(`roles.adminRoles.${user.adminRole}`) : t(`roles.${r}`)}
         </Badge>
       ))}

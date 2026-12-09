@@ -1,6 +1,6 @@
-import type { Booking, PaymentMethod } from '@/domain/types'
+import type { Booking, PaymentMethod, PaymentStatus, PayoutStatus } from '@/domain/types'
 import { clientRefundAmount, RULES, type CancellationWindow } from '@/domain/rules'
-import { api } from '@/lib/api'
+import { api, fetchAll } from '@/lib/api'
 import { formatAmount, hoursUntil } from '@/lib/format'
 import { ROUTES } from '@/lib/routes'
 import { bookings, establishments, payments, payouts } from '@/mocks/db'
@@ -9,6 +9,7 @@ import { bookingActions, nightsBetween } from '../lib/booking'
 import { ROOM_TYPES, SERVICE_FEE_RATE } from '../mocks'
 import { CLIENT_PATHS } from '../nav'
 import { pushNotification } from './notify'
+import { payAndWait, type PayDetails } from './payments'
 
 // Réservations de séjours du client connecté (CDC §13.3, §10)
 
@@ -17,9 +18,45 @@ export async function fetchMyBookings(userId: string): Promise<Booking[]> {
     const list = bookings.filter((b) => b.clientId === userId).sort((a, b) => a.checkIn.localeCompare(b.checkIn))
     return mockResponse(list)
   }
-  const { data } = await api.get<Booking[]>('/bookings')
-  return data
+  const list = await fetchAll<ApiBooking>('/me/bookings')
+  return list.map(toBooking).sort((a, b) => a.checkIn.localeCompare(b.checkIn))
 }
+
+/* ---------- Mode API : réservation renvoyée par /me/bookings ---------- */
+
+type ApiBooking = Omit<Booking, 'paymentStatus' | 'refund' | 'cancellation'> & {
+  roomTypeId: string
+  paymentStatus: PaymentStatus | 'expired'
+  refund?: { amount: number; status: PayoutStatus | 'pendingApproval' }
+  cancellation?: { by: 'client' | 'partner' | 'admin'; at: string; reason?: string; clientPenalty: number; penalty: number; forceMajeure?: boolean }
+}
+
+/** Format API → format des écrans (pénalité vue par le client = retenue sur son séjour) */
+function toBooking(b: ApiBooking): Booking {
+  const { cancellation: c, refund, paymentStatus, ...rest } = b
+  return {
+    ...rest,
+    coverUrl: demoCover(rest.coverUrl),
+    paymentStatus: paymentStatus === 'expired' ? 'failed' : paymentStatus,
+    refund: refund ? { amount: refund.amount, status: refund.status === 'pendingApproval' ? 'scheduled' : refund.status } : undefined,
+    cancellation: c ? { by: c.by, at: c.at, reason: c.reason, penalty: c.by === 'client' ? c.clientPenalty : 0, forceMajeure: c.forceMajeure } : undefined,
+  }
+}
+
+/** Données de démo de l'API : photos « demo/… » sans fichier en stockage → images livrées avec le dashboard (/demo/…) */
+const demoCover = (url?: string) => {
+  const key = url && new URL(url, window.location.origin).searchParams.get('key')
+  return key?.startsWith('demo/') ? `/${key}` : url
+}
+
+async function getBooking(id: string) {
+  const { data } = await api.get<ApiBooking>(`/me/bookings/${id}`)
+  return toBooking(data)
+}
+
+/** yyyy-MM-dd : l'API calcule l'heure d'arrivée / de départ de l'établissement (heure du Bénin) */
+const day = (iso: string) => iso.slice(0, 10)
+const changeParams = (input: ChangeInput) => ({ checkIn: day(input.checkIn), checkOut: day(input.checkOut), guests: input.guests })
 
 const findOwn = (userId: string, id: string) => bookings.find((b) => b.id === id && b.clientId === userId)
 
@@ -28,8 +65,7 @@ export async function fetchBooking(userId: string, id: string): Promise<Booking>
     const b = findOwn(userId, id)
     return b ? mockResponse(b) : mockError('notFound')
   }
-  const { data } = await api.get<Booking>(`/bookings/${id}`)
-  return data
+  return getBooking(id)
 }
 
 /* ---------- Modification (> 72 h avant l'arrivée) ---------- */
@@ -94,11 +130,22 @@ export async function quoteBookingChange(userId: string, id: string, input: Chan
     const { quote, error } = computeChangeQuote(b, input)
     return quote && (!error || error === 'noChange') ? mockResponse(quote, 250) : mockError(error ?? 'notFound')
   }
-  const { data } = await api.post<ChangeQuote>(`/bookings/${id}/quote-change`, input)
-  return data
+  const { data } = await api.get<{ nights: number; nightly: number[]; stayAmount: number; serviceFee: number; total: number; toPay: number; toRefund: number }>(
+    `/me/bookings/${id}/change-quote`,
+    { params: changeParams(input) },
+  )
+  return {
+    nights: data.nights,
+    pricePerNight: Math.round(data.stayAmount / Math.max(1, data.nights)),
+    stayAmount: data.stayAmount,
+    serviceFee: data.serviceFee,
+    total: data.total,
+    toPay: data.toPay,
+    toRefund: data.toRefund,
+  }
 }
 
-export async function changeBooking(userId: string, id: string, input: ChangeInput & { method?: PaymentMethod; note?: string }): Promise<Booking> {
+export async function changeBooking(userId: string, id: string, input: ChangeInput & { method?: PaymentMethod; phone?: string; note?: string }): Promise<Booking> {
   if (USE_MOCKS) {
     const b = findOwn(userId, id)
     if (!b) return mockError('notFound')
@@ -138,8 +185,10 @@ export async function changeBooking(userId: string, id: string, input: ChangeInp
     pushNotification(b.partnerId, 'partnerBookingChanged', { reference: b.reference, name: b.establishmentName }, `${ROUTES.partner}/reservations`)
     return mockResponse(b)
   }
-  const { data } = await api.post<Booking>(`/bookings/${id}/change`, input)
-  return data
+  const { data } = await api.post<{ status: 'applied' | 'paymentRequired'; changeId?: string }>(`/me/bookings/${id}/change`, changeParams(input))
+  // Hausse : le complément se paie sur la demande de modification, appliquée à la confirmation du paiement
+  if (data.status === 'paymentRequired' && data.changeId) await payAndWait('modification', data.changeId, { method: input.method ?? 'mobileMoney', phone: input.phone })
+  return getBooking(id)
 }
 
 /* ---------- Annulation (jusqu'à 48 h avant l'arrivée) ---------- */
@@ -153,8 +202,10 @@ export async function quoteBookingCancel(userId: string, id: string): Promise<Ca
     const { refund, penalty, window } = clientRefundAmount(b.stayAmount, hoursUntil(b.checkIn))
     return mockResponse({ refund, penalty, window, serviceFee: b.serviceFee }, 200)
   }
-  const { data } = await api.post<CancelQuote>(`/bookings/${id}/quote-cancel`)
-  return data
+  const { data } = await api.get<{ allowed: boolean; refund?: number; penalty?: number; unpaid?: boolean }>(`/me/bookings/${id}/cancellation-quote`)
+  const b = await getBooking(id)
+  const window: CancellationWindow = !data.allowed ? 'locked' : data.penalty ? 'penalty' : 'free'
+  return { refund: data.refund ?? 0, penalty: data.penalty ?? 0, serviceFee: b.serviceFee, window }
 }
 
 export async function cancelBooking(userId: string, id: string, reason?: string): Promise<Booking> {
@@ -177,13 +228,13 @@ export async function cancelBooking(userId: string, id: string, reason?: string)
     pushNotification(b.partnerId, 'partnerBookingCancelled', { reference: b.reference, name: b.establishmentName }, `${ROUTES.partner}/reservations`)
     return mockResponse(b)
   }
-  const { data } = await api.post<Booking>(`/bookings/${id}/cancel`, { reason })
-  return data
+  await api.post(`/me/bookings/${id}/cancel`, { reason: reason || undefined })
+  return getBooking(id)
 }
 
 /* ---------- Paiement d'une réservation en attente (FlexPay simulé) ---------- */
 
-export async function payBooking(userId: string, id: string, details: { method: PaymentMethod }): Promise<Booking> {
+export async function payBooking(userId: string, id: string, details: PayDetails): Promise<Booking> {
   if (USE_MOCKS) {
     const b = findOwn(userId, id)
     if (!b) return mockError('notFound')
@@ -202,6 +253,6 @@ export async function payBooking(userId: string, id: string, details: { method: 
     pushNotification(b.partnerId, 'partnerBookingPaid', { reference: b.reference, name: b.establishmentName }, `${ROUTES.partner}/reservations`)
     return mockResponse(b, 1200)
   }
-  const { data } = await api.post<Booking>('/payments', { kind: 'stay', bookingId: id, ...details })
-  return data
+  await payAndWait('stay', id, details)
+  return getBooking(id)
 }

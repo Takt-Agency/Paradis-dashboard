@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { parseISO } from 'date-fns'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { USE_MOCKS } from '@/lib/env'
 import { useCurrentUser } from '@/auth/AuthProvider'
 import { StatusBadge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -86,6 +87,11 @@ export function useDownloadReceipt() {
   const user = useCurrentUser()
   const toast = useToast()
   return (r: Receipt) => {
+    // Mode API : quittance officielle générée par le back-end (page imprimable)
+    if (!USE_MOCKS && r.url.startsWith('http')) {
+      window.open(r.url, '_blank', 'noopener')
+      return
+    }
     downloadFile(
       `quittance-${r.leaseNumber}-${r.period}.txt`,
       [

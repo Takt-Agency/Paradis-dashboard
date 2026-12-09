@@ -1,5 +1,5 @@
 import type { Ticket } from '@/domain/types'
-import { api } from '@/lib/api'
+import { api, fetchAll } from '@/lib/api'
 import { formatAmount } from '@/lib/format'
 import { events, payments, payouts, tickets } from '@/mocks/db'
 import { mockError, mockId, mockResponse, USE_MOCKS } from '@/mocks/mock'
@@ -18,8 +18,8 @@ export async function fetchMyTickets(userId: string): Promise<MyTicket[]> {
       .sort((a, b) => b.eventStartAt.localeCompare(a.eventStartAt))
     return mockResponse(list)
   }
-  const { data } = await api.get<MyTicket[]>('/tickets')
-  return data
+  const list = await fetchAll<MyTicket>('/me/tickets')
+  return list.sort((a, b) => b.eventStartAt.localeCompare(a.eventStartAt))
 }
 
 /** Billet annulable : valide et événement pas encore commencé */
@@ -50,6 +50,7 @@ export async function cancelTicket(userId: string, id: string): Promise<Ticket> 
     pushNotification(userId, 'ticketCancelled', { reference: t.reference, event: t.eventTitle, amount: formatAmount(refund) }, CLIENT_PATHS.tickets)
     return mockResponse(t)
   }
-  const { data } = await api.post<Ticket>(`/tickets/${id}/cancel`)
+  await api.post(`/me/tickets/${id}/cancel`)
+  const { data } = await api.get<Ticket>(`/me/tickets/${id}`)
   return data
 }

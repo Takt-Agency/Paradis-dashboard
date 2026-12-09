@@ -181,7 +181,7 @@ export type Ticket = {
 
 /* ---------- Location longue durée (CDC §12) ---------- */
 
-export type ApplicationStatus = 'visitRequested' | 'submitted' | 'accepted' | 'rejected' | 'withdrawn'
+export type ApplicationStatus = 'visitRequested' | 'visitConfirmed' | 'submitted' | 'accepted' | 'rejected' | 'withdrawn'
 
 export type RentalApplication = {
   id: string
@@ -271,8 +271,8 @@ export type Claim = {
 
 /* ---------- Paiements FlexPay (CDC §17) ---------- */
 
-export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'partiallyRefunded' | 'refunded'
-export type PayoutStatus = 'scheduled' | 'processing' | 'done' | 'failed'
+export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'expired' | 'partiallyRefunded' | 'refunded'
+export type PayoutStatus = 'pendingApproval' | 'scheduled' | 'processing' | 'done' | 'failed'
 export type PaymentMethod = 'mobileMoney' | 'card'
 
 export type Payment = {

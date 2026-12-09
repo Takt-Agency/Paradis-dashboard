@@ -176,6 +176,18 @@
       "price": "Price per night (FCFA)",
       "priceHint": "Excluding service fees, added for the guest.",
       "capacity": "Capacity (guests)"
+    },
+    "stats": {
+      "total": "Properties",
+      "totalHint": "Live capacity: {{capacity}} guests",
+      "published": "Live",
+      "publishedHint_one": "{{count}} suspended or disabled",
+      "publishedHint_other": "{{count}} suspended or disabled",
+      "pending": "Under review",
+      "pendingHint": "Being checked by the Paradis Direct team",
+      "drafts": "Drafts",
+      "draftsHint_one": "{{count}} change requested",
+      "draftsHint_other": "{{count}} changes requested"
     }
   },
   "availability": {
@@ -279,6 +291,17 @@
       "done_one": "Booking cancelled. Counter: {{count}} cancellation out of {{tolerance}} allowed.",
       "done_other": "Booking cancelled. Counter: {{count}} cancellations out of {{tolerance}} allowed.",
       "blockedToast": "Booking cancelled. Allowance exceeded: your account is now blocked."
+    },
+    "stats": {
+      "total": "Bookings",
+      "totalHint": "Confirmed revenue: {{amount}}",
+      "upcoming": "Upcoming stays",
+      "upcomingHint_one": "{{count}} arrival within 7 days",
+      "upcomingHint_other": "{{count}} arrivals within 7 days",
+      "pending": "Awaiting payment",
+      "pendingHint": "Amount: {{amount}}",
+      "cancelled": "Cancelled",
+      "cancelledHint": "{{rate}} of bookings"
     }
   },
   "cancellations": {
@@ -309,6 +332,15 @@
       "penalty": "Each cancellation carries a penalty at least equal to the service fees refunded to the guest, deducted from your payouts. The guest is refunded in full.",
       "block": "{{tolerance}} cancellations are allowed. Cancellation number {{next}} blocks the account and suspends your properties.",
       "forceMajeure": "In case of force majeure recognised by the Paradis Direct team, the cancellation is not counted and the penalty may be waived."
+    },
+    "stats": {
+      "counter": "Cancellations over {{months}} months",
+      "penalties": "Penalties",
+      "penaltiesHint": "Over the last {{months}} months, excluding waived penalties",
+      "forceMajeure": "Force majeure",
+      "forceMajeureHint": "Not counted",
+      "total": "History",
+      "totalHint": "{{count}} outside period"
     }
   },
   "events": {
@@ -364,7 +396,13 @@
       "revenue": "Sales",
       "revenueHint": "Excluding service fees",
       "orders": "Orders",
-      "salesEnd": "Sales end: {{date}}"
+      "salesEnd": "Sales end: {{date}}",
+      "total": "Events",
+      "totalHint": "Drafts: {{drafts}} · under review: {{pending}}",
+      "upcoming": "Upcoming events",
+      "upcomingHint_one": "{{count}} sold out",
+      "upcomingHint_other": "{{count}} sold out",
+      "fillRate": "Fill rate: {{rate}}"
     },
     "sales": {
       "title": "Sales by category",
@@ -465,6 +503,17 @@
       "deposit": "Deposit (FCFA)",
       "availableFrom": "Available from",
       "visitSlot": "New slot"
+    },
+    "stats": {
+      "total": "Listings",
+      "totalHint_one": "{{count}} draft",
+      "totalHint_other": "{{count}} drafts",
+      "published": "Live",
+      "publishedHint": "Available for rent",
+      "rented": "Rented or reserved",
+      "rentedHint": "Rent: {{amount}} / month",
+      "pending": "Under review",
+      "pendingHint": "Being checked by the Paradis Direct team"
     }
   },
   "applications": {
@@ -499,6 +548,17 @@
       "accept": "Application accepted, applicant notified.",
       "reject": "Application declined, applicant notified.",
       "confirmVisit": "Viewing confirmed, applicant notified."
+    },
+    "stats": {
+      "total": "Applications",
+      "totalHint_one": "{{count}} withdrawn by the applicant",
+      "totalHint_other": "{{count}} withdrawn by applicants",
+      "visits": "Viewings to confirm",
+      "visitsHint": "Pending viewing requests",
+      "submitted": "Applications to review",
+      "submittedHint": "To accept or reject",
+      "accepted": "Accepted",
+      "acceptedHint": "Rejected: {{count}}"
     }
   },
   "leases": {
@@ -528,6 +588,17 @@
       "entry": "Move-in inspection",
       "exit": "Move-out inspection",
       "status": { "toSchedule": "To schedule", "scheduled": "Scheduled", "done": "Done" }
+    },
+    "stats": {
+      "total": "Leases",
+      "totalHint": "Active: {{active}} · {{amount}} / month",
+      "toSign": "To sign",
+      "toSignHint": "E-signature in progress",
+      "late": "Overdue rent",
+      "lateHint_one": "{{count}} unpaid instalment",
+      "lateHint_other": "{{count}} unpaid instalments",
+      "ending": "Leases ending soon",
+      "endingHint": "Within the next {{days}} days"
     }
   },
   "payouts": {
@@ -579,6 +650,17 @@
       "priority": "Priority",
       "updated": "Updated",
       "status": "Status"
+    },
+    "stats": {
+      "total": "Claims",
+      "totalHint": "Forwarded by support",
+      "open": "Open",
+      "openHint_one": "Including {{count}} high priority",
+      "openHint_other": "Including {{count}} high priority",
+      "awaiting": "Awaiting your reply",
+      "awaitingHint": "Last message from the guest or support",
+      "resolved": "Resolved",
+      "satisfaction": "Average satisfaction: {{score}} / 5"
     }
   },
   "notifications": {

@@ -1,4 +1,4 @@
-import { faCalendarCheck } from '@fortawesome/free-solid-svg-icons'
+import { faBan, faCalendarCheck, faHourglassHalf, faListCheck } from '@fortawesome/free-solid-svg-icons'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -8,9 +8,10 @@ import { Card } from '@/components/ui/Card'
 import { DataTable, type Column } from '@/components/ui/DataTable'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { Tabs } from '@/components/ui/Tabs'
 import type { Booking } from '@/domain/types'
-import { formatAmount, formatDateRange } from '@/lib/format'
+import { formatAmount, formatDateRange, formatNumber, formatPercent } from '@/lib/format'
 import { matches } from '@/lib/text'
 import { usePartnerAccess } from '../hooks/usePartnerAccess'
 import { PARTNER_PATHS } from '../nav'
@@ -40,6 +41,26 @@ export function BookingsPage() {
     () => Object.fromEntries((Object.keys(FILTERS) as Tab[]).map((k) => [k, query.data?.filter((b) => FILTERS[k](b, now)).length])) as Record<Tab, number | undefined>,
     [query.data, now],
   )
+  // Indicateurs calculés sur l'ensemble des réservations (indépendants de l'onglet et de la recherche)
+  const stats = useMemo(() => {
+    const list = query.data
+    if (!list) return undefined
+    const inWeek = new Date(Date.parse(now) + 7 * 24 * 3600 * 1000).toISOString()
+    const active = list.filter((b) => !isCancelled(b) && b.status !== 'expired')
+    const pending = active.filter((b) => b.status === 'pending')
+    const confirmed = active.filter((b) => b.status !== 'pending')
+    const cancelled = list.filter(isCancelled).length
+    return {
+      total: list.length,
+      upcoming: list.filter((b) => FILTERS.upcoming(b, now)).length,
+      arrivals: active.filter((b) => b.checkIn >= now && b.checkIn <= inWeek).length,
+      pending: pending.length,
+      pendingAmount: pending.reduce((s, b) => s + b.stayAmount, 0),
+      revenue: confirmed.reduce((s, b) => s + b.stayAmount, 0),
+      cancelled,
+      cancelledRate: list.length ? cancelled / list.length : 0,
+    }
+  }, [query.data, now])
   const rows = useMemo(() => {
     const list = query.data?.filter((b) => FILTERS[tab](b, now) && matches(search, b.reference, b.clientName, b.establishmentName))
     return tab === 'upcoming' ? list?.toSorted((a, b) => a.checkIn.localeCompare(b.checkIn)) : list
@@ -68,6 +89,37 @@ export function BookingsPage() {
   return (
     <>
       <PageHeader title={t('bookings.title')} subtitle={t('bookings.subtitle')} />
+      <StatGrid>
+        <StatCard
+          label={t('bookings.stats.total')}
+          value={stats ? formatNumber(stats.total) : '—'}
+          icon={faListCheck}
+          hint={stats ? t('bookings.stats.totalHint', { amount: formatAmount(stats.revenue) }) : undefined}
+          accent="navy"
+        />
+        <StatCard
+          label={t('bookings.stats.upcoming')}
+          value={stats ? formatNumber(stats.upcoming) : '—'}
+          icon={faCalendarCheck}
+          hint={stats ? t('bookings.stats.upcomingHint', { count: stats.arrivals }) : undefined}
+          accent="turquoise"
+        />
+        <StatCard
+          label={t('bookings.stats.pending')}
+          value={stats ? formatNumber(stats.pending) : '—'}
+          icon={faHourglassHalf}
+          hint={stats?.pending ? t('bookings.stats.pendingHint', { amount: formatAmount(stats.pendingAmount) }) : undefined}
+          tone={stats?.pending ? 'warning' : 'default'}
+          accent="amber"
+        />
+        <StatCard
+          label={t('bookings.stats.cancelled')}
+          value={stats ? formatNumber(stats.cancelled) : '—'}
+          icon={faBan}
+          hint={stats ? t('bookings.stats.cancelledHint', { rate: formatPercent(stats.cancelledRate) }) : undefined}
+          accent="brand"
+        />
+      </StatGrid>
       <Card>
         <Tabs
           items={(Object.keys(FILTERS) as Tab[]).map((k) => ({ key: k, label: t(`bookings.tabs.${k}`), count: counts[k] }))}

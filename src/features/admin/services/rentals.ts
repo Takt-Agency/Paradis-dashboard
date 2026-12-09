@@ -1,6 +1,6 @@
 import type { Lease, Listing, RentalApplication, RentInstallment, RentStatus } from '@/domain/types'
 import i18n from '@/i18n'
-import { api } from '@/lib/api'
+import { api, fetchAll } from '@/lib/api'
 import { applications, findUser, leases, listings, notifications, rents } from '@/mocks/db'
 import { mockError, mockId, mockResponse, USE_MOCKS } from '@/mocks/mock'
 import { depositStatuses, type DepositStatus } from '../demo/catalog'
@@ -11,20 +11,17 @@ import { logAudit } from './audit'
 
 export async function fetchListings(): Promise<Listing[]> {
   if (USE_MOCKS) return mockResponse(listings)
-  const { data } = await api.get<Listing[]>('/listings')
-  return data
+  return fetchAll<Listing>('/admin/listings')
 }
 
 export async function fetchApplications(): Promise<RentalApplication[]> {
   if (USE_MOCKS) return mockResponse([...applications].sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
-  const { data } = await api.get<RentalApplication[]>('/applications')
-  return data
+  return fetchAll<RentalApplication>('/admin/applications')
 }
 
 export async function fetchLeases(): Promise<Lease[]> {
   if (USE_MOCKS) return mockResponse(leases)
-  const { data } = await api.get<Lease[]>('/leases')
-  return data
+  return fetchAll<Lease>('/admin/leases')
 }
 
 export type RentRow = RentInstallment & { effectiveStatus: RentStatus; leaseNumber: string; tenantName: string; landlordName: string; listingTitle: string }
@@ -48,8 +45,15 @@ export async function fetchRentSchedules(): Promise<RentRow[]> {
     })
     return mockResponse(rows.sort((a, b) => b.dueDate.localeCompare(a.dueDate)))
   }
-  const { data } = await api.get<RentRow[]>('/rent-schedules')
-  return data
+  // Les échéances de l'API portent le numéro de bail et le locataire ; bailleur et bien viennent des baux
+  const [rows, allLeases] = await Promise.all([
+    fetchAll<RentInstallment & { effectiveStatus: RentStatus; leaseNumber: string; tenantName: string }>('/admin/rent-installments'),
+    fetchAll<Lease>('/admin/leases'),
+  ])
+  return rows.map((r) => {
+    const lease = allLeases.find((l) => l.id === r.leaseId)
+    return { ...r, landlordName: lease?.landlordName ?? '', listingTitle: lease?.listingTitle ?? '' }
+  })
 }
 
 export type DepositRow = {
@@ -82,8 +86,23 @@ export async function fetchDeposits(): Promise<DepositRow[]> {
       }))
     return mockResponse(rows)
   }
-  const { data } = await api.get<DepositRow[]>('/leases/deposits')
-  return data
+  type ApiDeposit = { leaseId: string; leaseNumber: string; tenantName: string; amount: number; status: string; heldAt?: string }
+  const [rows, allLeases, allListings] = await Promise.all([fetchAll<ApiDeposit>('/admin/deposits'), fetchAll<Lease>('/admin/leases'), fetchListings()])
+  const statusOf = (s: string): DepositStatus => (s === 'returned' ? 'returned' : s === 'retained' || s === 'partiallyRetained' ? 'partiallyReturned' : 'held')
+  return rows.map((d) => {
+    const lease = allLeases.find((l) => l.id === d.leaseId)
+    return {
+      leaseId: d.leaseId,
+      leaseNumber: d.leaseNumber,
+      listingTitle: lease?.listingTitle ?? '',
+      tenantName: d.tenantName,
+      heldByAgency: Boolean(allListings.find((x) => x.id === lease?.listingId)?.managedByAgency),
+      landlordName: lease?.landlordName ?? '',
+      amount: d.amount,
+      since: d.heldAt ?? lease?.startDate ?? '',
+      status: statusOf(d.status),
+    }
+  })
 }
 
 /** Validation d'une annonce en attente (agence Paradis ou partenaire bailleur) */
@@ -110,5 +129,5 @@ export async function reviewListing(vars: { id: string; decision: 'validate' | '
     }
     return mockResponse(ls)
   }
-  await api.post(`/listings/${id}/${decision}`, decision === 'reject' ? { reason } : undefined)
+  await api.post(`/admin/listings/${id}/${decision === 'validate' ? 'approve' : 'reject'}`, decision === 'reject' ? { reason } : undefined)
 }

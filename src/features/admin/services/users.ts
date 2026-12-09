@@ -1,5 +1,5 @@
 import type { AuthUser, Booking, Claim } from '@/domain/types'
-import { api } from '@/lib/api'
+import { api, fetchAll } from '@/lib/api'
 import { bookings, claims, fullName, users } from '@/mocks/db'
 import { mockError, mockResponse, USE_MOCKS } from '@/mocks/mock'
 import type { Actor } from '../types'
@@ -9,10 +9,20 @@ import { logAudit } from './audit'
 
 export type UserDetail = { user: AuthUser; bookings: Booking[]; claims: Claim[] }
 
+/** Ligne utilisateur de l'API (/admin/users) */
+export type ApiUserRow = Omit<AuthUser, 'partner'> & {
+  partner?: { companyName: string; activities: NonNullable<AuthUser['partner']>['activities']; cancellationCount?: number; cancellationTolerance?: number }
+}
+
+/** Ligne API → AuthUser (compteur d'annulations : fiche partenaire uniquement) */
+export const toAuthUser = (u: ApiUserRow): AuthUser => ({
+  ...u,
+  partner: u.partner ? { cancellationCount: 0, cancellationTolerance: 3, ...u.partner } : undefined,
+})
+
 export async function fetchUsers(): Promise<AuthUser[]> {
   if (USE_MOCKS) return mockResponse([...users].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), 250)
-  const { data } = await api.get<AuthUser[]>('/users')
-  return data
+  return (await fetchAll<ApiUserRow>('/admin/users', { sort: '-createdAt' })).map(toAuthUser)
 }
 
 export async function fetchUser(id: string): Promise<UserDetail | null> {
@@ -25,8 +35,17 @@ export async function fetchUser(id: string): Promise<UserDetail | null> {
       claims: claims.filter((c) => c.clientId === id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     })
   }
-  const { data } = await api.get<UserDetail>(`/users/${id}`)
-  return data
+  try {
+    const [{ data: user }, userBookings, userClaims] = await Promise.all([
+      api.get<ApiUserRow>(`/admin/users/${id}`),
+      fetchAll<Booking>('/admin/bookings', { clientId: id, sort: '-checkIn' }).catch(() => []),
+      fetchAll<Claim>('/admin/claims', { clientId: id }).catch(() => []),
+    ])
+    return { user: toAuthUser(user), bookings: userBookings, claims: userClaims }
+  } catch (error) {
+    if ((error as { code?: string }).code === 'notFound') return null
+    throw error
+  }
 }
 
 /** Active ou désactive un compte (motif obligatoire, journalisé) */
@@ -39,8 +58,8 @@ export async function setUserStatus({ id, status, reason }: { id: string; status
     logAudit(actor, status === 'active' ? 'userEnable' : 'userDisable', { type: 'user', id, label: fullName(user) }, reason)
     return mockResponse(user)
   }
-  const { data } = await api.post<AuthUser>(`/users/${id}/${status === 'active' ? 'enable' : 'disable'}`, { reason })
-  return data
+  if (status === 'active') await api.post(`/admin/users/${id}/enable`)
+  else await api.post(`/admin/users/${id}/disable`, { reason })
 }
 
 /** Envoie un email de réinitialisation du mot de passe */
@@ -51,6 +70,5 @@ export async function resetUserPassword(id: string, actor: Actor) {
     logAudit(actor, 'userResetPassword', { type: 'user', id, label: fullName(user) })
     return mockResponse({ email: user.email })
   }
-  const { data } = await api.post<{ email: string }>(`/users/${id}/reset-password`)
-  return data
+  await api.post(`/admin/users/${id}/send-password-reset`)
 }

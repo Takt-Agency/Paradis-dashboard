@@ -1,4 +1,4 @@
-import { faBuilding, faImage, faPlus, faVideo } from '@fortawesome/free-solid-svg-icons'
+import { faBuilding, faCircleCheck, faHourglassHalf, faImage, faPenToSquare, faPlus, faVideo } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
@@ -9,7 +9,8 @@ import { Card } from '@/components/ui/Card'
 import { DataTable, type Column } from '@/components/ui/DataTable'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { formatAmount } from '@/lib/format'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
+import { formatAmount, formatNumber } from '@/lib/format'
 import { matches } from '@/lib/text'
 import { LinkButton } from '../components/LinkButton'
 import { usePartnerAccess } from '../hooks/usePartnerAccess'
@@ -24,6 +25,22 @@ export function EstablishmentsPage() {
   const [search, setSearch] = useState('')
   const query = useQuery({ queryKey: ['partner', 'establishments', user.id], queryFn: () => fetchMyEstablishments(user.id) })
   const rows = useMemo(() => query.data?.filter((e) => matches(search, e.name, e.city)), [query.data, search])
+  // Indicateurs sur tous les établissements (hors recherche)
+  const stats = useMemo(() => {
+    const list = query.data
+    if (!list) return undefined
+    const approved = list.filter((e) => e.status === 'approved')
+    const drafts = list.filter((e) => e.status === 'draft')
+    return {
+      total: list.length,
+      published: approved.length,
+      inactive: list.filter((e) => e.status === 'suspended' || e.status === 'disabled').length,
+      pending: list.filter((e) => e.status === 'pending').length,
+      drafts: drafts.length,
+      changesRequested: drafts.filter((e) => e.reviewNote).length,
+      capacity: approved.reduce((s, e) => s + e.capacity, 0),
+    }
+  }, [query.data])
 
   const columns: Column<EstablishmentFull>[] = [
     {
@@ -76,6 +93,37 @@ export function EstablishmentsPage() {
           </LinkButton>
         }
       />
+      <StatGrid>
+        <StatCard
+          label={t('establishments.stats.total')}
+          value={stats ? formatNumber(stats.total) : '—'}
+          icon={faBuilding}
+          hint={stats ? t('establishments.stats.totalHint', { capacity: formatNumber(stats.capacity) }) : undefined}
+          accent="navy"
+        />
+        <StatCard
+          label={t('establishments.stats.published')}
+          value={stats ? formatNumber(stats.published) : '—'}
+          icon={faCircleCheck}
+          hint={stats?.inactive ? t('establishments.stats.publishedHint', { count: stats.inactive }) : undefined}
+          accent="turquoise"
+        />
+        <StatCard
+          label={t('establishments.stats.pending')}
+          value={stats ? formatNumber(stats.pending) : '—'}
+          icon={faHourglassHalf}
+          hint={t('establishments.stats.pendingHint')}
+          accent="amber"
+        />
+        <StatCard
+          label={t('establishments.stats.drafts')}
+          value={stats ? formatNumber(stats.drafts) : '—'}
+          icon={faPenToSquare}
+          hint={stats?.changesRequested ? t('establishments.stats.draftsHint', { count: stats.changesRequested }) : undefined}
+          tone={stats?.changesRequested ? 'warning' : 'default'}
+          accent="brand"
+        />
+      </StatGrid>
       <Card>
         <div className="border-b border-navy-50 p-4">
           <SearchInput value={search} onChange={setSearch} placeholder={t('establishments.search')} className="max-w-sm" />

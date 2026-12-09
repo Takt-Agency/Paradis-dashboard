@@ -26,11 +26,12 @@ export function Sidebar({ space, nav, namespace, collapsed = false, onNavigate }
   const user = useCurrentUser()
 
   return (
-    <div className="relative flex h-full flex-col overflow-hidden bg-navy-700 text-navy-100">
+    <div className="relative flex h-full flex-col overflow-hidden bg-sidebar text-navy-100">
       {/* Vagues décoratives en bas du menu */}
-      <svg aria-hidden viewBox="0 0 288 220" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 h-56 w-full">
-        <path d="M0 120 C 70 60, 150 170, 288 70 L288 220 L0 220 Z" className="fill-navy-600/60" />
-        <path d="M0 175 C 90 120, 170 210, 288 140 L288 220 L0 220 Z" className="fill-navy-800/50" />
+      <svg aria-hidden viewBox="0 0 288 220" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 h-36 w-full">
+        <path d="M0 120 C 70 60, 150 170, 288 70 L288 220 L0 220 Z" className="fill-navy-700/70" />
+        <path d="M0 160 C 80 110, 170 200, 288 120 L288 220 L0 220 Z" className="fill-brand-500/10" />
+        <path d="M0 195 C 90 150, 180 225, 288 170 L288 220 L0 220 Z" className="fill-brand-500/20" />
       </svg>
 
       <div className={cn('relative pt-7 pb-6', collapsed ? 'px-4' : 'px-7')}>
@@ -38,11 +39,11 @@ export function Sidebar({ space, nav, namespace, collapsed = false, onNavigate }
           {collapsed ? <img src={iconWhite} alt="" className="mx-auto size-10" /> : <img src={logo} alt="" className="h-10 w-auto" />}
         </Link>
         {!collapsed && (
-          <p className="mt-3 text-[0.6875rem] font-bold tracking-[0.28em] text-brand-300 uppercase">{t(`common:app.spaces.${space}`)}</p>
+          <p className="mt-3 text-[0.6875rem] font-bold tracking-[0.32em] text-white/80 uppercase">{t(`common:app.spaces.${space}`)}</p>
         )}
       </div>
 
-      <nav className={cn('no-scrollbar relative flex-1 space-y-4 overflow-y-auto pb-6', collapsed ? 'px-3' : 'px-4')}>
+      <nav className={cn('no-scrollbar relative flex-1 space-y-5 overflow-y-auto pb-6', collapsed ? 'px-3' : 'px-4')}>
         {nav.map((section, i) => {
           const items = section.items.filter((item) => !item.visible || item.visible(user))
           if (items.length === 0) return null
@@ -52,7 +53,7 @@ export function Sidebar({ space, nav, namespace, collapsed = false, onNavigate }
                 (collapsed ? (
                   <div aria-hidden className="mx-auto mb-2 h-px w-8 bg-white/15" />
                 ) : (
-                  <p className="mb-1.5 px-4 text-[0.6875rem] font-semibold tracking-[0.12em] text-navy-300 uppercase">{t(section.title)}</p>
+                  <p className="mb-2 px-4 text-xs font-semibold tracking-[0.06em] text-navy-200/80 uppercase">{t(section.title)}</p>
                 ))}
               <ul className="space-y-1">
                 {items.map((item) => (
@@ -64,15 +65,17 @@ export function Sidebar({ space, nav, namespace, collapsed = false, onNavigate }
                       title={collapsed ? t(item.label) : undefined}
                       className={({ isActive }) =>
                         cn(
-                          'flex items-center gap-3 rounded-full text-[0.9rem] leading-snug font-medium transition-all duration-200',
-                          collapsed ? 'mx-auto size-11 justify-center' : 'px-4 py-2',
-                          isActive ? 'bg-brand-500 font-semibold text-white shadow-pill' : 'text-navy-100 hover:bg-white/8 hover:text-white',
+                          'flex items-center gap-3.5 rounded-full text-[0.875rem] leading-snug font-medium transition-all duration-200',
+                          collapsed ? 'mx-auto size-11 justify-center' : 'px-4 py-2.5',
+                          isActive
+                            ? 'bg-gradient-to-r from-brand-500 to-brand-400 font-bold text-white shadow-pill'
+                            : 'text-white/90 hover:bg-white/8 hover:text-white',
                         )
                       }
                     >
                       {({ isActive }) => (
                         <>
-                          <FontAwesomeIcon icon={item.icon} className={cn('w-5 text-[1.05rem]', isActive ? 'text-white' : 'text-navy-200')} />
+                          <FontAwesomeIcon icon={item.icon} className={cn('w-5 text-[1.05rem]', isActive ? 'text-white' : 'text-navy-100')} />
                           {collapsed ? <span className="sr-only">{t(item.label)}</span> : t(item.label)}
                         </>
                       )}

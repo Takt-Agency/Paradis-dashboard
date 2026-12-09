@@ -1,5 +1,5 @@
-import type { Payment, Payout } from '@/domain/types'
-import { api } from '@/lib/api'
+import type { Payment, PaymentStatus, Payout, PayoutStatus } from '@/domain/types'
+import { api, fetchAll } from '@/lib/api'
 import { bookings, payments, payouts } from '@/mocks/db'
 import { mockError, mockResponse, USE_MOCKS } from '@/mocks/mock'
 import { createRefundPayout, refundedFor } from '../demo/operations'
@@ -19,13 +19,74 @@ export const REQUIRED_APPROVALS = 2
 /** Décaissement en attente de la double validation */
 export const awaitingApproval = (p: PayoutRow) => p.requiresApproval && p.status === 'scheduled' && p.approvals.length < REQUIRED_APPROVALS
 
+/* ---------- Correspondance avec l'API ---------- */
+
+type ApiPayment = Omit<Payment, 'status'> & { status: PaymentStatus | 'expired'; refundedAmount: number; reconciled?: 'matched' | 'anomaly' }
+type ApiMoneyOut = {
+  id: string
+  reference: string
+  kind: Payout['kind']
+  beneficiaryId: string
+  beneficiaryName?: string
+  objectLabel: string
+  gross?: number
+  penalties?: number
+  net?: number
+  amount?: number
+  status: PayoutStatus | 'pendingApproval'
+  requiresApproval?: boolean
+  approvals?: number
+  scheduledAt?: string
+  executedAt?: string
+  createdAt: string
+}
+
+/** Un paiement expiré (délai de paiement dépassé) s'affiche comme échoué */
+const toPaymentRow = (p: ApiPayment): PaymentRow => ({
+  ...p,
+  status: p.status === 'expired' ? 'failed' : p.status,
+  refunded: p.refundedAmount,
+  reconciliation: p.reconciled,
+})
+
+/** Remboursements « à valider » (manuels au-delà du seuil) : l'API les approuve sur une autre route que les reversements */
+const refundIds = new Set<string>()
+
+function toPayoutRow(p: ApiMoneyOut, isRefund: boolean): PayoutRow {
+  const waiting = p.status === 'pendingApproval'
+  const count = p.approvals ?? 0
+  const gross = isRefund ? (p.amount ?? 0) : (p.gross ?? 0)
+  return {
+    id: p.id,
+    reference: p.reference,
+    kind: isRefund ? 'refund' : p.kind,
+    beneficiaryId: p.beneficiaryId,
+    beneficiaryName: p.beneficiaryName ?? '',
+    gross,
+    penalties: isRefund ? 0 : (p.penalties ?? 0),
+    net: isRefund ? gross : (p.net ?? 0),
+    // « À valider » = programmé en attente de validations (même lecture que le mode démo)
+    status: p.status === 'pendingApproval' ? 'scheduled' : p.status,
+    objectLabel: p.objectLabel,
+    scheduledAt: p.scheduledAt ?? p.createdAt,
+    executedAt: p.executedAt,
+    requiresApproval: isRefund ? waiting : Boolean(p.requiresApproval),
+    // L'API ne donne que le nombre de validations (pas encore leurs auteurs)
+    approvals: Array.from({ length: waiting ? count : p.requiresApproval ? REQUIRED_APPROVALS : 0 }, (_, i) => ({
+      actorId: `approval-${i + 1}`,
+      actorName: '—',
+      at: p.scheduledAt ?? p.createdAt,
+    })),
+  }
+}
+
 export async function fetchPayments(): Promise<PaymentRow[]> {
   if (USE_MOCKS) {
     const rows = payments.map((p) => ({ ...p, reconciliation: reconciliation[p.id], refunded: refundedFor(p.objectLabel) }))
     return mockResponse(rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt)), 250)
   }
-  const { data } = await api.get<PaymentRow[]>('/payments')
-  return data
+  const rows = await fetchAll<ApiPayment>('/admin/payments', { sort: '-createdAt' })
+  return rows.map(toPaymentRow)
 }
 
 /** Reversements et remboursements (hors démo : `/payouts` et `/refunds`) */
@@ -34,8 +95,10 @@ export async function fetchPayouts(): Promise<PayoutRow[]> {
     const rows = payouts.map((p) => ({ ...p, approvals: payoutApprovals[p.id] ?? [] }))
     return mockResponse(rows.sort((a, b) => b.scheduledAt.localeCompare(a.scheduledAt)), 250)
   }
-  const [{ data: list }, { data: refunds }] = await Promise.all([api.get<PayoutRow[]>('/payouts'), api.get<PayoutRow[]>('/refunds')])
-  return [...list, ...refunds]
+  const [list, refunds] = await Promise.all([fetchAll<ApiMoneyOut>('/admin/payouts'), fetchAll<ApiMoneyOut>('/admin/refunds')])
+  refundIds.clear()
+  refunds.forEach((r) => refundIds.add(r.id))
+  return [...list.map((p) => toPayoutRow(p, false)), ...refunds.map((r) => toPayoutRow(r, true))].sort((a, b) => b.scheduledAt.localeCompare(a.scheduledAt))
 }
 
 /** Validation d'un décaissement : deux personnes distinctes, la seconde déclenche le virement */
@@ -51,8 +114,9 @@ export async function approvePayout(id: string, actor: Actor): Promise<PayoutRow
     logAudit(actor, 'payoutApprove', { type: 'payout', id: p.id, label: `${p.reference} · ${p.objectLabel}` }, `${list.length}/${REQUIRED_APPROVALS}`)
     return mockResponse({ ...p, approvals: list })
   }
-  const { data } = await api.post<PayoutRow>(`/payouts/${id}/approve`)
-  return data
+  await api.post(`/admin/${refundIds.has(id) ? 'refunds' : 'payouts'}/${id}/approve`)
+  const rows = await fetchPayouts()
+  return rows.find((r) => r.id === id) as PayoutRow
 }
 
 /** Relance d'un décaissement échoué */
@@ -66,8 +130,9 @@ export async function retryPayout(id: string, actor: Actor): Promise<Payout> {
     logAudit(actor, 'payoutRetry', { type: 'payout', id: p.id, label: `${p.reference} · ${p.objectLabel}` })
     return mockResponse(p)
   }
-  const { data } = await api.post<Payout>(`/payouts/${id}/retry`)
-  return data
+  await api.post(`/admin/${refundIds.has(id) ? 'refunds' : 'payouts'}/${id}/retry`)
+  const rows = await fetchPayouts()
+  return rows.find((r) => r.id === id) as Payout
 }
 
 export type ReconcileResult = { matched: number; anomalies: number }
@@ -93,8 +158,9 @@ export async function reconcilePayments(_: void, actor: Actor): Promise<Reconcil
     logAudit(actor, 'paymentReconcile', { type: 'payment', id: 'flexpay', label: 'Relevé FlexPay' }, `${matched} / ${anomalies}`)
     return mockResponse({ matched, anomalies }, 600)
   }
-  const { data } = await api.post<ReconcileResult>('/payments/reconcile')
-  return data
+  // Tout l'historique jusqu'à maintenant (le relevé FlexPay couvre la même période)
+  const { data } = await api.post<{ matched: number; anomalies: unknown[] }>('/admin/payments/reconciliations', { from: '2020-01-01T00:00:00Z', to: new Date().toISOString() })
+  return { matched: data.matched, anomalies: data.anomalies.length }
 }
 
 /** Remboursement total ou partiel d'un encaissement */
@@ -116,6 +182,6 @@ export async function refundPayment(input: { id: string; amount: number; reason:
     logAudit(actor, 'refundCreate', { type: 'payout', id: payout.id, label: `${payout.reference} · ${p.objectLabel}` }, input.reason)
     return mockResponse(payout)
   }
-  const { data } = await api.post<Payout>('/refunds', input)
-  return data
+  const { data } = await api.post<ApiMoneyOut>('/admin/refunds', { paymentId: input.id, amount: Math.round(input.amount), reason: input.reason })
+  return toPayoutRow(data, true)
 }

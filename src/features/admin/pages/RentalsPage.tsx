@@ -14,7 +14,7 @@ import { Card } from '@/components/ui/Card'
 import { DataTable, type Column } from '@/components/ui/DataTable'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { StatCard } from '@/components/ui/StatCard'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { Tabs } from '@/components/ui/Tabs'
 import { formatAmount, formatDate, formatDateTime } from '@/lib/format'
 import { matches } from '@/lib/text'
@@ -194,7 +194,7 @@ export function RentalsPage() {
     <>
       <PageHeader title={t('rentals.title')} subtitle={t('rentals.subtitle')} />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <StatGrid>
         <StatCard label={t('rentals.stats.published')} value={publishedListings} icon={faBuilding} to={tabHref('listings', 'published')} />
         <StatCard label={t('rentals.stats.pending')} value={pendingListings} icon={faHourglassHalf} tone={pendingListings ? 'warning' : 'default'} to={tabHref('listings', 'pending')} />
         <StatCard label={t('rentals.stats.toSign')} value={toSign} icon={faFileSignature} to={tabHref('leases', 'toSign')} />
@@ -206,7 +206,7 @@ export function RentalsPage() {
           tone={unpaidTotal ? 'danger' : 'default'}
           to={tabHref('rents', 'late')}
         />
-      </div>
+      </StatGrid>
 
       <Tabs<Tab>
         className="mb-6"

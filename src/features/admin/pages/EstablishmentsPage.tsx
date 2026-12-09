@@ -1,4 +1,4 @@
-import { faCircleCheck } from '@fortawesome/free-solid-svg-icons'
+import { faBan, faBuilding, faCircleCheck, faHourglassHalf } from '@fortawesome/free-solid-svg-icons'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -12,8 +12,9 @@ import { Card } from '@/components/ui/Card'
 import { DataTable, type Column } from '@/components/ui/DataTable'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { Tabs } from '@/components/ui/Tabs'
-import { formatAmount, formatDate, formatRelative } from '@/lib/format'
+import { formatAmount, formatDate, formatNumber, formatRelative } from '@/lib/format'
 import { matches } from '@/lib/text'
 import { EstablishmentReviewActions } from '../components/catalog/EstablishmentReviewActions'
 import { ExportButton, ListToolbar } from '../components/ListToolbar'
@@ -38,6 +39,22 @@ export function EstablishmentsPage() {
   const tab = filters.tab || (filters.status || filters.category || filters.city ? 'all' : 'queue')
   const queue = useMemo(() => (all ?? []).filter((e) => e.status === 'pending').sort((a, b) => a.updatedAt.localeCompare(b.updatedAt)), [all])
   const cities = useMemo(() => [...new Set((all ?? []).map((e) => e.city))].sort(), [all])
+
+  // Répartition du catalogue par statut (données non filtrées)
+  const stats = useMemo(() => {
+    const list = all ?? []
+    const online = list.filter((e) => e.status === 'approved')
+    return {
+      total: list.length,
+      avgPrice: online.length ? Math.round(online.reduce((s, e) => s + e.pricePerNight, 0) / online.length) : 0,
+      online: online.length,
+      capacity: online.reduce((s, e) => s + e.capacity, 0),
+      suspended: list.filter((e) => e.status === 'suspended').length,
+      disabled: list.filter((e) => e.status === 'disabled').length,
+    }
+  }, [all])
+  const show = (n: number) => (all ? formatNumber(n) : '—')
+  const allHref = (status?: string) => `${ADMIN_PATHS.establishments}?tab=all${status ? `&status=${status}` : ''}`
 
   const rows = useMemo(
     () =>
@@ -111,6 +128,42 @@ export function EstablishmentsPage() {
   return (
     <>
       <PageHeader title={t('establishments.title')} subtitle={t('establishments.subtitle')} />
+      <StatGrid>
+        <StatCard
+          label={t('establishments.stats.total')}
+          value={show(stats.total)}
+          icon={faBuilding}
+          hint={stats.online ? t('establishments.stats.avgPriceHint', { amount: formatAmount(stats.avgPrice) }) : undefined}
+          to={allHref()}
+          accent="navy"
+        />
+        <StatCard
+          label={t('establishments.stats.online')}
+          value={show(stats.online)}
+          icon={faCircleCheck}
+          hint={all ? t('establishments.stats.capacityHint', { capacity: formatNumber(stats.capacity) }) : undefined}
+          to={allHref('approved')}
+          accent="turquoise"
+        />
+        <StatCard
+          label={t('establishments.stats.pending')}
+          value={show(queue.length)}
+          icon={faHourglassHalf}
+          hint={queue[0] ? t('establishments.stats.pendingHint', { age: formatRelative(queue[0].updatedAt) }) : undefined}
+          tone={queue.length ? 'warning' : 'default'}
+          to={`${ADMIN_PATHS.establishments}?tab=queue`}
+          accent="amber"
+        />
+        <StatCard
+          label={t('establishments.stats.suspended')}
+          value={show(stats.suspended)}
+          icon={faBan}
+          hint={stats.disabled ? t('establishments.stats.disabledHint', { count: stats.disabled }) : undefined}
+          tone={stats.suspended ? 'danger' : 'default'}
+          to={allHref('suspended')}
+          accent="brand"
+        />
+      </StatGrid>
 
       <Tabs
         className="mb-6"

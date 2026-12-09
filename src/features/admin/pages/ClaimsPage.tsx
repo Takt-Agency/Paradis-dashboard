@@ -1,4 +1,4 @@
-import { faStopwatch } from '@fortawesome/free-solid-svg-icons'
+import { faCircleCheck, faEnvelopeOpenText, faLifeRing, faStopwatch } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
@@ -11,14 +11,15 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { DataTable, type Column } from '@/components/ui/DataTable'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import type { Claim } from '@/domain/types'
-import { formatRelative } from '@/lib/format'
+import { formatNumber, formatRelative } from '@/lib/format'
 import { matches } from '@/lib/text'
 import { ExportButton, ListToolbar } from '../components/ListToolbar'
 import { TextCell } from '../components/Thumb'
 import { ADMIN_QK, useUrlFilters } from '../hooks'
 import { ADMIN_PATHS } from '../nav'
-import { fetchAgents, fetchClaims, firstResponse } from '../services/claims'
+import { fetchAgents, fetchClaims, FINAL_STATUSES, firstResponse } from '../services/claims'
 import { currentSettings } from '../services/settings'
 import { datedName, downloadCsv } from '../utils/csv'
 import { hoursSince, keyOptions, statusOptions } from '../utils/options'
@@ -40,6 +41,23 @@ export function ClaimsPage() {
 
   const overdueCount = query.data?.filter((c) => firstResponse(c).overdue).length ?? 0
   const limit = currentSettings().claimFirstResponseHours
+
+  // Répartition de la file (données non filtrées)
+  const stats = useMemo(() => {
+    const list = query.data ?? []
+    const ongoing = list.filter((c) => !FINAL_STATUSES.includes(c.status))
+    const resolved = list.filter((c) => c.status === 'resolved')
+    const rated = list.filter((c) => c.satisfaction)
+    return {
+      total: list.length,
+      ongoing: ongoing.length,
+      open: list.filter((c) => c.status === 'open').length,
+      urgent: ongoing.filter((c) => c.priority === 'urgent').length,
+      resolved: resolved.length,
+      satisfaction: rated.length ? Math.round((rated.reduce((s, c) => s + (c.satisfaction ?? 0), 0) / rated.length) * 10) / 10 : undefined,
+    }
+  }, [query.data])
+  const show = (n: number) => (query.data ? formatNumber(n) : '—')
 
   const rows = useMemo(
     () =>
@@ -107,6 +125,42 @@ export function ClaimsPage() {
   return (
     <>
       <PageHeader title={t('claims.title')} subtitle={t('claims.subtitle')} />
+      <StatGrid>
+        <StatCard
+          label={t('claims.stats.total')}
+          value={show(stats.total)}
+          icon={faLifeRing}
+          hint={query.data ? t('claims.stats.inProgressHint', { count: stats.ongoing }) : undefined}
+          to={ADMIN_PATHS.claims}
+          accent="navy"
+        />
+        <StatCard
+          label={t('claims.stats.open')}
+          value={show(stats.open)}
+          icon={faEnvelopeOpenText}
+          hint={stats.urgent ? t('claims.stats.urgentHint', { count: stats.urgent }) : undefined}
+          tone={stats.urgent ? 'warning' : 'default'}
+          to={`${ADMIN_PATHS.claims}?status=open`}
+          accent="amber"
+        />
+        <StatCard
+          label={t('claims.stats.overdue')}
+          value={show(overdueCount)}
+          icon={faStopwatch}
+          hint={t('claims.stats.overdueHint', { hours: limit })}
+          tone={overdueCount ? 'danger' : 'default'}
+          to={`${ADMIN_PATHS.claims}?overdue=1`}
+          accent="brand"
+        />
+        <StatCard
+          label={t('claims.stats.resolved')}
+          value={show(stats.resolved)}
+          icon={faCircleCheck}
+          hint={stats.satisfaction !== undefined ? t('claims.stats.satisfactionHint', { value: formatNumber(stats.satisfaction) }) : undefined}
+          to={`${ADMIN_PATHS.claims}?status=resolved`}
+          accent="turquoise"
+        />
+      </StatGrid>
       {overdueCount > 0 && filters.overdue !== '1' && (
         <Alert
           tone="danger"

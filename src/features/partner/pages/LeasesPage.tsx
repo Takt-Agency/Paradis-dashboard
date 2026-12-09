@@ -1,6 +1,7 @@
-import { faBell, faFileContract, faFilePdf, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons'
+import { faBell, faCalendarXmark, faFileContract, faFilePdf, faFileSignature, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert } from '@/components/ui/Alert'
 import { Badge, StatusBadge } from '@/components/ui/Badge'
@@ -10,15 +11,19 @@ import { DescriptionList } from '@/components/ui/DescriptionList'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { QueryState } from '@/components/ui/QueryState'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { useToast } from '@/components/ui/Toast'
 import { cn } from '@/lib/cn'
-import { formatAmount, formatDate } from '@/lib/format'
+import { formatAmount, formatDate, formatNumber } from '@/lib/format'
 import { AccessHint } from '../components/AccessHint'
 import { usePartnerAccess } from '../hooks/usePartnerAccess'
 import { formatMonth } from '../lib/dates'
 import { errorMessage } from '../lib/errors'
 import { fetchMyLeases, remindRent } from '../services/rentals'
 import type { InventoryStatus, LeaseWithSchedule } from '../types'
+
+/** Fenêtre « fin de bail proche » */
+const ENDING_SOON_DAYS = 60
 
 const INVENTORY_TONE: Record<InventoryStatus, 'success' | 'info' | 'warning'> = { done: 'success', scheduled: 'info', toSchedule: 'warning' }
 
@@ -27,10 +32,62 @@ export function LeasesPage() {
   const { t } = useTranslation('partner')
   const { user, editHint } = usePartnerAccess()
   const query = useQuery({ queryKey: ['partner', 'leases', user.id], queryFn: () => fetchMyLeases(user.id) })
+  const [now] = useState(() => new Date().toISOString())
+
+  // Synthèse des baux : actifs, signatures en attente, impayés et échéances de fin
+  const stats = useMemo(() => {
+    const leases = query.data
+    if (!leases) return undefined
+    const soon = new Date(Date.parse(now) + ENDING_SOON_DAYS * 24 * 3600 * 1000).toISOString()
+    const active = leases.filter((l) => l.status === 'active')
+    const late = leases.flatMap((l) => l.rents.filter((r) => r.effectiveStatus === 'late'))
+    return {
+      total: leases.length,
+      active: active.length,
+      monthly: active.reduce((s, l) => s + l.rent + l.charges, 0),
+      toSign: leases.filter((l) => (l.status === 'draft' || l.status === 'active') && (l.signatureStatus === 'toSign' || l.signatureStatus === 'partiallySigned')).length,
+      late: late.length,
+      lateAmount: late.reduce((s, r) => s + r.amount, 0),
+      ending: active.filter((l) => l.endDate >= now && l.endDate <= soon).length,
+    }
+  }, [query.data, now])
 
   return (
     <>
       <PageHeader title={t('leases.title')} subtitle={t('leases.subtitle')} />
+      <StatGrid>
+        <StatCard
+          label={t('leases.stats.total')}
+          value={stats ? formatNumber(stats.total) : '—'}
+          icon={faFileContract}
+          hint={stats ? t('leases.stats.totalHint', { active: stats.active, amount: formatAmount(stats.monthly) }) : undefined}
+          accent="navy"
+        />
+        <StatCard
+          label={t('leases.stats.toSign')}
+          value={stats ? formatNumber(stats.toSign) : '—'}
+          icon={faFileSignature}
+          hint={t('leases.stats.toSignHint')}
+          tone={stats?.toSign ? 'warning' : 'default'}
+          accent="turquoise"
+        />
+        <StatCard
+          label={t('leases.stats.late')}
+          value={stats ? formatAmount(stats.lateAmount) : '—'}
+          icon={faTriangleExclamation}
+          hint={stats ? t('leases.stats.lateHint', { count: stats.late }) : undefined}
+          tone={stats?.late ? 'danger' : 'default'}
+          accent="brand"
+        />
+        <StatCard
+          label={t('leases.stats.ending')}
+          value={stats ? formatNumber(stats.ending) : '—'}
+          icon={faCalendarXmark}
+          hint={t('leases.stats.endingHint', { days: ENDING_SOON_DAYS })}
+          tone={stats?.ending ? 'warning' : 'default'}
+          accent="amber"
+        />
+      </StatGrid>
       <AccessHint className="mb-4">{editHint}</AccessHint>
       <QueryState query={query}>
         {(leases) => {

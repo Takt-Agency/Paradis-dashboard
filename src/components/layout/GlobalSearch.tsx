@@ -71,7 +71,7 @@ export function GlobalSearch({ nav, namespace, className }: { nav: NavSection[];
 
   return (
     <div ref={rootRef} className={cn('relative', className)}>
-      <div className="flex h-12 items-center gap-3 rounded-full bg-white/80 px-5 ring-1 ring-navy-100/70 transition-shadow focus-within:bg-white focus-within:ring-2 focus-within:ring-turquoise-500">
+      <div className="flex h-12 items-center gap-3 rounded-full bg-navy-50/70 px-5 ring-1 ring-navy-100/40 transition-shadow focus-within:bg-white focus-within:ring-2 focus-within:ring-turquoise-500">
         <FontAwesomeIcon icon={faMagnifyingGlass} className="text-navy-400" />
         <input
           ref={inputRef}

@@ -1,5 +1,5 @@
 import type { Attachment, Claim, ClaimCategory } from '@/domain/types'
-import { api } from '@/lib/api'
+import { api, fetchAll } from '@/lib/api'
 import { ROUTES } from '@/lib/routes'
 import { claims, findUser, fullName } from '@/mocks/db'
 import { mockError, mockId, mockResponse, USE_MOCKS } from '@/mocks/mock'
@@ -26,8 +26,8 @@ export async function fetchMyClaims(userId: string): Promise<MyClaim[]> {
     const list = claims.filter((c) => c.clientId === userId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     return mockResponse(list.map(withUnread))
   }
-  const { data } = await api.get<MyClaim[]>('/claims')
-  return data
+  const list = await fetchAll<MyClaim>('/me/claims')
+  return list.map((c) => ({ ...c, messages: c.messages ?? [] })).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 }
 
 /** Détail d'une réclamation — l'ouverture vaut lecture des réponses */
@@ -39,8 +39,31 @@ export async function fetchClaim(userId: string, id: string): Promise<MyClaim> {
     claimReadAt[c.id] = new Date().toISOString()
     return mockResponse(result)
   }
-  const { data } = await api.get<MyClaim>(`/claims/${id}`)
+  const { data } = await api.get<MyClaim>(`/me/claims/${id}`)
   return data
+}
+
+/* ---------- Mode API : pièces jointes envoyées au stockage puis contrôlées par le serveur ---------- */
+
+const MIME_BY_EXT: Record<string, string> = {
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heic',
+  mp4: 'video/mp4', mov: 'video/quicktime', pdf: 'application/pdf', txt: 'text/plain',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+}
+
+/** Envoie chaque pièce jointe (aperçu local) : déclaration → envoi direct au stockage → contrôle serveur. Renvoie les uploadIds. */
+async function uploadAttachments(attachments: Attachment[]): Promise<string[]> {
+  const ids: string[] = []
+  for (const a of attachments) {
+    const blob = await (await fetch(a.url)).blob()
+    const contentType = blob.type || MIME_BY_EXT[a.name.split('.').pop()?.toLowerCase() ?? ''] || 'application/octet-stream'
+    const { data } = await api.post<{ uploadId: string; upload: { method: 'PUT'; url: string } }>('/uploads', { purpose: 'claimAttachment', fileName: a.name, contentType, size: blob.size })
+    const put = await fetch(data.upload.url, { method: 'PUT', headers: { 'Content-Type': contentType }, body: blob })
+    if (!put.ok) throw Object.assign(new Error('uploadRejected'), { code: 'uploadRejected' })
+    await api.post(`/uploads/${data.uploadId}/complete`)
+    ids.push(data.uploadId)
+  }
+  return ids
 }
 
 export type NewClaimInput = {
@@ -79,7 +102,14 @@ export async function createClaim(userId: string, input: NewClaimInput): Promise
     for (const agent of ['u-support', 'u-admin']) pushNotification(agent, 'adminNewClaim', { number: claim.number, subject: claim.subject }, `${ROUTES.admin}/reclamations`)
     return mockResponse(claim, 700)
   }
-  const { data } = await api.post<Claim>('/claims', input)
+  const attachmentUploadIds = await uploadAttachments(input.attachments)
+  const { data } = await api.post<Claim>('/me/claims', {
+    category: input.category,
+    subject: input.subject.trim(),
+    body: input.message.trim(),
+    related: input.related ? { kind: input.related.kind, id: input.related.id } : undefined,
+    attachmentUploadIds: attachmentUploadIds.length ? attachmentUploadIds : undefined,
+  })
   return data
 }
 
@@ -98,8 +128,9 @@ export async function replyToClaim(userId: string, id: string, input: { body: st
     claimReadAt[c.id] = now
     return mockResponse(c, 400)
   }
-  const { data } = await api.post<Claim>(`/claims/${id}/messages`, input)
-  return data
+  const attachmentUploadIds = await uploadAttachments(input.attachments)
+  await api.post(`/me/claims/${id}/messages`, { body: input.body.trim(), attachmentUploadIds: attachmentUploadIds.length ? attachmentUploadIds : undefined })
+  return fetchClaim(userId, id)
 }
 
 export async function rateClaim(userId: string, id: string, satisfaction: number): Promise<Claim> {
@@ -109,6 +140,6 @@ export async function rateClaim(userId: string, id: string, satisfaction: number
     c.satisfaction = Math.min(5, Math.max(1, Math.round(satisfaction)))
     return mockResponse(c, 300)
   }
-  const { data } = await api.post<Claim>(`/claims/${id}/satisfaction`, { satisfaction })
-  return data
+  await api.post(`/me/claims/${id}/rating`, { satisfaction: Math.min(5, Math.max(1, Math.round(satisfaction))) })
+  return fetchClaim(userId, id)
 }

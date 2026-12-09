@@ -1,5 +1,6 @@
 import type { Lease, PaymentMethod, RentInstallment, RentalApplication } from '@/domain/types'
-import { api } from '@/lib/api'
+import { api, fetchAll } from '@/lib/api'
+import { API_URL } from '@/lib/env'
 import { formatAmount } from '@/lib/format'
 import { ROUTES } from '@/lib/routes'
 import { applications, leases, payments, payouts, rents } from '@/mocks/db'
@@ -7,6 +8,7 @@ import { mockError, mockId, mockResponse, USE_MOCKS } from '@/mocks/mock'
 import { DEMO_SIGNATURE_CODE } from '../mocks'
 import { CLIENT_PATHS } from '../nav'
 import { pushNotification } from './notify'
+import { payAndWait } from './payments'
 
 // Location longue durée côté locataire : candidatures, contrats, échéancier, quittances (CDC §12, §13.4)
 
@@ -47,13 +49,30 @@ function mockRentals(userId: string): MyRentals {
 
 export async function fetchMyRentals(userId: string): Promise<MyRentals> {
   if (USE_MOCKS) return mockResponse(mockRentals(userId))
-  const [a, l, r, rc] = await Promise.all([
-    api.get<RentalApplication[]>('/applications'),
-    api.get<Lease[]>('/leases'),
-    api.get<RentInstallment[]>('/rent-schedules'),
-    api.get<Receipt[]>('/receipts'),
+  const [applications, leaseList, rentList] = await Promise.all([
+    fetchAll<RentalApplication>('/me/applications'),
+    fetchAll<Lease>('/me/leases'),
+    fetchAll<RentInstallment>('/me/rent-installments'),
   ])
-  return { applications: a.data, leases: l.data, rents: r.data, receipts: rc.data }
+  return apiRentals(applications, leaseList, rentList)
+}
+
+/* ---------- Mode API ---------- */
+
+/** Lien de quittance de l'API (/api/v1/…) → URL absolue du back-end */
+const apiFileUrl = (path?: string) => (path ? new URL(path, API_URL).toString() : undefined)
+
+function apiRentals(applications: RentalApplication[], leaseList: Lease[], rentList: RentInstallment[]): MyRentals {
+  const rents = rentList.map((r) => ({ ...r, receiptUrl: apiFileUrl(r.receiptUrl) })).sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+  return {
+    applications: applications.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    leases: leaseList,
+    rents,
+    receipts: rents
+      .filter((r) => r.status === 'paid')
+      .map((r) => toReceipt(r, leaseList.find((l) => l.id === r.leaseId)))
+      .reverse(),
+  }
 }
 
 export type LeaseDetail = { lease: Lease; rents: RentInstallment[]; receipts: Receipt[] }
@@ -65,12 +84,9 @@ export async function fetchLease(userId: string, id: string): Promise<LeaseDetai
     if (!lease) return mockError('notFound')
     return mockResponse({ lease, rents: all.rents.filter((r) => r.leaseId === id), receipts: all.receipts.filter((r) => r.leaseId === id) })
   }
-  const [l, r, rc] = await Promise.all([
-    api.get<Lease>(`/leases/${id}`),
-    api.get<RentInstallment[]>('/rent-schedules', { params: { leaseId: id } }),
-    api.get<Receipt[]>('/receipts', { params: { leaseId: id } }),
-  ])
-  return { lease: l.data, rents: r.data, receipts: rc.data }
+  const [{ data: lease }, rentList] = await Promise.all([api.get<Lease>(`/me/leases/${id}`), fetchAll<RentInstallment>('/me/rent-installments')])
+  const all = apiRentals([], [lease], rentList.filter((r) => r.leaseId === id))
+  return { lease, rents: all.rents, receipts: all.receipts }
 }
 
 export const canSign = (l: Lease) => l.signatureStatus === 'toSign' || l.signatureStatus === 'partiallySigned'
@@ -82,7 +98,7 @@ export async function requestSignatureCode(userId: string, id: string): Promise<
     const lease = leases.find((l) => l.id === id && l.tenantId === userId)
     return lease && canSign(lease) ? mockResponse({ sentTo: 'sms' }, 400) : mockError('notFound')
   }
-  const { data } = await api.post<{ sentTo: string }>(`/leases/${id}/signature-code`)
+  const { data } = await api.post<{ sentTo: string; channel: 'sms' | 'email' }>(`/me/leases/${id}/signature-code`)
   return data
 }
 
@@ -97,7 +113,7 @@ export async function signLease(userId: string, id: string, code: string): Promi
     pushNotification(lease.landlordId, 'partnerLeaseSigned', { number: lease.number, name: lease.tenantName }, `${ROUTES.partner}/contrats`)
     return mockResponse(lease, 600)
   }
-  const { data } = await api.post<Lease>(`/leases/${id}/sign`, { code })
+  const { data } = await api.post<Lease>(`/me/leases/${id}/sign`, { code: code.trim() })
   return data
 }
 
@@ -128,6 +144,9 @@ export async function payRent(userId: string, rentId: string, details: PaymentDe
     pushNotification(lease.landlordId, 'partnerRentPaid', { number: lease.number, period: rent.period }, `${ROUTES.partner}/contrats`)
     return mockResponse(rent, 1200)
   }
-  const { data } = await api.post<RentInstallment>('/payments', { kind: 'rent', rentId, ...details })
-  return data
+  await payAndWait('rent', rentId, details)
+  const list = await fetchAll<RentInstallment>('/me/rent-installments')
+  const rent = list.find((r) => r.id === rentId)
+  if (!rent) throw Object.assign(new Error('notFound'), { code: 'notFound' })
+  return { ...rent, receiptUrl: apiFileUrl(rent.receiptUrl) }
 }

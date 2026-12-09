@@ -467,6 +467,18 @@
       "disableBody": "{{name}} ne pourra plus se connecter. Ses réservations et contrats en cours sont conservés.",
       "resetTitle": "Réinitialiser le mot de passe ?",
       "resetBody": "Un lien de réinitialisation sera envoyé à {{email}}. Le mot de passe actuel ne fonctionnera plus."
+    },
+    "stats": {
+      "total": "Comptes",
+      "activeHint_one": "{{count}} actif",
+      "activeHint_other": "{{count}} actifs",
+      "clients": "Clients",
+      "partners": "Partenaires",
+      "pendingHint_one": "{{count}} en attente de validation",
+      "pendingHint_other": "{{count}} en attente de validation",
+      "admins": "Administrateurs",
+      "blockedHint_one": "{{count}} compte bloqué au total",
+      "blockedHint_other": "{{count}} comptes bloqués au total"
     }
   },
   "partners": {
@@ -519,7 +531,16 @@
       "cancellations": "Annulations sur {{months}} mois",
       "penaltiesDue": "Pénalités dues",
       "waived": "{{amount}} levées",
-      "paidOut": "Reversé"
+      "paidOut": "Reversé",
+      "total": "Partenaires",
+      "totalHint": "{{active}} actifs · {{pending}} en attente",
+      "hosts": "Hébergeurs",
+      "organizers": "Organisateurs",
+      "landlords": "Bailleurs",
+      "blockedHint_one": "{{count}} bloqué",
+      "blockedHint_other": "{{count}} bloqués",
+      "thresholdHint_one": "{{count}} au seuil d'annulations",
+      "thresholdHint_other": "{{count}} au seuil d'annulations"
     },
     "tabs": {
       "establishments": "Établissements",
@@ -620,6 +641,19 @@
       "forceCounter": "Compteur de {{partner}} : {{from}} → {{to}} sur {{tolerance}} tolérées.",
       "forceOutside": "Cette annulation est déjà hors de la période du compteur : le compteur ne change pas.",
       "forceBlockedHint": "Le partenaire reste bloqué : le déblocage est une décision du super-administrateur."
+    },
+    "stats": {
+      "total": "Annulations partenaires",
+      "forceMajeureHint_one": "{{count}} en force majeure",
+      "forceMajeureHint_other": "{{count}} en force majeure",
+      "counted": "Comptabilisées",
+      "countedHint": "Sur {{months}} mois glissants",
+      "due": "Pénalités dues",
+      "waivedHint_one": "{{count}} pénalité levée",
+      "waivedHint_other": "{{count}} pénalités levées",
+      "threshold": "Seuil atteint",
+      "blockedHint_one": "{{count}} partenaire bloqué",
+      "blockedHint_other": "{{count}} partenaires bloqués"
     }
   },
   "establishments": {
@@ -696,6 +730,17 @@
       "eventValidateBody": "« {{name}} » est publié et ouvert à la billetterie.",
       "eventRejectTitle": "Événement refusé",
       "eventRejectBody": "« {{name}} » n'a pas été validé. Motif : {{reason}}"
+    },
+    "stats": {
+      "total": "Établissements",
+      "avgPriceHint": "Prix moyen : {{amount}} / nuit",
+      "online": "En ligne",
+      "capacityHint": "{{capacity}} voyageurs en capacité",
+      "pending": "À valider",
+      "pendingHint": "Plus ancienne : {{age}}",
+      "suspended": "Suspendus",
+      "disabledHint_one": "{{count}} désactivé",
+      "disabledHint_other": "{{count}} désactivés"
     }
   },
   "events": {
@@ -748,6 +793,18 @@
       "roomsCount_one": "{{count}} chambre",
       "roomsCount_other": "{{count}} chambres",
       "saved": "Quota enregistré pour {{name}}."
+    },
+    "stats": {
+      "total": "Événements",
+      "featuredHint_one": "{{count}} mis en avant",
+      "featuredHint_other": "{{count}} mis en avant",
+      "published": "En vente",
+      "soldOutHint_one": "{{count}} complet",
+      "soldOutHint_other": "{{count}} complets",
+      "pending": "À valider",
+      "pendingHint": "Billetterie fermée jusqu'à validation",
+      "revenue": "Chiffre d'affaires billetterie",
+      "ticketsHint": "{{sold}} billets vendus · {{percent}} de la capacité"
     }
   },
   "media": {
@@ -820,6 +877,15 @@
       "subtitle": "Moins de {{count}} photos : la fiche ne peut pas être validée.",
       "photos_one": "{{count}} photo",
       "photos_other": "{{count}} photos"
+    },
+    "stats": {
+      "total": "Médias",
+      "kindsHint": "{{photos}} photos · {{videos}} vidéos",
+      "pending": "En attente de modération",
+      "issuesHint_one": "{{count}} non conforme",
+      "issuesHint_other": "{{count}} non conformes",
+      "approved": "Acceptés",
+      "rejected": "Refusés"
     }
   },
   "rentals": {
@@ -998,6 +1064,18 @@
         "title": "Nouvel hébergement",
         "body": "{{reference}} : vous êtes relogé à {{name}}, aux mêmes dates."
       }
+    },
+    "stats": {
+      "total": "Réservations",
+      "collectedHint": "{{amount}} encaissés",
+      "confirmed": "Confirmées",
+      "completedHint_one": "{{count}} terminée",
+      "completedHint_other": "{{count}} terminées",
+      "pending": "En attente",
+      "pendingHint": "{{amount}} en jeu",
+      "cancelled": "Annulées",
+      "partnerHint_one": "Dont {{count}} par le partenaire",
+      "partnerHint_other": "Dont {{count}} par le partenaire"
     }
   },
   "payments": {
@@ -1213,6 +1291,18 @@
         "title": "Réclamation transmise",
         "body": "{{number}} : une réclamation client vous a été transmise."
       }
+    },
+    "stats": {
+      "total": "Réclamations",
+      "inProgressHint_one": "{{count}} en cours",
+      "inProgressHint_other": "{{count}} en cours",
+      "open": "Nouvelles",
+      "urgentHint_one": "{{count}} urgente non résolue",
+      "urgentHint_other": "{{count}} urgentes non résolues",
+      "overdue": "Délai de réponse dépassé",
+      "overdueHint": "Plus de {{hours}} h sans première réponse",
+      "resolved": "Résolues",
+      "satisfactionHint": "Satisfaction moyenne : {{value}}/5"
     }
   },
   "assistant": {
@@ -1454,7 +1544,12 @@
       "claimReceived": "Réclamation reçue",
       "claimReply": "Réponse à une réclamation",
       "passwordReset": "Réinitialisation du mot de passe",
-      "payoutDone": "Reversement effectué"
+      "payoutDone": "Reversement effectué",
+      "verifyEmail": "Vérification de l'adresse e-mail",
+      "resetPassword": "Réinitialisation du mot de passe",
+      "staffInvitation": "Invitation d'un membre de l'équipe",
+      "leaseSignatureCode": "Code de signature du bail",
+      "rentReminder": "Rappel de loyer"
     },
     "triggers": {
       "accountCreated": "À l'inscription d'un client",

@@ -86,7 +86,21 @@
       "past": "Aucun séjour passé",
       "cancelled": "Aucune réservation annulée"
     },
-    "ticketsHint": "Vos billets d'événements sont rangés dans"
+    "ticketsHint": "Vos billets d'événements sont rangés dans",
+    "stats": {
+      "total": "Réservations",
+      "totalHint": "{{amount}} dépensés au total",
+      "upcoming": "À venir",
+      "nextArrival": "Prochaine arrivée : {{date}}",
+      "awaitingPayment_one": "{{count}} en attente de paiement",
+      "awaitingPayment_other": "{{count}} en attente de paiement",
+      "noUpcoming": "Aucun séjour prévu",
+      "past": "Séjours passés",
+      "nights_one": "{{count}} nuit au total",
+      "nights_other": "{{count}} nuits au total",
+      "cancelled": "Annulées",
+      "refunded": "{{amount}} remboursés"
+    }
   },
   "bookingDetail": {
     "reference": "Référence",
@@ -269,7 +283,19 @@
     "cancelIntro_other": "Vos {{count}} billets pour {{event}} seront annulés et ne seront plus valables à l'entrée.",
     "cancelNote": "Le prix des billets est remboursé ; les frais de service ne le sont pas.",
     "cancelConfirm": "Confirmer l'annulation",
-    "cancelled": "Billet annulé. Le remboursement est en cours."
+    "cancelled": "Billet annulé. Le remboursement est en cours.",
+    "stats": {
+      "total": "Billets",
+      "totalHint": "{{amount}} dépensés",
+      "upcoming": "À venir",
+      "nextEvent": "Prochain : {{date}}",
+      "noUpcoming": "Aucun événement prévu",
+      "past": "Passés",
+      "pastHint_one": "dont {{count}} utilisé",
+      "pastHint_other": "dont {{count}} utilisés",
+      "cancelled": "Annulés",
+      "cancelledHint": "Annulés ou remboursés"
+    }
   },
   "rentals": {
     "title": "Mes locations",
@@ -380,6 +406,19 @@
       "thanks": "Merci pour votre évaluation.",
       "given_one": "Vous avez donné {{count}} étoile. Merci !",
       "given_other": "Vous avez donné {{count}} étoiles. Merci !"
+    },
+    "stats": {
+      "total": "Réclamations",
+      "unread_one": "{{count}} nouvelle réponse",
+      "unread_other": "{{count}} nouvelles réponses",
+      "noUnread": "Aucune réponse non lue",
+      "open": "En cours",
+      "openHint": "Ouvertes, en traitement ou transmises",
+      "waitingClient": "En attente de votre réponse",
+      "waitingClientHint": "Le support attend des précisions",
+      "closed": "Clôturées",
+      "closedHint_one": "dont {{count}} rejetée",
+      "closedHint_other": "dont {{count}} rejetées"
     }
   },
   "newClaim": {

@@ -1,4 +1,4 @@
-import { faCheck, faCircleCheck, faPlay, faSliders, faTriangleExclamation, faXmark } from '@fortawesome/free-solid-svg-icons'
+import { faBan, faCheck, faCircleCheck, faHourglassHalf, faImages, faPlay, faSliders, faTriangleExclamation, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
@@ -12,6 +12,7 @@ import { DescriptionList } from '@/components/ui/DescriptionList'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { formatNumber, formatRelative } from '@/lib/format'
 import { MediaRequirementsDialog } from '../components/catalog/MediaRequirementsDialog'
 import { ReasonDialog } from '../components/Dialogs'
@@ -55,6 +56,20 @@ export function MediaPage() {
   )
   const pendingCount = mediaQuery.data?.filter((m) => m.status === 'pending').length ?? 0
   const req = reqQuery.data
+  // Répartition par statut ; médias en attente hors exigences en indication
+  const stats = useMemo(() => {
+    const list = mediaQuery.data ?? []
+    const pending = list.filter((m) => m.status === 'pending')
+    return {
+      total: list.length,
+      photos: list.filter((m) => m.kind === 'photo').length,
+      videos: list.filter((m) => m.kind === 'video').length,
+      issues: req ? pending.filter((m) => mediaIssues(m, req).length > 0).length : 0,
+      approved: list.filter((m) => m.status === 'approved').length,
+      rejected: list.filter((m) => m.status === 'rejected').length,
+    }
+  }, [mediaQuery.data, req])
+  const show = (n: number) => (mediaQuery.data ? formatNumber(n) : '—')
   const belowMin = req ? (estQuery.data ?? []).filter((e) => e.status !== 'disabled' && e.photoCount < req.minPhotos) : []
 
   return (
@@ -70,6 +85,28 @@ export function MediaPage() {
           ) : undefined
         }
       />
+
+      <StatGrid>
+        <StatCard
+          label={t('media.stats.total')}
+          value={show(stats.total)}
+          icon={faImages}
+          hint={mediaQuery.data ? t('media.stats.kindsHint', { photos: formatNumber(stats.photos), videos: formatNumber(stats.videos) }) : undefined}
+          to={`${ADMIN_PATHS.media}?status=all`}
+          accent="navy"
+        />
+        <StatCard
+          label={t('media.stats.pending')}
+          value={show(pendingCount)}
+          icon={faHourglassHalf}
+          hint={stats.issues ? t('media.stats.issuesHint', { count: stats.issues }) : undefined}
+          tone={pendingCount ? 'warning' : 'default'}
+          to={ADMIN_PATHS.media}
+          accent="amber"
+        />
+        <StatCard label={t('media.stats.approved')} value={show(stats.approved)} icon={faCircleCheck} to={`${ADMIN_PATHS.media}?status=approved`} accent="turquoise" />
+        <StatCard label={t('media.stats.rejected')} value={show(stats.rejected)} icon={faBan} to={`${ADMIN_PATHS.media}?status=rejected`} accent="brand" />
+      </StatGrid>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_22rem]">
         <Card>

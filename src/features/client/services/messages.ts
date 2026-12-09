@@ -1,4 +1,4 @@
-import { api } from '@/lib/api'
+import { api, type Paginated } from '@/lib/api'
 import { mockId, mockResponse, USE_MOCKS } from '@/mocks/mock'
 import { conversations, type Conversation } from '../mocks'
 
@@ -22,9 +22,18 @@ export async function fetchConversations(userId: string): Promise<Conversation[]
     ensureAssistant(userId)
     return mockResponse(conversations.filter((c) => c.userId === userId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), 250)
   }
-  const { data } = await api.get<Conversation[]>('/conversations')
-  return data
+  const { data } = await api.get<Paginated<Conversation> & { welcome?: string }>('/me/conversations', { params: { pageSize: 50 } })
+  const list = data.items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+  // Pas encore de conversation ouverte avec l'assistant : fil local avec le message d'accueil, créé côté API au premier message
+  if (!list.some((c) => c.kind === 'assistant')) {
+    const now = new Date().toISOString()
+    list.unshift({ id: NEW_CONVERSATION, userId, kind: 'assistant', updatedAt: now, messages: [{ id: 'welcome', author: 'assistant', ...(data.welcome ? { body: data.welcome } : { bodyKey: 'messages.demo.welcome' }), at: now }] })
+  }
+  return list
 }
+
+/** Identifiant du fil d'accueil local (aucune conversation encore créée côté API) */
+const NEW_CONVERSATION = 'new'
 
 export async function sendChatMessage(userId: string, conversationId: string, body: string): Promise<Conversation | undefined> {
   if (USE_MOCKS) {
@@ -41,7 +50,10 @@ export async function sendChatMessage(userId: string, conversationId: string, bo
     conv.updatedAt = now
     return mockResponse(conv, 900)
   }
-  const { data } = await api.post<Conversation>(`/conversations/${conversationId}/messages`, { body })
+  const { data } =
+    conversationId === NEW_CONVERSATION
+      ? await api.post<Conversation>('/me/conversations', { body: body.trim() })
+      : await api.post<Conversation>(`/me/conversations/${conversationId}/messages`, { body: body.trim() })
   return data
 }
 
@@ -58,6 +70,10 @@ export async function requestAgent(userId: string): Promise<Conversation> {
     conv.updatedAt = now
     return mockResponse(conv, 400)
   }
-  const { data } = await api.post<Conversation>('/conversations/handoff')
+  // Reprend la conversation en cours (la plus récente non close), ou en ouvre une
+  const { data: list } = await api.get<Paginated<Conversation & { status?: string }>>('/me/conversations', { params: { pageSize: 50 } })
+  let conv = list.items.find((c) => c.status !== 'closed')
+  if (!conv) conv = (await api.post<Conversation>('/me/conversations', { body: 'Je souhaite parler à un agent.' })).data
+  const { data } = await api.post<Conversation>(`/me/conversations/${conv.id}/request-agent`)
   return data
 }

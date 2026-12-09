@@ -1,22 +1,42 @@
-import { faLifeRing } from '@fortawesome/free-solid-svg-icons'
+import { faCircleCheck, faFolderOpen, faLifeRing, faReply } from '@fortawesome/free-solid-svg-icons'
 import { useQuery } from '@tanstack/react-query'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StatusBadge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
 import { DataTable, type Column } from '@/components/ui/DataTable'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
-import type { Claim } from '@/domain/types'
-import { formatRelative } from '@/lib/format'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
+import type { Claim, ClaimStatus } from '@/domain/types'
+import { formatNumber, formatRelative } from '@/lib/format'
 import { usePartnerAccess } from '../hooks/usePartnerAccess'
 import { PARTNER_PATHS } from '../nav'
 import { fetchForwardedClaims } from '../services/finance'
+
+const CLOSED: ClaimStatus[] = ['resolved', 'closed', 'rejected']
 
 // Réclamations transmises par le support au partenaire (CDC §13.5)
 export function ClaimsPage() {
   const { t } = useTranslation('partner')
   const { user } = usePartnerAccess()
   const query = useQuery({ queryKey: ['partner', 'claims', user.id], queryFn: () => fetchForwardedClaims(user.id) })
+
+  // Répartition : en cours, en attente du partenaire (dernier message d'un autre intervenant), résolues
+  const stats = useMemo(() => {
+    const list = query.data
+    if (!list) return undefined
+    const open = list.filter((c) => !CLOSED.includes(c.status))
+    const rated = list.filter((c) => c.satisfaction !== undefined)
+    return {
+      total: list.length,
+      open: open.length,
+      urgent: open.filter((c) => c.priority === 'urgent' || c.priority === 'high').length,
+      awaiting: open.filter((c) => c.messages.at(-1)?.authorRole !== 'partner').length,
+      resolved: list.filter((c) => c.status === 'resolved' || c.status === 'closed').length,
+      satisfaction: rated.length ? rated.reduce((s, c) => s + (c.satisfaction ?? 0), 0) / rated.length : undefined,
+    }
+  }, [query.data])
 
   const columns: Column<Claim>[] = [
     {
@@ -41,6 +61,32 @@ export function ClaimsPage() {
   return (
     <>
       <PageHeader title={t('claims.title')} subtitle={t('claims.subtitle')} />
+      <StatGrid>
+        <StatCard label={t('claims.stats.total')} value={stats ? formatNumber(stats.total) : '—'} icon={faLifeRing} hint={t('claims.stats.totalHint')} accent="navy" />
+        <StatCard
+          label={t('claims.stats.open')}
+          value={stats ? formatNumber(stats.open) : '—'}
+          icon={faFolderOpen}
+          hint={stats?.urgent ? t('claims.stats.openHint', { count: stats.urgent }) : undefined}
+          tone={stats?.urgent ? 'danger' : 'default'}
+          accent="amber"
+        />
+        <StatCard
+          label={t('claims.stats.awaiting')}
+          value={stats ? formatNumber(stats.awaiting) : '—'}
+          icon={faReply}
+          hint={t('claims.stats.awaitingHint')}
+          tone={stats?.awaiting ? 'warning' : 'default'}
+          accent="brand"
+        />
+        <StatCard
+          label={t('claims.stats.resolved')}
+          value={stats ? formatNumber(stats.resolved) : '—'}
+          icon={faCircleCheck}
+          hint={stats?.satisfaction !== undefined ? t('claims.stats.satisfaction', { score: formatNumber(Math.round(stats.satisfaction * 10) / 10) }) : undefined}
+          accent="turquoise"
+        />
+      </StatGrid>
       <Card>
         <DataTable
           rows={query.data}

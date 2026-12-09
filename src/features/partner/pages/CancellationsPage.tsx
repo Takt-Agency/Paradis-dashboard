@@ -1,5 +1,6 @@
-import { faBan, faCircleCheck } from '@fortawesome/free-solid-svg-icons'
+import { faBan, faCircleCheck, faClockRotateLeft, faCloudShowersHeavy, faCoins } from '@fortawesome/free-solid-svg-icons'
 import { useQuery } from '@tanstack/react-query'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/Badge'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
@@ -7,10 +8,11 @@ import { DataTable, type Column } from '@/components/ui/DataTable'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { QueryState } from '@/components/ui/QueryState'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { RULES } from '@/domain/rules'
 import type { PartnerCancellation } from '@/domain/types'
 import { cn } from '@/lib/cn'
-import { formatAmount, formatDate } from '@/lib/format'
+import { formatAmount, formatDate, formatNumber } from '@/lib/format'
 import { CancellationMeter } from '../components/CancellationMeter'
 import { usePartnerAccess } from '../hooks/usePartnerAccess'
 import { fetchMyCancellations } from '../services/bookings'
@@ -23,6 +25,25 @@ export function CancellationsPage() {
 
   const windowStart = new Date()
   windowStart.setMonth(windowStart.getMonth() - RULES.partnerCancellationWindowMonths)
+
+  // Compteur sur la période glissante, pénalités dues, force majeure et historique complet
+  const stats = useMemo(() => {
+    const data = query.data
+    if (!data) return undefined
+    const start = new Date()
+    start.setMonth(start.getMonth() - data.windowMonths)
+    const inWindow = data.items.filter((c) => new Date(c.at) >= start)
+    return {
+      count: data.count,
+      tolerance: data.tolerance,
+      remaining: Math.max(0, data.tolerance - data.count),
+      penalties: inWindow.filter((c) => !c.penaltyWaived).reduce((s, c) => s + c.penalty, 0),
+      forceMajeure: data.items.filter((c) => c.forceMajeure).length,
+      total: data.items.length,
+      outOfWindow: data.items.length - inWindow.length,
+    }
+  }, [query.data])
+  const months = query.data?.windowMonths ?? RULES.partnerCancellationWindowMonths
 
   const columns: Column<PartnerCancellation>[] = [
     { key: 'at', header: t('cancellations.columns.date'), sortValue: (c) => c.at, cell: (c) => formatDate(c.at) },
@@ -52,6 +73,38 @@ export function CancellationsPage() {
   return (
     <>
       <PageHeader title={t('cancellations.title')} subtitle={t('cancellations.subtitle')} />
+      <StatGrid>
+        <StatCard
+          label={t('cancellations.stats.counter', { months })}
+          value={stats ? `${formatNumber(stats.count)} / ${formatNumber(stats.tolerance)}` : '—'}
+          icon={faBan}
+          hint={stats ? (readOnly || stats.count > stats.tolerance ? t('cancellations.blockedHint') : t('cancellations.remaining', { count: stats.remaining })) : undefined}
+          tone={!stats ? 'default' : readOnly || stats.count > stats.tolerance ? 'danger' : stats.count > 0 && stats.count >= stats.tolerance ? 'warning' : 'default'}
+          accent="navy"
+        />
+        <StatCard
+          label={t('cancellations.stats.penalties')}
+          value={stats ? formatAmount(stats.penalties) : '—'}
+          icon={faCoins}
+          hint={t('cancellations.stats.penaltiesHint', { months })}
+          tone={stats?.penalties ? 'warning' : 'default'}
+          accent="amber"
+        />
+        <StatCard
+          label={t('cancellations.stats.forceMajeure')}
+          value={stats ? formatNumber(stats.forceMajeure) : '—'}
+          icon={faCloudShowersHeavy}
+          hint={t('cancellations.stats.forceMajeureHint')}
+          accent="turquoise"
+        />
+        <StatCard
+          label={t('cancellations.stats.total')}
+          value={stats ? formatNumber(stats.total) : '—'}
+          icon={faClockRotateLeft}
+          hint={stats?.outOfWindow ? t('cancellations.stats.totalHint', { count: stats.outOfWindow }) : undefined}
+          accent="brand"
+        />
+      </StatGrid>
       <QueryState query={query}>
         {(data) => (
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">

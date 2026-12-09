@@ -1,6 +1,6 @@
 import type { AuthUser, Establishment, Listing, PartnerCancellation, Payout, PdEvent } from '@/domain/types'
 import i18n from '@/i18n'
-import { api } from '@/lib/api'
+import { api, fetchAll } from '@/lib/api'
 import { ROUTES } from '@/lib/routes'
 import { bookings, establishments, events, listings, notifications, partnerCancellations, payouts, users } from '@/mocks/db'
 import { mockError, mockId, mockResponse, USE_MOCKS } from '@/mocks/mock'
@@ -80,13 +80,52 @@ function notifyPartner(user: AuthUser, kind: 'validated' | 'blocked' | 'unblocke
   })
 }
 
+/* ---------- API → types de l'écran ---------- */
+
+type ApiPartner = AuthUser & { windowCount: number; penaltiesDue: number; lastCancellationAt?: string }
+type ApiCancellation = PartnerCancellation & { penaltyId?: string; partnerName?: string; inWindow?: boolean; counted?: boolean }
+
+const toSummary = (p: ApiPartner, waivedCount = 0): PartnerSummary => ({
+  user: p,
+  windowCount: p.windowCount,
+  penaltiesDue: p.penaltiesDue,
+  waivedCount,
+  lastCancellationAt: p.lastCancellationAt,
+})
+
+/** penaltyId de chaque annulation (la levée de pénalité porte sur la pénalité, l'écran manipule l'annulation) */
+const penaltyIds = new Map<string, string>()
+
+const toRowApi = (c: ApiCancellation, partnerName: string): CancellationRow => {
+  if (c.penaltyId) penaltyIds.set(c.id, c.penaltyId)
+  return {
+    id: c.id,
+    partnerId: c.partnerId,
+    bookingId: c.bookingId,
+    bookingReference: c.bookingReference,
+    at: c.at,
+    reason: c.reason,
+    penalty: c.penalty,
+    forceMajeure: c.forceMajeure,
+    penaltyWaived: c.penaltyWaived,
+    partnerName: c.partnerName ?? partnerName,
+    inWindow: c.inWindow ?? c.at >= windowStart(),
+    bookingExists: true,
+  }
+}
+
 export async function fetchPartners(): Promise<PartnerSummary[]> {
   if (USE_MOCKS) {
     const list = users.filter((u) => u.roles.includes('partner')).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     return mockResponse(list.map(summarize), 250)
   }
-  const { data } = await api.get<PartnerSummary[]>('/partners')
-  return data
+  // Pénalités levées par partenaire : lues dans les annulations (module pénalités, peut être refusé selon le rôle)
+  const [partners, cancellations] = await Promise.all([
+    fetchAll<ApiPartner>('/admin/partners', { sort: '-createdAt' }),
+    fetchAll<ApiCancellation>('/admin/partner-cancellations').catch(() => [] as ApiCancellation[]),
+  ])
+  const waived = (id: string) => cancellations.filter((c) => c.partnerId === id && c.penaltyWaived).length
+  return partners.map((p) => toSummary(p, waived(p.id)))
 }
 
 export async function fetchPartner(id: string): Promise<PartnerDetail | null> {
@@ -105,11 +144,34 @@ export async function fetchPartner(id: string): Promise<PartnerDetail | null> {
       payouts: payouts.filter((p) => p.beneficiaryId === id).sort((a, b) => b.scheduledAt.localeCompare(a.scheduledAt)),
     })
   }
-  const [{ data }, { data: cancellations }] = await Promise.all([
-    api.get<PartnerDetail>(`/partners/${id}`),
-    api.get<CancellationRow[]>(`/partners/${id}/cancellations`),
-  ])
-  return { ...data, cancellations }
+  type ApiDetail = ApiPartner & {
+    establishments: Establishment[]
+    events: Pick<PdEvent, 'id' | 'title' | 'status' | 'startAt' | 'city'>[]
+    listings: Pick<Listing, 'id' | 'title' | 'status' | 'city' | 'rent'>[]
+    cancellations: ApiCancellation[]
+    payouts: Omit<Payout, 'beneficiaryId' | 'beneficiaryName' | 'objectLabel' | 'requiresApproval'>[]
+  }
+  try {
+    const { data } = await api.get<ApiDetail>(`/admin/partners/${id}`)
+    const name = companyOf(data)
+    const cancellations = data.cancellations.map((c) => toRowApi(c, name))
+    return {
+      ...toSummary(data, cancellations.filter((c) => c.penaltyWaived).length),
+      establishments: data.establishments,
+      // L'API renvoie une version courte des événements / biens : les champs absents prennent une valeur neutre
+      events: data.events.map((e) => ({
+        endAt: e.startAt, venue: '', organizerId: data.id, organizerName: name, ticketTypes: [], featured: false, category: 'festival', ...e,
+      })),
+      listings: data.listings.map((l) => ({
+        type: 'apartment', furnished: false, surface: 0, rooms: 0, charges: 0, deposit: 0, district: '', availableFrom: '', ownerId: data.id, ownerName: name, managedByAgency: false, ...l,
+      })),
+      cancellations,
+      payouts: data.payouts.map((p) => ({ ...p, beneficiaryId: data.id, beneficiaryName: name, objectLabel: p.reference, requiresApproval: false })) as Payout[],
+    }
+  } catch (error) {
+    if ((error as { code?: string }).code === 'notFound') return null
+    throw error
+  }
 }
 
 /** Valide un compte partenaire en attente */
@@ -122,7 +184,7 @@ export async function validatePartner(id: string, actor: Actor) {
     notifyPartner(user, 'validated')
     return mockResponse(null)
   }
-  await api.post(`/partners/${id}/validate`)
+  await api.post(`/admin/partners/${id}/approve`)
 }
 
 /** Établissements publiés qui seraient suspendus par un blocage */
@@ -147,8 +209,8 @@ export async function blockPartner({ id, reason }: { id: string; reason: string 
     notifyPartner(user, 'blocked', reason)
     return mockResponse({ suspended })
   }
-  const { data } = await api.post<{ suspended: number }>(`/partners/${id}/block`, { reason })
-  return data
+  await api.post(`/admin/partners/${id}/block`, { reason })
+  return { suspended: 0 }
 }
 
 /** Débloque le partenaire (super-administrateur) : établissements suspendus remis en ligne */
@@ -170,8 +232,8 @@ export async function unblockPartner({ id, reason }: { id: string; reason: strin
     notifyPartner(user, 'unblocked', reason)
     return mockResponse({ restored })
   }
-  const { data } = await api.post<{ restored: number }>(`/partners/${id}/unblock`, { reason })
-  return data
+  await api.post(`/admin/partners/${id}/unblock`, { reason })
+  return { restored: 0 }
 }
 
 /* ---------- Annulations et pénalités ---------- */
@@ -181,8 +243,7 @@ export async function fetchCancellations(): Promise<CancellationRow[]> {
     const since = windowStart()
     return mockResponse(partnerCancellations.map((c) => toRow(c, since)).sort((a, b) => b.at.localeCompare(a.at)), 250)
   }
-  const { data } = await api.get<CancellationRow[]>('/cancellations')
-  return data
+  return (await fetchAll<ApiCancellation>('/admin/partner-cancellations')).map((c) => toRowApi(c, c.partnerId))
 }
 
 /** Lève la pénalité d'une annulation (non retenue sur les reversements) */
@@ -194,7 +255,13 @@ export async function waivePenalty({ id, reason }: { id: string; reason: string 
     logAudit(actor, 'penaltyWaive', { type: 'cancellation', id, label: `${c.bookingReference} · ${toRow(c).partnerName}` }, reason)
     return mockResponse(null)
   }
-  await api.post(`/penalties/${id}/waive`, { reason })
+  let penaltyId = penaltyIds.get(id)
+  if (!penaltyId) {
+    await fetchCancellations()
+    penaltyId = penaltyIds.get(id)
+  }
+  if (!penaltyId) throw Object.assign(new Error('notFound'), { code: 'notFound' })
+  await api.post(`/admin/penalties/${penaltyId}/waive`, { reason })
 }
 
 /** Qualifie une annulation en force majeure : non comptabilisée (compteur décrémenté) et pénalité levée */
@@ -212,7 +279,7 @@ export async function qualifyForceMajeure({ id, reason }: { id: string; reason: 
     logAudit(actor, 'cancellationForceMajeure', { type: 'cancellation', id, label: `${c.bookingReference} · ${row.partnerName}` }, reason)
     return mockResponse(null)
   }
-  await api.post(`/cancellations/${id}/force-majeure`, { reason })
+  await api.post(`/admin/partner-cancellations/${id}/force-majeure`, { reason })
 }
 
 /** Journal des blocages et déblocages (entrées du journal d'audit) */
@@ -221,8 +288,7 @@ export async function fetchBlockLog(): Promise<AuditEntry[]> {
     const list = auditLogs.filter((e) => e.action === 'partnerBlock' || e.action === 'partnerUnblock').sort((a, b) => b.at.localeCompare(a.at))
     return mockResponse(list, 200)
   }
-  const { data } = await api.get<AuditEntry[]>('/audit-logs', { params: { action: 'partnerBlock,partnerUnblock' } })
-  return data
+  return fetchAll<AuditEntry>('/admin/audit-logs', { action: 'partnerBlock,partnerUnblock' })
 }
 
 /** Nom affichable d'un partenaire */

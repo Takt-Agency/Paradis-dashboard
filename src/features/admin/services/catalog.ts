@@ -1,6 +1,6 @@
 import type { Establishment, EstablishmentStatus, PdEvent } from '@/domain/types'
 import i18n from '@/i18n'
-import { api } from '@/lib/api'
+import { api, fetchAll } from '@/lib/api'
 import { establishments, events, findUser, notifications } from '@/mocks/db'
 import { mockError, mockId, mockResponse, USE_MOCKS } from '@/mocks/mock'
 import { establishmentGalleries, establishmentNotes, eventQuotas, type InternalNote } from '../demo/catalog'
@@ -27,8 +27,7 @@ function notifyPartner(userId: string, key: string, values: Record<string, strin
 
 export async function fetchEstablishments(): Promise<Establishment[]> {
   if (USE_MOCKS) return mockResponse(establishments)
-  const { data } = await api.get<Establishment[]>('/establishments')
-  return data
+  return fetchAll<Establishment>('/admin/establishments', { sort: '-updatedAt' })
 }
 
 export type EstablishmentDetail = { establishment: Establishment; gallery: string[]; notes: InternalNote[] }
@@ -40,8 +39,15 @@ export async function fetchEstablishment(id: string): Promise<EstablishmentDetai
     const gallery = establishmentGalleries[id] ?? (establishment.coverUrl ? [establishment.coverUrl] : [])
     return mockResponse({ establishment, gallery, notes: establishmentNotes[id] ?? [] })
   }
-  const { data } = await api.get<EstablishmentDetail>(`/establishments/${id}`)
-  return data
+  type ApiDetail = Establishment & { media: { url: string; status?: string }[]; notes: InternalNote[] }
+  try {
+    const { data } = await api.get<ApiDetail>(`/admin/establishments/${id}`)
+    const { media, notes, ...establishment } = data
+    return { establishment, gallery: media.filter((m) => m.status !== 'rejected').map((m) => m.url), notes }
+  } catch (error) {
+    if ((error as { code?: string }).code === 'notFound') return null
+    throw error
+  }
 }
 
 export type EstablishmentDecision = 'validate' | 'reject' | 'requestChanges' | 'disable'
@@ -72,8 +78,19 @@ export async function reviewEstablishment(vars: { id: string; decision: Establis
     notifyPartner(est.partnerId, decision, { name: est.name, reason: reason ?? '' }, '/espace-partenaire/etablissements')
     return mockResponse(est)
   }
-  if (decision === 'validate') await api.post(`/establishments/${id}/validate`)
-  else await api.post(`/establishments/${id}/reject`, { reason, status: DECISION_STATUS[decision] })
+  const why = reason?.trim() || { validate: '', reject: 'Refusé', requestChanges: 'Corrections demandées', disable: 'Désactivé' }[decision]
+  if (decision === 'validate') {
+    // En attente → validation ; suspendu → réactivation
+    try {
+      await api.post(`/admin/establishments/${id}/approve`)
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'invalidState') throw error
+      await api.post(`/admin/establishments/${id}/reactivate`)
+    }
+  } else if (decision === 'requestChanges') await api.post(`/admin/establishments/${id}/request-changes`, { note: why })
+  // Refus d'un établissement soumis ; désactivation d'un établissement en ligne (motif envoyé au partenaire)
+  else if (decision === 'reject') await api.post(`/admin/establishments/${id}/reject`, { reason: why })
+  else await api.post(`/admin/establishments/${id}/suspend`, { reason: why })
 }
 
 /** Note interne (pas d'entrée d'audit : aucune décision) */
@@ -83,7 +100,7 @@ export async function addEstablishmentNote(vars: { id: string; body: string }, a
     ;(establishmentNotes[vars.id] ??= []).unshift(note)
     return mockResponse(note, 200)
   }
-  const { data } = await api.post<InternalNote>(`/establishments/${vars.id}/notes`, { body: vars.body })
+  const { data } = await api.post<InternalNote>(`/admin/establishments/${vars.id}/notes`, { body: vars.body })
   return data
 }
 
@@ -91,8 +108,7 @@ export async function addEstablishmentNote(vars: { id: string; body: string }, a
 
 export async function fetchEvents(): Promise<PdEvent[]> {
   if (USE_MOCKS) return mockResponse(events)
-  const { data } = await api.get<PdEvent[]>('/events')
-  return data
+  return fetchAll<PdEvent>('/admin/events', { sort: '-startAt' })
 }
 
 export async function reviewEvent(vars: { id: string; decision: 'validate' | 'reject'; reason?: string }, actor: Actor) {
@@ -106,7 +122,8 @@ export async function reviewEvent(vars: { id: string; decision: 'validate' | 're
     notifyPartner(ev.organizerId, decision === 'validate' ? 'eventValidate' : 'eventReject', { name: ev.title, reason: reason ?? '' }, '/espace-partenaire/evenements')
     return mockResponse(ev)
   }
-  await api.post(`/events/${id}/${decision}`, decision === 'reject' ? { reason } : undefined)
+  if (decision === 'validate') await api.post(`/admin/events/${id}/approve`)
+  else await api.post(`/admin/events/${id}/reject`, { reason: reason?.trim() || 'Refusé' })
 }
 
 export async function setEventFeatured(vars: { id: string; featured: boolean }, actor: Actor) {
@@ -117,7 +134,8 @@ export async function setEventFeatured(vars: { id: string; featured: boolean }, 
     logAudit(actor, vars.featured ? 'eventFeature' : 'eventUnfeature', { type: 'event', id: ev.id, label: ev.title })
     return mockResponse(ev, 200)
   }
-  await api.patch(`/events/${vars.id}`, { featured: vars.featured })
+  if (vars.featured) await api.post(`/admin/events/${vars.id}/feature`)
+  else await api.delete(`/admin/events/${vars.id}/feature`)
 }
 
 export type EventQuotaRow = { establishmentId: string; establishmentName: string; capacity: number; rooms: number }
@@ -132,8 +150,16 @@ export async function fetchEventQuotas(eventId: string): Promise<EventQuotaRow[]
       .map((e) => ({ establishmentId: e.id, establishmentName: e.name, capacity: e.capacity, rooms: quotas[e.id] ?? 0 }))
     return mockResponse(rows, 200)
   }
-  const { data } = await api.get<EventQuotaRow[]>(`/events/${eventId}/quotas`)
-  return data
+  // L'API ne renvoie que les quotas existants : on les croise avec les établissements validés de la ville
+  const [{ data: ev }, { data: quotas }] = await Promise.all([
+    api.get<PdEvent>(`/admin/events/${eventId}`),
+    api.get<{ establishmentId: string; rooms: number }[]>(`/admin/events/${eventId}/quotas`),
+  ])
+  const approved = await fetchAll<Establishment>('/admin/establishments', { status: 'approved' })
+  const rooms = new Map(quotas.map((q) => [q.establishmentId, q.rooms]))
+  return approved
+    .filter((e) => e.city.toLowerCase() === ev.city.toLowerCase() || rooms.has(e.id))
+    .map((e) => ({ establishmentId: e.id, establishmentName: e.name, capacity: e.capacity, rooms: rooms.get(e.id) ?? 0 }))
 }
 
 export async function saveEventQuota(vars: { eventId: string; establishmentId: string; rooms: number }, actor: Actor) {
@@ -145,5 +171,5 @@ export async function saveEventQuota(vars: { eventId: string; establishmentId: s
     logAudit(actor, 'eventQuota', { type: 'event', id: ev.id, label: ev.title }, `${est.name} : ${vars.rooms}`)
     return mockResponse(null, 200)
   }
-  await api.put(`/events/${vars.eventId}/quotas/${vars.establishmentId}`, { rooms: vars.rooms })
+  await api.put(`/admin/events/${vars.eventId}/quotas/${vars.establishmentId}`, { rooms: Math.max(0, Math.round(vars.rooms)) })
 }

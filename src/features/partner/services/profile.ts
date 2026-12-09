@@ -19,7 +19,7 @@ export const operatorName = (key: string) => OPERATORS[key] ?? key
 
 export async function fetchProfile(userId: string): Promise<PartnerProfileDetails> {
   if (USE_MOCKS) return mockResponse(partnerProfile(userId), 200)
-  const { data } = await api.get<PartnerProfileDetails>('/users/me')
+  const { data } = await api.get<PartnerProfileDetails>('/partner/profile')
   return data
 }
 
@@ -37,10 +37,18 @@ export async function saveProfile(userId: string, input: PartnerProfileDetails) 
     u.partner.payoutMethod = input.payout ? { kind: input.payout.kind, label: payoutLabel(input.payout) } : undefined
     return mockResponse(null)
   }
-  await api.patch('/users/me', input)
+  const { payout, email: _email, phone, ...fields } = input
+  await api.patch('/partner/profile', { ...fields, ...(phone ? { phone } : {}) })
+  if (payout) await api.put('/partner/profile/payout-method', payout)
 }
 
 export async function changePassword(input: { current: string; next: string }) {
   if (USE_MOCKS) return input.current ? mockResponse(null) : mockError('invalidPassword')
-  await api.post('/users/me/password', input)
+  try {
+    await api.post('/auth/change-password', { currentPassword: input.current, password: input.next })
+  } catch (error) {
+    // Même code que le mode démo pour l'écran
+    if ((error as { code?: string }).code === 'invalidCredentials') throw Object.assign(error as object, { code: 'invalidPassword' })
+    throw error
+  }
 }

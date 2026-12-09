@@ -1,4 +1,4 @@
-import { faCheck, faXmark } from '@fortawesome/free-solid-svg-icons'
+import { faCalendarDays, faCheck, faHourglassHalf, faSackDollar, faTicket, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -13,7 +13,8 @@ import { DataTable, type Column } from '@/components/ui/DataTable'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { ProgressBar } from '@/components/ui/ProgressBar'
-import { formatAmount, formatDateRange, formatNumber } from '@/lib/format'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
+import { formatAmount, formatDateRange, formatNumber, formatPercent } from '@/lib/format'
 import { matches } from '@/lib/text'
 import { EventPanel, ticketTotals } from '../components/catalog/EventPanel'
 import { AdminConfirm, ReasonDialog } from '../components/Dialogs'
@@ -21,6 +22,7 @@ import { ExportButton, ListToolbar } from '../components/ListToolbar'
 import { ThumbCell } from '../components/Thumb'
 import { Toggle } from '../components/Toggle'
 import { ADMIN_QK, useAdminMutation, useCan, useDialog, useUrlFilters } from '../hooks'
+import { ADMIN_PATHS } from '../nav'
 import { fetchEvents, reviewEvent, setEventFeatured } from '../services/catalog'
 import { datedName, downloadCsv } from '../utils/csv'
 import { statusOptions } from '../utils/options'
@@ -140,12 +142,63 @@ export function EventsPage() {
   const featuredCount = query.data?.filter((e) => e.featured).length ?? 0
   const totalRevenue = query.data?.reduce((s, e) => s + ticketTotals(e).revenue, 0) ?? 0
 
+  // Répartition par statut et billetterie (données non filtrées)
+  const stats = useMemo(() => {
+    const list = query.data ?? []
+    const tickets = list.map(ticketTotals)
+    return {
+      published: list.filter((e) => e.status === 'published').length,
+      soldOut: list.filter((e) => e.status === 'soldOut').length,
+      sold: tickets.reduce((s, x) => s + x.sold, 0),
+      capacity: tickets.reduce((s, x) => s + x.capacity, 0),
+    }
+  }, [query.data])
+  const show = (n: number) => (query.data ? formatNumber(n) : '—')
+
   return (
     <>
       <PageHeader
         title={t('events.title')}
         subtitle={query.data ? t('events.subtitle', { featured: featuredCount, revenue: formatAmount(totalRevenue) }) : undefined}
       />
+      <StatGrid>
+        <StatCard
+          label={t('events.stats.total')}
+          value={show(query.data?.length ?? 0)}
+          icon={faCalendarDays}
+          hint={featuredCount ? t('events.stats.featuredHint', { count: featuredCount }) : undefined}
+          to={featuredCount ? `${ADMIN_PATHS.events}?featured=1` : ADMIN_PATHS.events}
+          accent="navy"
+        />
+        <StatCard
+          label={t('events.stats.published')}
+          value={show(stats.published)}
+          icon={faTicket}
+          hint={stats.soldOut ? t('events.stats.soldOutHint', { count: stats.soldOut }) : undefined}
+          to={`${ADMIN_PATHS.events}?status=published`}
+          accent="turquoise"
+        />
+        <StatCard
+          label={t('events.stats.pending')}
+          value={show(pendingCount)}
+          icon={faHourglassHalf}
+          hint={pendingCount ? t('events.stats.pendingHint') : undefined}
+          tone={pendingCount ? 'warning' : 'default'}
+          to={`${ADMIN_PATHS.events}?status=pending`}
+          accent="amber"
+        />
+        <StatCard
+          label={t('events.stats.revenue')}
+          value={query.data ? formatAmount(totalRevenue) : '—'}
+          icon={faSackDollar}
+          hint={
+            query.data
+              ? t('events.stats.ticketsHint', { sold: formatNumber(stats.sold), percent: formatPercent(stats.capacity ? stats.sold / stats.capacity : 0) })
+              : undefined
+          }
+          accent="brand"
+        />
+      </StatGrid>
 
       {pendingCount > 0 && filters.status !== 'pending' && (
         <Alert

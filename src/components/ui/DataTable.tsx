@@ -43,6 +43,9 @@ export function DataTable<T>({ rows, columns, rowKey, loading, rowHref, empty, p
   const navigate = useNavigate()
   const [sort, setSort] = useState<{ key: string; dir: 'asc' | 'desc' } | null>(null)
   const [page, setPage] = useState(1)
+  // Taille de page modifiable depuis le pied du tableau (« Afficher par »)
+  const [perPage, setPerPage] = useState(pageSize)
+  const perPageOptions = [...new Set([pageSize, 10, 20, 50])].filter((n) => n > 0).sort((a, b) => a - b)
 
   const sorted = useMemo(() => {
     if (!rows) return []
@@ -56,9 +59,11 @@ export function DataTable<T>({ rows, columns, rowKey, loading, rowHref, empty, p
     })
   }, [rows, sort, columns])
 
-  const pageCount = pageSize ? Math.max(1, Math.ceil(sorted.length / pageSize)) : 1
+  const pageCount = perPage ? Math.max(1, Math.ceil(sorted.length / perPage)) : 1
   const current = Math.min(page, pageCount)
-  const visible = pageSize ? sorted.slice((current - 1) * pageSize, current * pageSize) : sorted
+  const visible = perPage ? sorted.slice((current - 1) * perPage, current * perPage) : sorted
+  const from = sorted.length ? (current - 1) * perPage + 1 : 0
+  const to = perPage ? Math.min(current * perPage, sorted.length) : sorted.length
 
   const toggleSort = (key: string) =>
     setSort((s) => (s?.key !== key ? { key, dir: 'asc' } : s.dir === 'asc' ? { key, dir: 'desc' } : null))
@@ -68,9 +73,9 @@ export function DataTable<T>({ rows, columns, rowKey, loading, rowHref, empty, p
   return (
     <div className={className}>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full text-[0.9375rem] font-medium text-navy-700">
           <thead>
-            <tr className="border-b border-navy-100 text-xs tracking-wide text-navy-400 uppercase">
+            <tr className="border-y border-navy-100/60 bg-mist-blue/70 text-[0.8125rem] tracking-wide text-navy-600 uppercase">
               {columns.map((c) => {
                 const active = sort?.key === c.key
                 return (
@@ -78,7 +83,7 @@ export function DataTable<T>({ rows, columns, rowKey, loading, rowHref, empty, p
                     key={c.key}
                     scope="col"
                     aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
-                    className={cn('px-4 py-3 font-semibold whitespace-nowrap first:pl-5 last:pr-5', ALIGN[c.align ?? 'left'], c.hideBelow && HIDE[c.hideBelow])}
+                    className={cn('px-4 py-3.5 font-semibold whitespace-nowrap first:pl-6 last:pr-6', ALIGN[c.align ?? 'left'], c.hideBelow && HIDE[c.hideBelow])}
                   >
                     {c.sortValue ? (
                       <button type="button" onClick={() => toggleSort(c.key)} className="inline-flex items-center gap-1.5 uppercase hover:text-navy-700">
@@ -98,7 +103,7 @@ export function DataTable<T>({ rows, columns, rowKey, loading, rowHref, empty, p
               ? Array.from({ length: 4 }, (_, i) => (
                   <tr key={i} className="border-b border-navy-50">
                     {columns.map((c) => (
-                      <td key={c.key} className={cn('px-4 py-4 first:pl-5 last:pr-5', c.hideBelow && HIDE[c.hideBelow])}>
+                      <td key={c.key} className={cn('px-4 py-4.5 first:pl-6 last:pr-6', c.hideBelow && HIDE[c.hideBelow])}>
                         <Skeleton className="h-4 w-full max-w-40" />
                       </td>
                     ))}
@@ -110,10 +115,10 @@ export function DataTable<T>({ rows, columns, rowKey, loading, rowHref, empty, p
                     <tr
                       key={rowKey(row)}
                       onClick={href ? (e) => !(e.target as HTMLElement).closest('a,button,input,select,label') && navigate(href) : undefined}
-                      className={cn('border-b border-navy-50 last:border-0', href && 'cursor-pointer hover:bg-mist-blue/60')}
+                      className={cn('border-b border-navy-100/50 transition-colors last:border-0', href && 'cursor-pointer hover:bg-mist-blue/60')}
                     >
                       {columns.map((c) => (
-                        <td key={c.key} className={cn('px-4 py-3.5 align-middle first:pl-5 last:pr-5', ALIGN[c.align ?? 'left'], c.hideBelow && HIDE[c.hideBelow], c.className)}>
+                        <td key={c.key} className={cn('px-4 py-4 align-middle first:pl-6 last:pr-6', ALIGN[c.align ?? 'left'], c.hideBelow && HIDE[c.hideBelow], c.className)}>
                           {c.cell(row)}
                         </td>
                       ))}
@@ -123,10 +128,29 @@ export function DataTable<T>({ rows, columns, rowKey, loading, rowHref, empty, p
           </tbody>
         </table>
       </div>
-      {pageSize > 0 && !loading && sorted.length > pageSize && (
-        <div className="flex items-center justify-between gap-4 border-t border-navy-50 px-5 py-3">
-          <span className="text-xs text-navy-400">{t('table.rows', { count: sorted.length })}</span>
-          <Pagination page={current} pageCount={pageCount} onChange={setPage} />
+      {perPage > 0 && !loading && sorted.length > 0 && (
+        <div className="flex flex-col gap-3 border-t border-navy-100/50 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <span className="text-sm text-navy-500">{t('table.showing', { from, to, count: sorted.length })}</span>
+          <div className="flex flex-wrap items-center gap-4">
+            <Pagination page={current} pageCount={pageCount} onChange={setPage} alwaysShow />
+            <label className="flex items-center gap-2 text-sm text-navy-500">
+              {t('table.perPage')}
+              <select
+                value={perPage}
+                onChange={(e) => {
+                  setPerPage(Number(e.target.value))
+                  setPage(1)
+                }}
+                className="select-chevron h-9 rounded-full bg-white bg-[length:0.85rem] bg-[position:right_0.75rem_center] pr-9 pl-3.5 text-sm font-semibold text-navy-700 ring-1 ring-navy-100 outline-none ring-inset focus:ring-2 focus:ring-turquoise-500"
+              >
+                {perPageOptions.map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         </div>
       )}
     </div>

@@ -467,6 +467,18 @@
       "disableBody": "{{name}} will no longer be able to sign in. Ongoing bookings and leases are kept.",
       "resetTitle": "Reset the password?",
       "resetBody": "A reset link will be sent to {{email}}. The current password will stop working."
+    },
+    "stats": {
+      "total": "Accounts",
+      "activeHint_one": "{{count}} active",
+      "activeHint_other": "{{count}} active",
+      "clients": "Clients",
+      "partners": "Partners",
+      "pendingHint_one": "{{count}} pending validation",
+      "pendingHint_other": "{{count}} pending validation",
+      "admins": "Administrators",
+      "blockedHint_one": "{{count}} blocked account overall",
+      "blockedHint_other": "{{count}} blocked accounts overall"
     }
   },
   "partners": {
@@ -519,7 +531,16 @@
       "cancellations": "Cancellations over {{months}} months",
       "penaltiesDue": "Penalties due",
       "waived": "{{amount}} waived",
-      "paidOut": "Paid out"
+      "paidOut": "Paid out",
+      "total": "Partners",
+      "totalHint": "{{active}} active · {{pending}} pending",
+      "hosts": "Hosts",
+      "organizers": "Organisers",
+      "landlords": "Landlords",
+      "blockedHint_one": "{{count}} blocked",
+      "blockedHint_other": "{{count}} blocked",
+      "thresholdHint_one": "{{count}} at cancellation threshold",
+      "thresholdHint_other": "{{count}} at cancellation threshold"
     },
     "tabs": {
       "establishments": "Properties",
@@ -620,6 +641,19 @@
       "forceCounter": "{{partner}}'s counter: {{from}} → {{to}} out of {{tolerance}} tolerated.",
       "forceOutside": "This cancellation is already outside the counter period: the counter does not change.",
       "forceBlockedHint": "The partner stays blocked: unblocking is the super administrator's decision."
+    },
+    "stats": {
+      "total": "Partner cancellations",
+      "forceMajeureHint_one": "{{count}} force majeure",
+      "forceMajeureHint_other": "{{count}} force majeure",
+      "counted": "Counted",
+      "countedHint": "Over a rolling {{months}} months",
+      "due": "Penalties due",
+      "waivedHint_one": "{{count}} penalty waived",
+      "waivedHint_other": "{{count}} penalties waived",
+      "threshold": "Threshold reached",
+      "blockedHint_one": "{{count}} partner blocked",
+      "blockedHint_other": "{{count}} partners blocked"
     }
   },
   "establishments": {
@@ -696,6 +730,17 @@
       "eventValidateBody": "“{{name}}” is published and ticket sales are open.",
       "eventRejectTitle": "Event rejected",
       "eventRejectBody": "“{{name}}” was not approved. Reason: {{reason}}"
+    },
+    "stats": {
+      "total": "Properties",
+      "avgPriceHint": "Average price: {{amount}} / night",
+      "online": "Online",
+      "capacityHint": "Capacity of {{capacity}} guests",
+      "pending": "To validate",
+      "pendingHint": "Oldest: {{age}}",
+      "suspended": "Suspended",
+      "disabledHint_one": "{{count}} disabled",
+      "disabledHint_other": "{{count}} disabled"
     }
   },
   "events": {
@@ -748,6 +793,18 @@
       "roomsCount_one": "{{count}} room",
       "roomsCount_other": "{{count}} rooms",
       "saved": "Quota saved for {{name}}."
+    },
+    "stats": {
+      "total": "Events",
+      "featuredHint_one": "{{count}} featured",
+      "featuredHint_other": "{{count}} featured",
+      "published": "On sale",
+      "soldOutHint_one": "{{count}} sold out",
+      "soldOutHint_other": "{{count}} sold out",
+      "pending": "To validate",
+      "pendingHint": "Ticketing closed until validated",
+      "revenue": "Ticketing revenue",
+      "ticketsHint": "{{sold}} tickets sold · {{percent}} of capacity"
     }
   },
   "media": {
@@ -820,6 +877,15 @@
       "subtitle": "Fewer than {{count}} photos: the listing cannot be approved.",
       "photos_one": "{{count}} photo",
       "photos_other": "{{count}} photos"
+    },
+    "stats": {
+      "total": "Media",
+      "kindsHint": "{{photos}} photos · {{videos}} videos",
+      "pending": "Awaiting moderation",
+      "issuesHint_one": "{{count}} non-compliant",
+      "issuesHint_other": "{{count}} non-compliant",
+      "approved": "Approved",
+      "rejected": "Rejected"
     }
   },
   "rentals": {
@@ -998,6 +1064,18 @@
         "title": "New accommodation",
         "body": "{{reference}}: you have been rehoused at {{name}}, on the same dates."
       }
+    },
+    "stats": {
+      "total": "Bookings",
+      "collectedHint": "{{amount}} collected",
+      "confirmed": "Confirmed",
+      "completedHint_one": "{{count}} completed",
+      "completedHint_other": "{{count}} completed",
+      "pending": "Pending",
+      "pendingHint": "{{amount}} at stake",
+      "cancelled": "Cancelled",
+      "partnerHint_one": "Including {{count}} by the partner",
+      "partnerHint_other": "Including {{count}} by the partner"
     }
   },
   "payments": {
@@ -1213,6 +1291,18 @@
         "title": "Claim forwarded",
         "body": "{{number}}: a client claim has been forwarded to you."
       }
+    },
+    "stats": {
+      "total": "Claims",
+      "inProgressHint_one": "{{count}} in progress",
+      "inProgressHint_other": "{{count}} in progress",
+      "open": "New",
+      "urgentHint_one": "{{count}} unresolved urgent",
+      "urgentHint_other": "{{count}} unresolved urgent",
+      "overdue": "Response time exceeded",
+      "overdueHint": "Over {{hours}} h without a first response",
+      "resolved": "Resolved",
+      "satisfactionHint": "Average satisfaction: {{value}}/5"
     }
   },
   "assistant": {
@@ -1454,7 +1544,12 @@
       "claimReceived": "Claim received",
       "claimReply": "Reply to a claim",
       "passwordReset": "Password reset",
-      "payoutDone": "Payout completed"
+      "payoutDone": "Payout completed",
+      "verifyEmail": "E-mail address verification",
+      "resetPassword": "Password reset",
+      "staffInvitation": "Staff member invitation",
+      "leaseSignatureCode": "Lease signature code",
+      "rentReminder": "Rent reminder"
     },
     "triggers": {
       "accountCreated": "When a client signs up",

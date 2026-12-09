@@ -1,3 +1,4 @@
+import { faBuilding, faCalendarDays, faHandshake, faKey } from '@fortawesome/free-solid-svg-icons'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -10,8 +11,9 @@ import { Card } from '@/components/ui/Card'
 import { DataTable, type Column } from '@/components/ui/DataTable'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import type { PartnerActivity } from '@/domain/types'
-import { formatDate } from '@/lib/format'
+import { formatDate, formatNumber } from '@/lib/format'
 import { matches } from '@/lib/text'
 import { ExportButton, ListToolbar } from '../components/ListToolbar'
 import { ActivityBadges, CancellationCounter } from '../components/partners/badges'
@@ -45,6 +47,40 @@ export function PartnersPage() {
     [query.data, filters.q, filters.status, filters.activity, filters.risk],
   )
   const pendingCount = query.data?.filter((p) => p.user.status === 'pending').length ?? 0
+
+  // Répartition par activité (données non filtrées) ; blocages et seuil d'annulations en indications
+  const stats = useMemo(() => {
+    const all = query.data ?? []
+    const byActivity = (a: PartnerActivity) => {
+      const list = all.filter((p) => p.user.partner?.activities.includes(a))
+      return { count: list.length, blocked: list.filter((p) => p.user.status === 'blocked').length, threshold: list.filter(atThreshold).length }
+    }
+    return {
+      total: all.length,
+      active: all.filter((p) => p.user.status === 'active').length,
+      host: byActivity('host'),
+      organizer: byActivity('organizer'),
+      landlord: byActivity('landlord'),
+    }
+  }, [query.data])
+  const show = (n: number) => (query.data ? formatNumber(n) : '—')
+  // Indication d'attention par activité : seuil d'annulations atteint, sinon comptes bloqués
+  const attention = (a: { blocked: number; threshold: number }) =>
+    a.threshold > 0 ? t('partners.stats.thresholdHint', { count: a.threshold }) : a.blocked > 0 ? t('partners.stats.blockedHint', { count: a.blocked }) : undefined
+  const activityCard = (key: PartnerActivity, label: string, icon: typeof faBuilding, accent: 'turquoise' | 'brand' | 'amber') => {
+    const a = stats[key]
+    return (
+      <StatCard
+        label={label}
+        value={show(a.count)}
+        icon={icon}
+        hint={attention(a)}
+        tone={a.threshold > 0 ? 'warning' : 'default'}
+        to={a.threshold > 0 ? `${ADMIN_PATHS.partners}?activity=${key}&risk=threshold` : `${ADMIN_PATHS.partners}?activity=${key}`}
+        accent={accent}
+      />
+    )
+  }
 
   const columns: Column<PartnerSummary>[] = [
     {
@@ -91,6 +127,19 @@ export function PartnersPage() {
   return (
     <>
       <PageHeader title={t('partners.title')} subtitle={t('partners.subtitle')} />
+      <StatGrid>
+        <StatCard
+          label={t('partners.stats.total')}
+          value={show(stats.total)}
+          icon={faHandshake}
+          hint={query.data ? t('partners.stats.totalHint', { active: formatNumber(stats.active), pending: formatNumber(pendingCount) }) : undefined}
+          to={ADMIN_PATHS.partners}
+          accent="navy"
+        />
+        {activityCard('host', t('partners.stats.hosts'), faBuilding, 'turquoise')}
+        {activityCard('organizer', t('partners.stats.organizers'), faCalendarDays, 'brand')}
+        {activityCard('landlord', t('partners.stats.landlords'), faKey, 'amber')}
+      </StatGrid>
       {pendingCount > 0 && filters.status !== 'pending' && (
         <Alert
           tone="warning"

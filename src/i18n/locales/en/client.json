@@ -86,7 +86,21 @@
       "past": "No past stay",
       "cancelled": "No cancelled booking"
     },
-    "ticketsHint": "Your event tickets are in"
+    "ticketsHint": "Your event tickets are in",
+    "stats": {
+      "total": "Bookings",
+      "totalHint": "{{amount}} spent in total",
+      "upcoming": "Upcoming",
+      "nextArrival": "Next arrival: {{date}}",
+      "awaitingPayment_one": "{{count}} awaiting payment",
+      "awaitingPayment_other": "{{count}} awaiting payment",
+      "noUpcoming": "No stay planned",
+      "past": "Past stays",
+      "nights_one": "{{count}} night in total",
+      "nights_other": "{{count}} nights in total",
+      "cancelled": "Cancelled",
+      "refunded": "{{amount}} refunded"
+    }
   },
   "bookingDetail": {
     "reference": "Reference",
@@ -269,7 +283,19 @@
     "cancelIntro_other": "Your {{count}} tickets for {{event}} will be cancelled and will no longer be valid at the entrance.",
     "cancelNote": "The ticket price is refunded; service fees are not.",
     "cancelConfirm": "Confirm cancellation",
-    "cancelled": "Ticket cancelled. The refund is in progress."
+    "cancelled": "Ticket cancelled. The refund is in progress.",
+    "stats": {
+      "total": "Tickets",
+      "totalHint": "{{amount}} spent",
+      "upcoming": "Upcoming",
+      "nextEvent": "Next: {{date}}",
+      "noUpcoming": "No event planned",
+      "past": "Past",
+      "pastHint_one": "including {{count}} used",
+      "pastHint_other": "including {{count}} used",
+      "cancelled": "Cancelled",
+      "cancelledHint": "Cancelled or refunded"
+    }
   },
   "rentals": {
     "title": "My rentals",
@@ -380,6 +406,19 @@
       "thanks": "Thank you for your rating.",
       "given_one": "You gave {{count}} star. Thank you!",
       "given_other": "You gave {{count}} stars. Thank you!"
+    },
+    "stats": {
+      "total": "Claims",
+      "unread_one": "{{count}} new reply",
+      "unread_other": "{{count}} new replies",
+      "noUnread": "No unread reply",
+      "open": "Ongoing",
+      "openHint": "Open, in progress or forwarded",
+      "waitingClient": "Awaiting your reply",
+      "waitingClientHint": "Support needs more details",
+      "closed": "Closed",
+      "closedHint_one": "including {{count}} rejected",
+      "closedHint_other": "including {{count}} rejected"
     }
   },
   "newClaim": {

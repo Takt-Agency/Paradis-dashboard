@@ -176,9 +176,6 @@ function computeStats(period: StatsPeriod): AdminStats {
 
 export async function fetchAdminStats(period: StatsPeriod): Promise<AdminStats> {
   if (USE_MOCKS) return mockResponse(computeStats(period), 300)
-  const to = new Date()
-  const from = new Date(to)
-  from.setDate(from.getDate() - PERIOD_DAYS[period] + 1)
-  const { data } = await api.get<AdminStats>('/stats/admin', { params: { from: from.toISOString(), to: to.toISOString(), period } })
+  const { data } = await api.get<AdminStats>('/admin/stats', { params: { period } })
   return data
 }

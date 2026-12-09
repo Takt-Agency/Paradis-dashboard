@@ -23,6 +23,7 @@ import { PaymentModal } from '../components/PaymentModal'
 import { bookingActions, nightsBetween, toDateInput, withTimeOf } from '../lib/booking'
 import { CLIENT_PATHS } from '../nav'
 import { changeBooking, fetchBooking, quoteBookingChange, roomTypesFor, type ChangeInput } from '../services/bookings'
+import type { PaymentDetails } from '../services/rentals'
 import { clientKeys, notificationsKey } from '../services/keys'
 import { errorCode } from '../services/notify'
 
@@ -90,7 +91,7 @@ function ChangeForm({ booking: b }: { booking: Booking }) {
   const q = valid && !quote.isError ? quote.data : undefined
 
   const change = useMutation({
-    mutationFn: (method?: 'mobileMoney' | 'card') => changeBooking(user.id, b.id, { ...input, method }),
+    mutationFn: (details?: PaymentDetails) => changeBooking(user.id, b.id, { ...input, method: details?.method, phone: details?.phone }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: clientKeys.all(user.id) })
       void queryClient.invalidateQueries({ queryKey: notificationsKey(user.id) })
@@ -253,7 +254,7 @@ function ChangeForm({ booking: b }: { booking: Booking }) {
           ]}
           total={q.toPay}
           defaultPhone={user.phone}
-          onPay={(details) => change.mutateAsync(details.method)}
+          onPay={(details) => change.mutateAsync(details)}
         />
       )}
     </>

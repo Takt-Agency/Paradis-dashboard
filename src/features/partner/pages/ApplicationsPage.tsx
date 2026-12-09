@@ -1,7 +1,7 @@
-import { faCalendarCheck, faCheck, faFileLines, faFolderOpen, faXmark } from '@fortawesome/free-solid-svg-icons'
+import { faCalendarCheck, faCheck, faCircleCheck, faFileLines, faFolderOpen, faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Avatar } from '@/components/ui/Avatar'
 import { StatusBadge } from '@/components/ui/Badge'
@@ -11,10 +11,11 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { QueryState } from '@/components/ui/QueryState'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { Tabs } from '@/components/ui/Tabs'
 import { useToast } from '@/components/ui/Toast'
 import type { RentalApplication } from '@/domain/types'
-import { formatDateTime, formatRelative } from '@/lib/format'
+import { formatDateTime, formatNumber, formatRelative } from '@/lib/format'
 import { AccessHint } from '../components/AccessHint'
 import { usePartnerAccess } from '../hooks/usePartnerAccess'
 import { errorMessage } from '../lib/errors'
@@ -34,6 +35,14 @@ export function ApplicationsPage() {
   const [pending, setPending] = useState<{ application: RentalApplication; decision: ApplicationDecision } | null>(null)
   const query = useQuery({ queryKey: ['partner', 'applications', user.id], queryFn: () => fetchMyApplications(user.id) })
 
+  // Répartition de toutes les candidatures par statut (indépendante de l'onglet)
+  const stats = useMemo(() => {
+    const list = query.data
+    if (!list) return undefined
+    const count = (s: RentalApplication['status']) => list.filter((a) => a.status === s).length
+    return { total: list.length, visits: count('visitRequested'), submitted: count('submitted'), accepted: count('accepted'), rejected: count('rejected'), withdrawn: count('withdrawn') }
+  }, [query.data])
+
   const mutation = useMutation({
     mutationFn: (p: { id: string; decision: ApplicationDecision }) => decideApplication(user.id, p.id, p.decision),
     onSuccess: async (_, p) => {
@@ -49,6 +58,38 @@ export function ApplicationsPage() {
   return (
     <>
       <PageHeader title={t('applications.title')} subtitle={t('applications.subtitle')} />
+      <StatGrid>
+        <StatCard
+          label={t('applications.stats.total')}
+          value={stats ? formatNumber(stats.total) : '—'}
+          icon={faFolderOpen}
+          hint={stats?.withdrawn ? t('applications.stats.totalHint', { count: stats.withdrawn }) : undefined}
+          accent="navy"
+        />
+        <StatCard
+          label={t('applications.stats.visits')}
+          value={stats ? formatNumber(stats.visits) : '—'}
+          icon={faCalendarCheck}
+          hint={t('applications.stats.visitsHint')}
+          tone={stats?.visits ? 'warning' : 'default'}
+          accent="turquoise"
+        />
+        <StatCard
+          label={t('applications.stats.submitted')}
+          value={stats ? formatNumber(stats.submitted) : '—'}
+          icon={faMagnifyingGlass}
+          hint={t('applications.stats.submittedHint')}
+          tone={stats?.submitted ? 'warning' : 'default'}
+          accent="brand"
+        />
+        <StatCard
+          label={t('applications.stats.accepted')}
+          value={stats ? formatNumber(stats.accepted) : '—'}
+          icon={faCircleCheck}
+          hint={stats ? t('applications.stats.acceptedHint', { count: stats.rejected }) : undefined}
+          accent="turquoise"
+        />
+      </StatGrid>
       <AccessHint className="mb-4">{editHint}</AccessHint>
       <QueryState query={query}>
         {(list) => {

@@ -1,5 +1,6 @@
 import type { AdminRole, AuthUser } from '@/domain/types'
-import { api } from '@/lib/api'
+import { api, fetchAll } from '@/lib/api'
+import { toAuthUser, type ApiUserRow } from './users'
 import { users } from '@/mocks/db'
 import { mockError, mockResponse, USE_MOCKS } from '@/mocks/mock'
 import { roleMatrix } from '../mocks'
@@ -10,8 +11,8 @@ import { logAudit } from './audit'
 
 export async function fetchRoleMatrix(): Promise<RoleMatrix> {
   if (USE_MOCKS) return mockResponse(roleMatrix, 200)
-  const { data } = await api.get<RoleMatrix>('/permissions')
-  return data
+  const { data } = await api.get<{ matrix: RoleMatrix }>('/admin/permissions')
+  return data.matrix
 }
 
 /** Démo : modifie la copie locale ; les droits effectifs restent ceux de ADMIN_PERMISSIONS */
@@ -21,15 +22,14 @@ export async function saveRoleMatrix(matrix: RoleMatrix, actor: Actor): Promise<
     logAudit(actor, 'rolesUpdate', { type: 'role', id: 'matrix', label: 'Matrice des permissions' })
     return mockResponse(roleMatrix)
   }
-  const { data } = await api.put<RoleMatrix>('/permissions', matrix)
-  return data
+  await api.put('/admin/permissions', { matrix })
+  return fetchRoleMatrix()
 }
 
 /** Comptes de l'équipe Paradis Direct */
 export async function fetchAdmins(): Promise<AuthUser[]> {
   if (USE_MOCKS) return mockResponse(users.filter((u) => u.roles.includes('admin')), 200)
-  const { data } = await api.get<AuthUser[]>('/users', { params: { role: 'admin' } })
-  return data
+  return (await fetchAll<ApiUserRow>('/admin/staff')).map(toAuthUser)
 }
 
 export async function assignAdminRole({ userId, role, reason }: { userId: string; role: AdminRole; reason?: string }, actor: Actor) {
@@ -42,6 +42,5 @@ export async function assignAdminRole({ userId, role, reason }: { userId: string
     logAudit(actor, 'adminRoleAssign', { type: 'user', id: user.id, label: `${user.firstName} ${user.lastName}` }, reason)
     return mockResponse(user)
   }
-  const { data } = await api.put<AuthUser>(`/roles/${role}/members/${userId}`, { reason })
-  return data
+  await api.patch(`/admin/staff/${userId}/role`, { adminRole: role })
 }

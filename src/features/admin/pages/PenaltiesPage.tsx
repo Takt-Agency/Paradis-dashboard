@@ -1,3 +1,4 @@
+import { faCalendarXmark, faCoins, faGaugeHigh, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -10,8 +11,9 @@ import { Card } from '@/components/ui/Card'
 import { DataTable, type Column } from '@/components/ui/DataTable'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { Tabs } from '@/components/ui/Tabs'
-import { formatAmount, formatDate, formatDateTime } from '@/lib/format'
+import { formatAmount, formatDate, formatDateTime, formatNumber } from '@/lib/format'
 import { matches } from '@/lib/text'
 import { ExportButton, ListToolbar } from '../components/ListToolbar'
 import { CancellationCounter } from '../components/partners/badges'
@@ -55,6 +57,21 @@ export function PenaltiesPage() {
 
   const tolerance = (p: PartnerSummary) => p.user.partner?.cancellationTolerance ?? currentSettings().partnerCancellationTolerance
   const atRisk = partners?.filter((p) => p.windowCount >= tolerance(p) && p.user.status !== 'blocked') ?? []
+
+  // Synthèse des annulations et pénalités (données non filtrées)
+  const stats = useMemo(() => {
+    const list = cancellationsQuery.data ?? []
+    return {
+      total: list.length,
+      forceMajeure: list.filter((c) => c.forceMajeure).length,
+      counted: list.filter((c) => c.inWindow && !c.forceMajeure).length,
+      due: list.filter((c) => !c.penaltyWaived && c.penalty > 0).reduce((s, c) => s + c.penalty, 0),
+      waived: list.filter((c) => c.penaltyWaived).length,
+      blocked: partners?.filter((p) => p.user.status === 'blocked').length ?? 0,
+    }
+  }, [cancellationsQuery.data, partners])
+  const showC = (n: number) => (cancellationsQuery.data ? formatNumber(n) : '—')
+  const cancellationsHref = (flag?: string) => `${ADMIN_PATHS.penalties}?tab=cancellations${flag ? `&flag=${flag}` : ''}`
 
   const partnerRows = useMemo(
     () => partners?.filter((p) => matches(filters.q, partnerName(p.user), p.user.email)).sort((a, b) => b.windowCount - a.windowCount),
@@ -158,6 +175,41 @@ export function PenaltiesPage() {
   return (
     <>
       <PageHeader title={t('penalties.title')} subtitle={t('penalties.subtitle', { months, tolerance: currentSettings().partnerCancellationTolerance })} />
+      <StatGrid>
+        <StatCard
+          label={t('penalties.stats.total')}
+          value={showC(stats.total)}
+          icon={faCalendarXmark}
+          hint={stats.forceMajeure ? t('penalties.stats.forceMajeureHint', { count: stats.forceMajeure }) : undefined}
+          to={cancellationsHref()}
+          accent="navy"
+        />
+        <StatCard
+          label={t('penalties.stats.counted')}
+          value={showC(stats.counted)}
+          icon={faGaugeHigh}
+          hint={t('penalties.stats.countedHint', { months })}
+          to={cancellationsHref('counted')}
+          accent="turquoise"
+        />
+        <StatCard
+          label={t('penalties.stats.due')}
+          value={cancellationsQuery.data ? formatAmount(stats.due) : '—'}
+          icon={faCoins}
+          hint={stats.waived ? t('penalties.stats.waivedHint', { count: stats.waived }) : undefined}
+          to={cancellationsHref('due')}
+          accent="amber"
+        />
+        <StatCard
+          label={t('penalties.stats.threshold')}
+          value={partners ? formatNumber(atRisk.length) : '—'}
+          icon={faTriangleExclamation}
+          hint={stats.blocked ? t('penalties.stats.blockedHint', { count: stats.blocked }) : undefined}
+          tone={atRisk.length ? 'warning' : 'default'}
+          to={`${ADMIN_PATHS.penalties}?tab=partners`}
+          accent="brand"
+        />
+      </StatGrid>
 
       {atRisk.length > 0 && (
         <Alert tone="warning" className="mb-6" title={t('penalties.thresholdAlert', { count: atRisk.length })}>

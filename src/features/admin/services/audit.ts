@@ -1,4 +1,4 @@
-import { api } from '@/lib/api'
+import { fetchAll } from '@/lib/api'
 import { mockId, mockResponse, USE_MOCKS } from '@/mocks/mock'
 import { auditLogs } from '../mocks'
 import type { Actor, AuditAction, AuditEntry, AuditObjectType } from '../types'
@@ -8,8 +8,7 @@ import type { Actor, AuditAction, AuditEntry, AuditObjectType } from '../types'
 
 export async function fetchAuditLogs(): Promise<AuditEntry[]> {
   if (USE_MOCKS) return mockResponse([...auditLogs].sort((a, b) => b.at.localeCompare(a.at)), 250)
-  const { data } = await api.get<AuditEntry[]>('/audit-logs')
-  return data
+  return fetchAll<AuditEntry>('/admin/audit-logs')
 }
 
 /** Ajoute une entrée au journal de démo (sans effet hors démo : l'API journalise côté serveur) */

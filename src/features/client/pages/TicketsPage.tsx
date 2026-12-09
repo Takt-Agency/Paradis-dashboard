@@ -1,8 +1,8 @@
 import { faCalendarPlus } from '@fortawesome/free-regular-svg-icons'
-import { faLocationDot, faTicket, faXmark } from '@fortawesome/free-solid-svg-icons'
+import { faBan, faCalendarCheck, faClockRotateLeft, faLocationDot, faTicket, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from '@/auth/AuthProvider'
 import { StatusBadge } from '@/components/ui/Badge'
@@ -13,11 +13,12 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { QueryState } from '@/components/ui/QueryState'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { Tabs } from '@/components/ui/Tabs'
 import { useToast } from '@/components/ui/Toast'
 import { cn } from '@/lib/cn'
 import { SITE_URL } from '@/lib/env'
-import { formatAmount, formatDateTime } from '@/lib/format'
+import { formatAmount, formatDateTime, formatNumber } from '@/lib/format'
 import { AmountRows } from '../components/AmountRows'
 import { Cover } from '../components/Cover'
 import { QrCode } from '../components/QrCode'
@@ -40,6 +41,24 @@ export function TicketsPage() {
   const [toCancel, setToCancel] = useState<MyTicket | null>(null)
   const closeCancel = useCallback(() => setToCancel(null), [])
   const query = useQuery({ queryKey: clientKeys.tickets(user.id), queryFn: () => fetchMyTickets(user.id) })
+
+  // Total + répartition par onglet (à venir / passés / annulés), sur tous les billets
+  const stats = useMemo(() => {
+    if (!query.data) return null
+    const now = new Date()
+    const byTab = (k: TicketTab) => query.data.filter((tk) => ticketTab(tk, now) === k)
+    const upcoming = byTab('upcoming')
+    const past = byTab('past')
+    return {
+      total: query.data.length,
+      spent: query.data.filter((tk) => tk.status === 'valid' || tk.status === 'used').reduce((s, tk) => s + tk.total, 0),
+      upcoming: upcoming.length,
+      nextEvent: upcoming.reduce<string | undefined>((min, tk) => (!min || tk.eventStartAt < min ? tk.eventStartAt : min), undefined),
+      past: past.length,
+      used: past.filter((tk) => tk.status === 'used').length,
+      cancelled: byTab('cancelled').length,
+    }
+  }, [query.data])
 
   const cancel = useMutation({
     mutationFn: (id: string) => cancelTicket(user.id, id),
@@ -68,6 +87,30 @@ export function TicketsPage() {
   return (
     <>
       <PageHeader title={t('tickets.title')} subtitle={t('tickets.subtitle')} />
+      <StatGrid>
+        <StatCard
+          label={t('tickets.stats.total')}
+          value={stats ? formatNumber(stats.total) : '—'}
+          icon={faTicket}
+          hint={stats && t('tickets.stats.totalHint', { amount: formatAmount(stats.spent) })}
+          accent="navy"
+        />
+        <StatCard
+          label={t('tickets.stats.upcoming')}
+          value={stats ? formatNumber(stats.upcoming) : '—'}
+          icon={faCalendarCheck}
+          hint={stats && (stats.nextEvent ? t('tickets.stats.nextEvent', { date: formatDateTime(stats.nextEvent) }) : t('tickets.stats.noUpcoming'))}
+          accent="turquoise"
+        />
+        <StatCard
+          label={t('tickets.stats.past')}
+          value={stats ? formatNumber(stats.past) : '—'}
+          icon={faClockRotateLeft}
+          hint={stats && t('tickets.stats.pastHint', { count: stats.used })}
+          accent="amber"
+        />
+        <StatCard label={t('tickets.stats.cancelled')} value={stats ? formatNumber(stats.cancelled) : '—'} icon={faBan} hint={t('tickets.stats.cancelledHint')} accent="brand" />
+      </StatGrid>
       <QueryState query={query} skeleton={<Skeleton className="h-64 w-full rounded-2xl" />}>
         {(list) => {
           const now = new Date()

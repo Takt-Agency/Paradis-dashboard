@@ -8,11 +8,14 @@ export function Menu({
   trigger,
   children,
   align = 'right',
+  up = false,
   className,
 }: {
   trigger: (props: { open: boolean; toggle: () => void }) => ReactNode
   children: (close: () => void) => ReactNode
   align?: 'left' | 'right'
+  /** Ouvre le menu au-dessus du déclencheur */
+  up?: boolean
   className?: string
 }) {
   const [open, setOpen] = useState(false)
@@ -26,13 +29,14 @@ export function Menu({
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: 6, scale: 0.98 }}
+            initial={{ opacity: 0, y: up ? -6 : 6, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.98 }}
+            exit={{ opacity: 0, y: up ? -6 : 6, scale: 0.98 }}
             transition={{ duration: 0.15 }}
             className={cn(
-              'absolute top-full z-40 mt-2 min-w-56 rounded-2xl bg-white p-1.5 shadow-xl ring-1 shadow-navy-700/10 ring-navy-100',
-              align === 'right' ? 'right-0 origin-top-right' : 'left-0 origin-top-left',
+              'absolute z-40 min-w-56 rounded-2xl bg-white p-1.5 shadow-xl ring-1 shadow-navy-700/10 ring-navy-100',
+              up ? 'bottom-full mb-2' : 'top-full mt-2',
+              align === 'right' ? (up ? 'right-0 origin-bottom-right' : 'right-0 origin-top-right') : up ? 'left-0 origin-bottom-left' : 'left-0 origin-top-left',
               className,
             )}
           >

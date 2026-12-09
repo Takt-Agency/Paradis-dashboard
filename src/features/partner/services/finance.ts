@@ -1,5 +1,5 @@
 import type { Claim, Payout } from '@/domain/types'
-import { api } from '@/lib/api'
+import { api, fetchAll } from '@/lib/api'
 import { claims, findUser, payouts } from '@/mocks/db'
 import { mockError, mockId, mockResponse, USE_MOCKS } from '@/mocks/mock'
 import { payoutHistory } from '../mocks'
@@ -11,19 +11,19 @@ export const partnerPayouts = (partnerId: string) => [...payouts, ...payoutHisto
 
 export async function fetchMyPayouts(partnerId: string): Promise<Payout[]> {
   if (USE_MOCKS) return mockResponse(partnerPayouts(partnerId).toSorted((a, b) => b.scheduledAt.localeCompare(a.scheduledAt)))
-  const { data } = await api.get<Payout[]>('/payouts', { params: { beneficiaryId: 'me' } })
-  return data
+  // « En attente de double validation » est affiché comme « programmé » côté partenaire
+  const list = await fetchAll<Omit<Payout, 'status'> & { status: Payout['status'] | 'pendingApproval' }>('/partner/payouts')
+  return list.map((p) => ({ ...p, status: p.status === 'pendingApproval' ? 'scheduled' : p.status }))
 }
 
 export async function fetchForwardedClaims(partnerId: string): Promise<Claim[]> {
   if (USE_MOCKS) return mockResponse(claims.filter((c) => c.partnerId === partnerId).toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt)))
-  const { data } = await api.get<Claim[]>('/claims', { params: { partnerId: 'me' } })
-  return data
+  return fetchAll<Claim>('/partner/claims')
 }
 
 export async function fetchClaim(partnerId: string, id: string): Promise<Claim | null> {
   if (USE_MOCKS) return mockResponse(claims.find((c) => c.id === id && c.partnerId === partnerId) ?? null)
-  const { data } = await api.get<Claim>(`/claims/${id}`)
+  const { data } = await api.get<Claim>(`/partner/claims/${id}`)
   return data
 }
 
@@ -38,5 +38,5 @@ export async function replyToClaim(partnerId: string, id: string, body: string) 
     c.updatedAt = at
     return mockResponse(null)
   }
-  await api.post(`/claims/${id}/messages`, { body })
+  await api.post(`/partner/claims/${id}/messages`, { body })
 }

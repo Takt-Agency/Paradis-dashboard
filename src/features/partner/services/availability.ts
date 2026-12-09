@@ -1,4 +1,4 @@
-import { addDays, eachDayOfInterval, parseISO } from 'date-fns'
+import { addDays, differenceInCalendarDays, eachDayOfInterval, parseISO } from 'date-fns'
 import type { Booking } from '@/domain/types'
 import { api } from '@/lib/api'
 import { bookings, establishments } from '@/mocks/db'
@@ -29,7 +29,11 @@ export async function fetchAvailability(partnerId: string, establishmentId: stri
       .map((b) => ({ bookingId: b.id, reference: b.reference, clientName: b.clientName, checkIn: b.checkIn, checkOut: b.checkOut, status: b.status }))
     return mockResponse({ establishmentId, pricePerNight: e.pricePerNight, capacity: e.capacity, overrides: availabilityOverrides(establishmentId), booked }, 250)
   }
-  const { data } = await api.get<AvailabilityData>('/availabilities', { params: { establishmentId } })
+  // Fenêtre affichée par le calendrier : 2 mois passés → 12 mois à venir (premier type de chambre)
+  const now = new Date()
+  const { data } = await api.get<AvailabilityData>(`/partner/establishments/${establishmentId}/availability`, {
+    params: { from: dayKey(addDays(now, -60)), to: dayKey(addDays(now, 330)) },
+  })
   return data
 }
 
@@ -55,6 +59,7 @@ export async function updateAvailability(partnerId: string, establishmentId: str
     }
     return mockResponse({ changed }, 250)
   }
-  const { data } = await api.put<{ changed: number }>('/availabilities', { establishmentId, ...update })
-  return data
+  // Sans roomTypeId, l'API applique la plage à tous les types de chambre de l'établissement
+  await api.put(`/partner/establishments/${establishmentId}/availability`, update)
+  return { changed: differenceInCalendarDays(parseISO(update.to), parseISO(update.from)) + 1 }
 }

@@ -10,7 +10,7 @@ import { Card } from '@/components/ui/Card'
 import { DataTable, type Column } from '@/components/ui/DataTable'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { StatCard } from '@/components/ui/StatCard'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import type { Payout, PayoutStatus } from '@/domain/types'
 import { formatAmount, formatDate } from '@/lib/format'
 import { usePartnerAccess } from '../hooks/usePartnerAccess'
@@ -94,12 +94,12 @@ export function PayoutsPage() {
           {t('payouts.noMethod')}
         </Alert>
       )}
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <StatGrid>
         <StatCard label={t('payouts.totals.gross')} value={formatAmount(sum(done, 'gross'))} icon={faMoneyBillTrendUp} />
         <StatCard label={t('payouts.totals.penalties')} value={formatAmount(sum(done, 'penalties'))} icon={faMinus} tone={sum(done, 'penalties') ? 'warning' : 'default'} />
         <StatCard label={t('payouts.totals.net')} value={formatAmount(sum(done, 'net'))} icon={faBuildingColumns} />
         <StatCard label={t('payouts.totals.upcoming')} value={formatAmount(sum(upcoming, 'net'))} icon={faClock} hint={t('payouts.totals.upcomingHint', { count: upcoming.length })} />
-      </div>
+      </StatGrid>
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-navy-50 p-4">
           <FilterSelect

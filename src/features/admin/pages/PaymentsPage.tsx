@@ -1,4 +1,16 @@
-import { faArrowsRotate, faCheckDouble, faCodeCompare, faRotateLeft } from '@fortawesome/free-solid-svg-icons'
+import {
+  faArrowsRotate,
+  faCheckDouble,
+  faCodeCompare,
+  faHandHoldingDollar,
+  faHourglassHalf,
+  faMoneyBillTransfer,
+  faMoneyBillWave,
+  faPercent,
+  faRotateLeft,
+  faTriangleExclamation,
+  faUserCheck,
+} from '@fortawesome/free-solid-svg-icons'
 import { useQuery } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
 import { useMemo } from 'react'
@@ -12,7 +24,7 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { DataTable, type Column } from '@/components/ui/DataTable'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { StatCard } from '@/components/ui/StatCard'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { Tabs } from '@/components/ui/Tabs'
 import { formatAmount, formatDate, formatNumber } from '@/lib/format'
 import { matches } from '@/lib/text'
@@ -198,12 +210,12 @@ function PaymentsTab({ rows, loading, filters, setFilter, reset, activeCount }: 
 
   return (
     <>
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label={t('payments.totals.collected')} value={formatAmount(collected)} hint={t('payments.totals.count', { count: settled.length })} />
-        <StatCard label={t('payments.totals.fees')} value={formatAmount(fees)} />
-        <StatCard label={t('payments.totals.refunded')} value={formatAmount(refunded)} />
-        <StatCard label={t('payments.totals.anomalies')} value={formatNumber(anomalies)} tone={anomalies > 0 ? 'danger' : 'default'} hint={t('payments.totals.anomaliesHint')} />
-      </div>
+      <StatGrid>
+        <StatCard label={t('payments.totals.collected')} value={formatAmount(collected)} hint={t('payments.totals.count', { count: settled.length })} icon={faMoneyBillWave} accent="turquoise" />
+        <StatCard label={t('payments.totals.fees')} value={formatAmount(fees)} icon={faPercent} accent="navy" />
+        <StatCard label={t('payments.totals.refunded')} value={formatAmount(refunded)} icon={faRotateLeft} accent="amber" />
+        <StatCard label={t('payments.totals.anomalies')} value={formatNumber(anomalies)} tone={anomalies > 0 ? 'danger' : 'default'} hint={t('payments.totals.anomaliesHint')} icon={faCodeCompare} />
+      </StatGrid>
       <Card>
         <ListToolbar activeCount={activeCount} onReset={reset} actions={<ExportButton onExport={exportCsv} label={t('payments.exportAccounting')} />}>
           <SearchInput value={filters.q} onChange={(v) => setFilter('q', v)} placeholder={t('payments.searchPayments')} />
@@ -316,17 +328,31 @@ function PayoutsTab({ rows, refunds, loading, filters, setFilter, reset, activeC
 
   return (
     <>
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label={t(refunds ? 'payments.totals.refundsDone' : 'payments.totals.payoutsDone')} value={formatAmount(sum(done))} hint={t('payments.totals.count', { count: done?.length ?? 0 })} />
-        <StatCard label={t('payments.totals.upcoming')} value={formatAmount(sum(upcoming))} hint={t('payments.totals.count', { count: upcoming?.length ?? 0 })} />
+      <StatGrid>
+        <StatCard
+          label={t(refunds ? 'payments.totals.refundsDone' : 'payments.totals.payoutsDone')}
+          value={formatAmount(sum(done))}
+          hint={t('payments.totals.count', { count: done?.length ?? 0 })}
+          icon={refunds ? faHandHoldingDollar : faMoneyBillTransfer}
+          accent="turquoise"
+        />
+        <StatCard label={t('payments.totals.upcoming')} value={formatAmount(sum(upcoming))} hint={t('payments.totals.count', { count: upcoming?.length ?? 0 })} icon={faHourglassHalf} accent="navy" />
         <StatCard
           label={t('payments.totals.awaitingApproval')}
           value={formatNumber(waiting?.length ?? 0)}
           hint={formatAmount(sum(waiting))}
           tone={waiting?.length ? 'warning' : 'default'}
+          icon={faUserCheck}
+          accent="amber"
         />
-        <StatCard label={t('payments.totals.failed')} value={formatNumber(failed?.length ?? 0)} hint={formatAmount(sum(failed))} tone={failed?.length ? 'danger' : 'default'} />
-      </div>
+        <StatCard
+          label={t('payments.totals.failed')}
+          value={formatNumber(failed?.length ?? 0)}
+          hint={formatAmount(sum(failed))}
+          tone={failed?.length ? 'danger' : 'default'}
+          icon={faTriangleExclamation}
+        />
+      </StatGrid>
       <Card>
         <ListToolbar activeCount={activeCount} onReset={reset} actions={<ExportButton onExport={exportCsv} label={t('payments.exportAccounting')} />}>
           <SearchInput value={filters.q} onChange={(v) => setFilter('q', v)} placeholder={t('payments.searchPayouts')} />

@@ -23,7 +23,7 @@ export async function fetchPartnerStats(partnerId: string, period: PeriodKey): P
   const now = new Date()
   const from = subDays(now, PERIOD_DAYS[period])
   if (!USE_MOCKS) {
-    const { data } = await api.get<PartnerStats>('/stats/partner', { params: { from: from.toISOString(), to: now.toISOString() } })
+    const { data } = await api.get<PartnerStats>('/partner/stats', { params: { period } })
     return data
   }
   const inPeriod = (iso?: string) => Boolean(iso) && new Date(iso!) >= from && new Date(iso!) <= now

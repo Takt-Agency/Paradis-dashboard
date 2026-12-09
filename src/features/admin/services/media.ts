@@ -1,4 +1,4 @@
-import { api } from '@/lib/api'
+import { api, fetchAll } from '@/lib/api'
 import { mockError, mockResponse, USE_MOCKS } from '@/mocks/mock'
 import { mediaItems, mediaRequirements, type MediaItem, type MediaRequirements } from '../demo/catalog'
 import type { Actor } from '../types'
@@ -6,10 +6,59 @@ import { logAudit } from './audit'
 
 // Modération des photos et vidéos des fiches (CDC §16.3)
 
+/* ---------- API → types de l'écran ---------- */
+
+type ApiMedia = Omit<MediaItem, 'width' | 'height' | 'format' | 'partnerName'> & {
+  name: string
+  width?: number
+  height?: number
+  partnerName?: string
+}
+
+/** Extension du fichier (jpg, png, webp, mp4…) */
+const formatOf = (name: string) => {
+  const ext = name.split('?')[0].split('.').pop()?.toLowerCase() ?? ''
+  return ext === 'jpeg' ? 'jpg' : ext
+}
+
+const toMediaItem = (m: ApiMedia): MediaItem => ({
+  ...m,
+  width: m.width ?? 0,
+  height: m.height ?? 0,
+  format: formatOf(m.name),
+  partnerName: m.partnerName ?? '',
+})
+
+/** Exigences : réglages « media » de l'API (octets, types MIME) ↔ formulaire (Mo, extensions) */
+type ApiMediaSettings = {
+  photoTypes: string[]
+  photoMaxBytes: number
+  photoMinWidth: number
+  photoMinHeight: number
+  videoTypes: string[]
+  videoMaxBytes: number
+  documentTypes: string[]
+  documentMaxBytes: number
+  minPhotosToSubmit: number
+}
+
+const MIME: Record<string, string> = {
+  jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', mp4: 'video/mp4', mov: 'video/quicktime',
+}
+const EXT = Object.fromEntries(Object.entries(MIME).map(([ext, mime]) => [mime, ext]))
+
+const toRequirements = (s: ApiMediaSettings): MediaRequirements => ({
+  minWidth: s.photoMinWidth,
+  minHeight: s.photoMinHeight,
+  formats: [...s.photoTypes, ...s.videoTypes].map((t) => EXT[t] ?? t.split('/').pop() ?? t),
+  maxPhotoMb: Math.round(s.photoMaxBytes / 1_000_000),
+  maxVideoMb: Math.round(s.videoMaxBytes / 1_000_000),
+  minPhotos: s.minPhotosToSubmit,
+})
+
 export async function fetchMedia(): Promise<MediaItem[]> {
   if (USE_MOCKS) return mockResponse([...mediaItems].sort((a, b) => a.uploadedAt.localeCompare(b.uploadedAt)))
-  const { data } = await api.get<MediaItem[]>('/media')
-  return data
+  return (await fetchAll<ApiMedia>('/admin/media')).map(toMediaItem)
 }
 
 export async function approveMedia(vars: { id: string }, actor: Actor) {
@@ -21,7 +70,7 @@ export async function approveMedia(vars: { id: string }, actor: Actor) {
     logAudit(actor, 'mediaApprove', { type: 'media', id: m.id, label: m.ownerLabel })
     return mockResponse(m, 200)
   }
-  await api.post(`/media/${vars.id}/approve`)
+  await api.post(`/admin/media/${vars.id}/approve`)
 }
 
 export async function rejectMedia(vars: { id: string; reason: string }, actor: Actor) {
@@ -33,13 +82,13 @@ export async function rejectMedia(vars: { id: string; reason: string }, actor: A
     logAudit(actor, 'mediaReject', { type: 'media', id: m.id, label: m.ownerLabel }, vars.reason)
     return mockResponse(m, 200)
   }
-  await api.post(`/media/${vars.id}/reject`, { reason: vars.reason })
+  await api.post(`/admin/media/${vars.id}/reject`, { reason: vars.reason })
 }
 
 export async function fetchMediaRequirements(): Promise<MediaRequirements> {
   if (USE_MOCKS) return mockResponse(mediaRequirements, 150)
-  const { data } = await api.get<MediaRequirements>('/settings/media')
-  return data
+  const { data } = await api.get<ApiMediaSettings>('/admin/media-requirements')
+  return toRequirements(data)
 }
 
 export async function saveMediaRequirements(values: MediaRequirements, actor: Actor) {
@@ -48,8 +97,19 @@ export async function saveMediaRequirements(values: MediaRequirements, actor: Ac
     logAudit(actor, 'mediaRequirements', { type: 'settings', id: 'media', label: 'Exigences médias' })
     return mockResponse(mediaRequirements)
   }
-  const { data } = await api.put<MediaRequirements>('/settings/media', values)
-  return data
+  const { data: current } = await api.get<ApiMediaSettings>('/admin/media-requirements')
+  const mimes = values.formats.map((f) => MIME[f.toLowerCase()] ?? f)
+  const { data } = await api.put<ApiMediaSettings>('/admin/media-requirements', {
+    ...current,
+    photoMinWidth: values.minWidth,
+    photoMinHeight: values.minHeight,
+    photoTypes: mimes.filter((m) => m.startsWith('image/')),
+    videoTypes: mimes.filter((m) => m.startsWith('video/')),
+    photoMaxBytes: Math.round(values.maxPhotoMb * 1_000_000),
+    videoMaxBytes: Math.round(values.maxVideoMb * 1_000_000),
+    minPhotosToSubmit: values.minPhotos,
+  })
+  return toRequirements(data)
 }
 
 /** Écarts d'un média par rapport aux exigences (clés i18n `media.issues.*`) */

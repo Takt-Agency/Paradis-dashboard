@@ -1,5 +1,5 @@
 import type { AppNotification } from '@/domain/types'
-import { api } from '@/lib/api'
+import { api, type Paginated } from '@/lib/api'
 import { notifications } from '@/mocks/db'
 import { mockResponse, USE_MOCKS } from '@/mocks/mock'
 
@@ -9,8 +9,8 @@ export async function fetchNotifications(userId: string): Promise<AppNotificatio
     const list = notifications.filter((n) => n.userId === userId).sort((a, b) => b.at.localeCompare(a.at))
     return mockResponse(list, 200)
   }
-  const { data } = await api.get<AppNotification[]>('/notifications')
-  return data
+  const { data } = await api.get<Paginated<AppNotification>>('/me/notifications', { params: { pageSize: 50 } })
+  return data.items
 }
 
 export async function markAllNotificationsRead(userId: string) {
@@ -18,7 +18,7 @@ export async function markAllNotificationsRead(userId: string) {
     notifications.filter((n) => n.userId === userId).forEach((n) => (n.read = true))
     return mockResponse(null, 150)
   }
-  await api.patch('/notifications/read')
+  await api.post('/me/notifications/read-all')
 }
 
 export async function markNotificationRead(id: string) {
@@ -27,5 +27,5 @@ export async function markNotificationRead(id: string) {
     if (n) n.read = true
     return mockResponse(null, 100)
   }
-  await api.patch(`/notifications/${id}/read`)
+  await api.post(`/me/notifications/${id}/read`)
 }

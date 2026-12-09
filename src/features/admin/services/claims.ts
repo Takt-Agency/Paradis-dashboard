@@ -1,6 +1,6 @@
 import { canAdmin } from '@/auth/permissions'
 import type { Attachment, Claim, ClaimMessage, ClaimStatus } from '@/domain/types'
-import { api } from '@/lib/api'
+import { api, fetchAll } from '@/lib/api'
 import { formatAmount } from '@/lib/format'
 import { bookings, claims, users } from '@/mocks/db'
 import { mockError, mockId, mockResponse, USE_MOCKS } from '@/mocks/mock'
@@ -26,16 +26,49 @@ export function firstResponse(claim: Claim, now = Date.now()) {
 const find = (id: string) => claims.find((c) => c.id === id)
 const label = (c: Claim) => `${c.number} · ${c.subject}`
 
+/* ---------- Correspondance avec l'API ---------- */
+
+type ApiClaimRow = Omit<Claim, 'messages'> & { firstRespondedAt?: string; messages?: ClaimMessage[] }
+
+/**
+ * La liste de l'API ne contient pas les messages. Le calcul du délai de première réponse (firstResponse)
+ * lit le premier message du support : on le reconstitue à partir de `firstRespondedAt`.
+ */
+const toClaim = (c: ApiClaimRow): Claim => ({
+  ...c,
+  messages:
+    c.messages ??
+    (c.firstRespondedAt ? [{ id: `${c.id}-first`, authorName: '', authorRole: 'support', body: '', attachments: [], at: c.firstRespondedAt }] : []),
+})
+
+/** Remboursable par réclamation (réservation liée : total payé moins déjà remboursé), chargé avec le dossier */
+const refundables = new Map<string, { reference: string; max: number; paymentId: string }>()
+
+async function loadRefundable(c: Claim) {
+  refundables.delete(c.id)
+  if (c.related?.kind !== 'booking') return
+  try {
+    const { data } = await api.get<{ reference: string; payments: { id: string; amount: number; refundedAmount: number; status: string }[] }>(`/admin/bookings/${c.related.id}`)
+    const paid = data.payments.filter((p) => p.status === 'paid' || p.status === 'partiallyRefunded')
+    const best = paid.sort((a, b) => b.amount - b.refundedAmount - (a.amount - a.refundedAmount))[0]
+    if (best && best.amount - best.refundedAmount > 0) refundables.set(c.id, { reference: data.reference, max: best.amount - best.refundedAmount, paymentId: best.id })
+  } catch {
+    // Pas d'accès aux réservations : pas de remboursement proposé depuis la réclamation
+  }
+}
+
 export async function fetchClaims(): Promise<Claim[]> {
   if (USE_MOCKS) return mockResponse([...claims].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), 250)
-  const { data } = await api.get<Claim[]>('/claims')
-  return data
+  const rows = await fetchAll<ApiClaimRow>('/admin/claims')
+  return rows.map(toClaim)
 }
 
 export async function fetchClaim(id: string): Promise<Claim | null> {
   if (USE_MOCKS) return mockResponse(find(id) ?? null, 200)
-  const { data } = await api.get<Claim>(`/claims/${id}`)
-  return data
+  const { data } = await api.get<ApiClaimRow>(`/admin/claims/${id}`)
+  const claim = toClaim(data)
+  await loadRefundable(claim)
+  return claim
 }
 
 /** Agents pouvant traiter les réclamations (rôle avec « gérer » sur le module) */
@@ -44,12 +77,16 @@ export async function fetchAgents(): Promise<{ id: string; name: string }[]> {
     const agents = users.filter((u) => u.status === 'active' && canAdmin(u, 'claims', 'manage')).map((u) => ({ id: u.id, name: `${u.firstName} ${u.lastName}` }))
     return mockResponse(agents, 150)
   }
-  const { data } = await api.get<{ id: string; name: string }[]>('/claims/agents')
-  return data
+  const { data } = await api.get<{ id: string; name: string }[]>('/admin/agents')
+  return data.map(({ id, name }) => ({ id, name }))
 }
 
 /** Montant remboursable lié à la réclamation (total de la réservation rattachée, moins ce qui est déjà remboursé) */
 export function refundableFor(claim: Claim) {
+  if (!USE_MOCKS) {
+    const r = refundables.get(claim.id)
+    return r ? { reference: r.reference, max: r.max } : undefined
+  }
   if (claim.related?.kind !== 'booking') return undefined
   const b = bookings.find((x) => x.id === claim.related?.id)
   if (!b || b.paymentStatus === 'pending' || b.paymentStatus === 'failed') return undefined
@@ -75,8 +112,9 @@ export async function replyClaim(input: { id: string; body: string; attachments:
     notifyClient(c)
     return mockResponse(c)
   }
-  const { data } = await api.post<Claim>(`/claims/${input.id}/messages`, input)
-  return data
+  // Pièces jointes : l'API attend des envois préalables (/uploads) — non branché ici, seul le texte part
+  const { data } = await api.post<ApiClaimRow>(`/admin/claims/${input.id}/messages`, { body: input.body })
+  return toClaim(data)
 }
 
 export async function requestClaimInfo(input: { id: string; body: string }, actor: Actor): Promise<Claim> {
@@ -89,8 +127,8 @@ export async function requestClaimInfo(input: { id: string; body: string }, acto
     notifyClient(c)
     return mockResponse(c)
   }
-  const { data } = await api.post<Claim>(`/claims/${input.id}/messages`, { ...input, requestInfo: true })
-  return data
+  const { data } = await api.post<ApiClaimRow>(`/admin/claims/${input.id}/request-info`, { body: input.body })
+  return toClaim(data)
 }
 
 export async function assignClaim(input: { id: string; agentName: string }, actor: Actor): Promise<Claim> {
@@ -103,8 +141,10 @@ export async function assignClaim(input: { id: string; agentName: string }, acto
     logAudit(actor, 'claimAssign', { type: 'claim', id: c.id, label: label(c) }, input.agentName)
     return mockResponse(c)
   }
-  const { data } = await api.post<Claim>(`/claims/${input.id}/assign`, input)
-  return data
+  const agents = await fetchAgents()
+  const agent = agents.find((a) => a.name === input.agentName)
+  const { data } = await api.post<ApiClaimRow>(`/admin/claims/${input.id}/assign`, { assigneeId: agent?.id ?? null })
+  return toClaim(data)
 }
 
 export async function forwardClaim(input: { id: string; note: string }, actor: Actor): Promise<Claim> {
@@ -117,8 +157,8 @@ export async function forwardClaim(input: { id: string; note: string }, actor: A
     notifyUser(c.partnerId, 'claims.notify.forwarded', { number: c.number }, '/espace-partenaire/reclamations')
     return mockResponse(c)
   }
-  const { data } = await api.post<Claim>(`/claims/${input.id}/forward`, input)
-  return data
+  const { data } = await api.post<ApiClaimRow>(`/admin/claims/${input.id}/forward`, { note: input.note })
+  return toClaim(data)
 }
 
 export type RefundMode = 'none' | 'full' | 'partial'
@@ -146,8 +186,14 @@ export async function resolveClaim(input: ResolveInput, actor: Actor): Promise<C
     notifyClient(c)
     return mockResponse(c)
   }
-  const { data } = await api.post<Claim>(`/claims/${input.id}/resolve`, input)
-  return data
+  const r = refundables.get(input.id)
+  const amount = !r || input.refundMode === 'none' ? 0 : input.refundMode === 'full' ? r.max : Math.min(Math.round(input.refundAmount), r.max)
+  const resolution = [input.response.trim(), input.gesture.trim()].filter(Boolean).join('\n\n')
+  const { data } = await api.post<ApiClaimRow>(`/admin/claims/${input.id}/resolve`, {
+    resolution,
+    ...(r && amount > 0 ? { refund: { paymentId: r.paymentId, amount } } : {}),
+  })
+  return toClaim(data)
 }
 
 /** Clôture ou rejet motivé */
@@ -161,6 +207,6 @@ export async function closeClaim(input: { id: string; reason: string; reject: bo
     notifyClient(c)
     return mockResponse(c)
   }
-  const { data } = await api.post<Claim>(`/claims/${input.id}/${input.reject ? 'reject' : 'close'}`, { reason: input.reason })
-  return data
+  const { data } = await api.post<ApiClaimRow>(`/admin/claims/${input.id}/${input.reject ? 'reject' : 'close'}`, { reason: input.reason })
+  return toClaim(data)
 }

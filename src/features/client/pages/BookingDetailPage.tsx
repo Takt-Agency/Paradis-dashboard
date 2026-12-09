@@ -30,6 +30,7 @@ import { downloadFile } from '../lib/download'
 import { useNow } from '../lib/useNow'
 import { CLIENT_PATHS } from '../nav'
 import { cancelBooking, fetchBooking, payBooking, quoteBookingCancel } from '../services/bookings'
+import type { PaymentDetails } from '../services/rentals'
 import { clientKeys, notificationsKey } from '../services/keys'
 import { fetchRefundMethod } from '../services/profile'
 
@@ -111,7 +112,7 @@ function BookingDetail({ booking: b }: { booking: Booking }) {
   }
 
   const pay = useMutation({
-    mutationFn: (method: 'mobileMoney' | 'card') => payBooking(user.id, b.id, { method }),
+    mutationFn: (details: PaymentDetails) => payBooking(user.id, b.id, details),
     onSuccess: () => {
       refresh()
       toast.success(t('bookingDetail.paidToast'))
@@ -304,7 +305,7 @@ function BookingDetail({ booking: b }: { booking: Booking }) {
         ]}
         total={b.total}
         defaultPhone={user.phone}
-        onPay={(details) => pay.mutateAsync(details.method)}
+        onPay={(details) => pay.mutateAsync(details)}
       />
     </>
   )

@@ -1,6 +1,6 @@
 import { differenceInCalendarDays, parseISO } from 'date-fns'
 import type { Booking, BookingStatus, Establishment } from '@/domain/types'
-import { api } from '@/lib/api'
+import { api, fetchAll } from '@/lib/api'
 import { bookings, establishments, payments } from '@/mocks/db'
 import { mockError, mockResponse, USE_MOCKS } from '@/mocks/mock'
 import { CLIENT_LINKS, createRefundPayout, notifyUser } from '../demo/operations'
@@ -22,18 +22,26 @@ export const nightsOf = (b: Pick<Booking, 'checkIn' | 'checkOut'>) => Math.max(1
 export const cancellationOrigin = (b: Booking) => b.cancellation?.by
 
 const label = (b: Booking) => `${b.reference} · ${b.establishmentName}`
+
+/** Date locale du Bénin (yyyy-MM-dd) d'un instant ISO — format attendu par l'API pour les séjours */
+const beninDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Porto-Novo' })
+
+/** Paiement expiré (délai dépassé) : affiché comme échoué, statut inconnu des écrans */
+const toBooking = (b: Booking): Booking => ((b.paymentStatus as string) === 'expired' ? { ...b, paymentStatus: 'failed' } : b)
+
+/** Chambre retenue pour chaque établissement proposé au relogement (l'API attend un type de chambre) */
+const rehousingRoom = new Map<string, string>()
 const find = (id: string) => bookings.find((b) => b.id === id)
 
 export async function fetchBookings(): Promise<Booking[]> {
   if (USE_MOCKS) return mockResponse([...bookings].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), 250)
-  const { data } = await api.get<Booking[]>('/bookings')
-  return data
+  return (await fetchAll<Booking>('/admin/bookings', { sort: '-createdAt' })).map(toBooking)
 }
 
 export async function fetchBooking(id: string): Promise<Booking | null> {
   if (USE_MOCKS) return mockResponse(find(id) ?? null, 200)
-  const { data } = await api.get<Booking>(`/bookings/${id}`)
-  return data
+  const { data } = await api.get<Booking>(`/admin/bookings/${id}`)
+  return toBooking(data)
 }
 
 /** Nouveau montant si les dates / voyageurs changent (prix par nuit conservé) */
@@ -56,8 +64,13 @@ export async function modifyBooking(input: ModifyInput, actor: Actor): Promise<B
     notifyUser(b.clientId, 'bookings.notify.modified', { reference: b.reference }, CLIENT_LINKS.booking(b.id))
     return mockResponse(b)
   }
-  const { data } = await api.post<Booking>(`/bookings/${input.id}/modify`, input)
-  return data
+  const { data } = await api.post<{ booking: Booking }>(`/admin/bookings/${input.id}/modify`, {
+    checkIn: beninDay(input.checkIn),
+    checkOut: beninDay(input.checkOut),
+    guests: input.guests,
+    note: input.reason,
+  })
+  return toBooking(data.booking)
 }
 
 export type CancelInput = { id: string; motive: CancelMotive; reason: string; refundAmount: number }
@@ -89,8 +102,14 @@ export async function cancelBooking(input: CancelInput, actor: Actor): Promise<B
     notifyUser(b.clientId, 'bookings.notify.cancelled', { reference: b.reference }, CLIENT_LINKS.booking(b.id))
     return mockResponse(b)
   }
-  const { data } = await api.post<Booking>(`/bookings/${input.id}/cancel`, input)
-  return data
+  const { data } = await api.post<{ booking: Booking }>(`/admin/bookings/${input.id}/cancel`, {
+    reason: input.reason,
+    refundAmount: Math.max(0, Math.round(input.refundAmount)),
+    forceMajeure: input.motive === 'forceMajeure',
+    // Partenaire bloqué : l'annulation lui est imputée (pénalité selon les règles de la réservation)
+    chargePartner: input.motive === 'partnerBlocked',
+  })
+  return toBooking(data.booking)
 }
 
 /** Établissements équivalents disponibles : même ville, validés, capacité suffisante (démo) */
@@ -103,8 +122,39 @@ export async function fetchRehousingOptions(id: string): Promise<Establishment[]
     )
     return mockResponse(options, 250)
   }
-  const { data } = await api.get<Establishment[]>(`/bookings/${id}/rehousing-options`)
-  return data
+  type Option = {
+    establishmentId: string
+    name: string
+    city: string
+    category: Establishment['category']
+    coverUrl?: string
+    roomTypes: { id: string; name: string; capacity: number; available: number; stayAmount: number }[]
+  }
+  const [{ data }, booking] = await Promise.all([
+    api.get<{ options: Option[] }>(`/admin/bookings/${id}/rehousing-options`),
+    fetchBooking(id),
+  ])
+  const nights = booking ? nightsOf(booking) : 1
+  return data.options.map((o) => {
+    // Chambre la moins chère disponible pour le séjour
+    const room = [...o.roomTypes].sort((a, b) => a.stayAmount - b.stayAmount)[0]
+    rehousingRoom.set(o.establishmentId, room.id)
+    return {
+      id: o.establishmentId,
+      name: o.name,
+      category: o.category,
+      city: o.city,
+      coverUrl: o.coverUrl,
+      photoCount: 0,
+      videoCount: 0,
+      pricePerNight: Math.round(room.stayAmount / nights),
+      capacity: room.capacity,
+      status: 'approved',
+      partnerId: '',
+      partnerName: '',
+      updatedAt: new Date().toISOString(),
+    }
+  })
 }
 
 export async function rehouseBooking(input: { id: string; establishmentId: string; reason: string }, actor: Actor): Promise<Booking> {
@@ -125,6 +175,8 @@ export async function rehouseBooking(input: { id: string; establishmentId: strin
     notifyUser(b.clientId, 'bookings.notify.rehoused', { reference: b.reference, name: target.name }, CLIENT_LINKS.booking(b.id))
     return mockResponse(b)
   }
-  const { data } = await api.post<Booking>(`/bookings/${input.id}/rehouse`, input)
+  const roomTypeId = rehousingRoom.get(input.establishmentId)
+  if (!roomTypeId) throw Object.assign(new Error('notFound'), { code: 'notFound' })
+  const { data } = await api.post<Booking>(`/admin/bookings/${input.id}/rehouse`, { establishmentId: input.establishmentId, roomTypeId, reason: input.reason })
   return data
 }

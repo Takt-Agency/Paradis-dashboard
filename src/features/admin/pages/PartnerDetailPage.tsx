@@ -143,7 +143,7 @@ function PartnerView({ data }: { data: PartnerDetail }) {
                 {t('partners.actions.validate')}
               </Button>
             )}
-            {(user.status === 'active' || user.status === 'pending') && can('partners', 'manage') && (
+            {user.status === 'active' && can('partners', 'manage') && (
               <Button variant="danger" icon={faBan} onClick={() => blockDialog.open(true)}>
                 {t('partners.actions.block')}
               </Button>

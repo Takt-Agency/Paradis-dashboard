@@ -1,3 +1,4 @@
+import { faCalendarCheck, faCalendarXmark, faCircleCheck, faHourglassHalf } from '@fortawesome/free-solid-svg-icons'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -9,9 +10,10 @@ import { Card } from '@/components/ui/Card'
 import type { Column } from '@/components/ui/DataTable'
 import { DataTable } from '@/components/ui/DataTable'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import type { Booking } from '@/domain/types'
 import { cn } from '@/lib/cn'
-import { formatAmount, formatDate, formatDateRange } from '@/lib/format'
+import { formatAmount, formatDate, formatDateRange, formatNumber } from '@/lib/format'
 import { matches } from '@/lib/text'
 import { ExportButton, ListToolbar } from '../components/ListToolbar'
 import { TextCell, ThumbCell } from '../components/Thumb'
@@ -34,6 +36,24 @@ export function BookingsPage() {
     query.data?.forEach((b) => map.set(b.establishmentId, b.establishmentName))
     return [{ value: '', label: t('bookings.filters.allEstablishments') }, ...[...map].map(([value, label]) => ({ value, label }))]
   }, [query.data, t])
+
+  // Répartition par statut et montants (données non filtrées)
+  const stats = useMemo(() => {
+    const list = query.data ?? []
+    const pending = list.filter((b) => b.status === 'pending')
+    const cancelled = list.filter((b) => b.cancellation)
+    return {
+      total: list.length,
+      collected: list.filter((b) => b.paymentStatus === 'paid' || b.paymentStatus === 'partiallyRefunded').reduce((s, b) => s + b.total, 0),
+      confirmed: list.filter((b) => b.status === 'confirmed').length,
+      completed: list.filter((b) => b.status === 'completed').length,
+      pending: pending.length,
+      pendingAmount: pending.reduce((s, b) => s + b.total, 0),
+      cancelled: cancelled.length,
+      byPartner: cancelled.filter((b) => b.cancellation?.by === 'partner').length,
+    }
+  }, [query.data])
+  const show = (n: number) => (query.data ? formatNumber(n) : '—')
 
   const rows = useMemo(
     () =>
@@ -95,6 +115,40 @@ export function BookingsPage() {
   return (
     <>
       <PageHeader title={t('bookings.title')} subtitle={t('bookings.subtitle')} />
+      <StatGrid>
+        <StatCard
+          label={t('bookings.stats.total')}
+          value={show(stats.total)}
+          icon={faCalendarCheck}
+          hint={query.data ? t('bookings.stats.collectedHint', { amount: formatAmount(stats.collected) }) : undefined}
+          to={ADMIN_PATHS.bookings}
+          accent="navy"
+        />
+        <StatCard
+          label={t('bookings.stats.confirmed')}
+          value={show(stats.confirmed)}
+          icon={faCircleCheck}
+          hint={stats.completed ? t('bookings.stats.completedHint', { count: stats.completed }) : undefined}
+          to={`${ADMIN_PATHS.bookings}?status=confirmed`}
+          accent="turquoise"
+        />
+        <StatCard
+          label={t('bookings.stats.pending')}
+          value={show(stats.pending)}
+          icon={faHourglassHalf}
+          hint={stats.pending ? t('bookings.stats.pendingHint', { amount: formatAmount(stats.pendingAmount) }) : undefined}
+          tone={stats.pending ? 'warning' : 'default'}
+          to={`${ADMIN_PATHS.bookings}?status=pending`}
+          accent="amber"
+        />
+        <StatCard
+          label={t('bookings.stats.cancelled')}
+          value={show(stats.cancelled)}
+          icon={faCalendarXmark}
+          hint={stats.byPartner ? t('bookings.stats.partnerHint', { count: stats.byPartner }) : undefined}
+          accent="brand"
+        />
+      </StatGrid>
       <Card>
         <ListToolbar activeCount={activeCount} onReset={reset} actions={<ExportButton onExport={exportCsv} />}>
           <SearchInput value={filters.q} onChange={(v) => setFilter('q', v)} placeholder={t('bookings.searchPlaceholder')} />

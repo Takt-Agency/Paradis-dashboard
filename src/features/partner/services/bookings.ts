@@ -1,6 +1,6 @@
 import type { Booking, PartnerCancellation } from '@/domain/types'
 import { RULES } from '@/domain/rules'
-import { api } from '@/lib/api'
+import { api, fetchAll } from '@/lib/api'
 import { formatAmount, hoursUntil } from '@/lib/format'
 import { bookings, establishments, findUser, partnerCancellations, payouts } from '@/mocks/db'
 import { mockError, mockId, mockResponse, USE_MOCKS } from '@/mocks/mock'
@@ -14,13 +14,12 @@ export async function fetchMyBookings(partnerId: string): Promise<Booking[]> {
     const list = bookings.filter((b) => b.partnerId === partnerId).toSorted((a, b) => b.checkIn.localeCompare(a.checkIn))
     return mockResponse(list)
   }
-  const { data } = await api.get<Booking[]>('/bookings', { params: { partnerId: 'me' } })
-  return data
+  return fetchAll<Booking>('/partner/bookings', { sort: '-checkIn' })
 }
 
 export async function fetchBooking(partnerId: string, id: string): Promise<Booking | null> {
   if (USE_MOCKS) return mockResponse(bookings.find((b) => b.id === id && b.partnerId === partnerId) ?? null)
-  const { data } = await api.get<Booking>(`/bookings/${id}`)
+  const { data } = await api.get<Booking>(`/partner/bookings/${id}`)
   return data
 }
 
@@ -80,8 +79,9 @@ export async function cancelBooking(partnerId: string, bookingId: string, reason
     pushDemoNotification(b.clientId, 'bookingCancelledForClient', { reference: b.reference, name: b.establishmentName, amount: formatAmount(b.total) })
     return mockResponse({ count, tolerance, blocked })
   }
-  const { data } = await api.post<CancelResult>(`/bookings/${bookingId}/cancel`, { reason })
-  return data
+  const { data } = await api.post<{ blocked: boolean }>(`/partner/bookings/${bookingId}/cancel`, { reason })
+  const { data: summary } = await api.get<CancellationsSummary>('/partner/cancellations')
+  return { count: summary.count, tolerance: summary.tolerance, blocked: data.blocked }
 }
 
 export type CancellationsSummary = { items: PartnerCancellation[]; count: number; tolerance: number; windowMonths: number }
@@ -97,6 +97,6 @@ export async function fetchMyCancellations(partnerId: string): Promise<Cancellat
       windowMonths: RULES.partnerCancellationWindowMonths,
     })
   }
-  const { data } = await api.get<CancellationsSummary>('/partners/me/cancellations')
+  const { data } = await api.get<CancellationsSummary>('/partner/cancellations')
   return data
 }

@@ -1,4 +1,4 @@
-import { api } from '@/lib/api'
+import { api, fetchAll } from '@/lib/api'
 import { mockError, mockId, mockResponse, USE_MOCKS } from '@/mocks/mock'
 import {
   assistantSettings,
@@ -19,8 +19,7 @@ import { logAudit } from './audit'
 
 export async function fetchConversations(): Promise<Conversation[]> {
   if (USE_MOCKS) return mockResponse([...conversations].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), 250)
-  const { data } = await api.get<Conversation[]>('/assistant/conversations')
-  return data
+  return fetchAll<Conversation>('/admin/assistant/conversations')
 }
 
 /** Un agent reprend une conversation transférée */
@@ -35,7 +34,7 @@ export async function takeOverConversation(id: string, actor: Actor): Promise<Co
     logAudit(actor, 'assistantTakeover', { type: 'conversation', id, label: c.visitorName })
     return mockResponse(c)
   }
-  const { data } = await api.post<Conversation>(`/assistant/conversations/${id}/takeover`)
+  const { data } = await api.post<Conversation>(`/admin/assistant/conversations/${id}/take-over`)
   return data
 }
 
@@ -51,7 +50,7 @@ export async function replyConversation({ id, body }: { id: string; body: string
     logAudit(actor, 'assistantReply', { type: 'conversation', id, label: c.visitorName })
     return mockResponse(c)
   }
-  const { data } = await api.post<Conversation>(`/assistant/conversations/${id}/messages`, { body })
+  const { data } = await api.post<Conversation>(`/admin/assistant/conversations/${id}/messages`, { body })
   return data
 }
 
@@ -64,7 +63,7 @@ export async function closeConversation(id: string, actor: Actor): Promise<Conve
     logAudit(actor, 'assistantClose', { type: 'conversation', id, label: c.visitorName })
     return mockResponse(c)
   }
-  const { data } = await api.post<Conversation>(`/assistant/conversations/${id}/close`)
+  const { data } = await api.post<Conversation>(`/admin/assistant/conversations/${id}/close`)
   return data
 }
 
@@ -72,14 +71,14 @@ export async function closeConversation(id: string, actor: Actor): Promise<Conve
 
 export async function fetchUnanswered(): Promise<UnansweredQuestion[]> {
   if (USE_MOCKS) return mockResponse([...unansweredQuestions].sort((a, b) => b.occurrences - a.occurrences), 200)
-  const { data } = await api.get<UnansweredQuestion[]>('/assistant/unanswered')
-  return data
+  // Questions encore ouvertes, les plus fréquentes d'abord
+  const rows = await fetchAll<UnansweredQuestion & { resolved?: boolean }>('/admin/assistant/unanswered')
+  return rows.filter((q) => !q.resolved).sort((a, b) => b.occurrences - a.occurrences)
 }
 
 export async function fetchKnowledge(): Promise<KnowledgeArticle[]> {
   if (USE_MOCKS) return mockResponse([...knowledgeArticles].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), 200)
-  const { data } = await api.get<KnowledgeArticle[]>('/assistant/knowledge')
-  return data
+  return fetchAll<KnowledgeArticle>('/admin/assistant/knowledge')
 }
 
 export type KnowledgeInput = Omit<KnowledgeArticle, 'id' | 'updatedAt'> & { id?: string; /** Question sans réponse traitée par cet article */ fromQuestionId?: string }
@@ -102,8 +101,8 @@ export async function saveKnowledge({ fromQuestionId, ...input }: KnowledgeInput
     return mockResponse(article)
   }
   const { data } = input.id
-    ? await api.put<KnowledgeArticle>(`/assistant/knowledge/${input.id}`, input)
-    : await api.post<KnowledgeArticle>('/assistant/knowledge', { ...input, fromQuestionId })
+    ? await api.patch<KnowledgeArticle>(`/admin/assistant/knowledge/${input.id}`, { category: input.category, question: input.question, answer: input.answer, published: input.published })
+    : await api.post<KnowledgeArticle>('/admin/assistant/knowledge', { category: input.category, question: input.question, answer: input.answer, published: input.published, fromQuestionId })
   return data
 }
 
@@ -115,14 +114,14 @@ export async function deleteKnowledge(id: string, actor: Actor) {
     logAudit(actor, 'knowledgeDelete', { type: 'knowledge', id, label: removed.question.fr || removed.question.en })
     return mockResponse(null)
   }
-  await api.delete(`/assistant/knowledge/${id}`)
+  await api.delete(`/admin/assistant/knowledge/${id}`)
 }
 
 /* ---------- Paramètres ---------- */
 
 export async function fetchAssistantSettings(): Promise<AssistantSettings> {
   if (USE_MOCKS) return mockResponse(assistantSettings, 200)
-  const { data } = await api.get<AssistantSettings>('/assistant/settings')
+  const { data } = await api.get<AssistantSettings>('/admin/assistant/settings')
   return data
 }
 
@@ -132,7 +131,7 @@ export async function saveAssistantSettings(values: AssistantSettings, actor: Ac
     logAudit(actor, 'assistantSettings', { type: 'settings', id: 'assistant', label: 'Assistant IA' })
     return mockResponse(assistantSettings)
   }
-  const { data } = await api.put<AssistantSettings>('/assistant/settings', values)
+  const { data } = await api.put<AssistantSettings>('/admin/assistant/settings', values)
   return data
 }
 
@@ -161,6 +160,6 @@ export async function fetchAssistantInsights(): Promise<AssistantInsights> {
     const rate = (x: Totals) => (x.conversations ? x.aiResolved / x.conversations : 0)
     return mockResponse({ current, previous, resolutionRate: rate(current), previousResolutionRate: rate(previous), topQuestions }, 250)
   }
-  const { data } = await api.get<AssistantInsights>('/assistant/insights')
+  const { data } = await api.get<AssistantInsights>('/admin/assistant/insights')
   return data
 }
