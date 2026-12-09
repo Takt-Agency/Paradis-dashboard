@@ -12,10 +12,10 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { QueryState } from '@/components/ui/QueryState'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { StatCard } from '@/components/ui/StatCard'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { SITE_URL } from '@/lib/env'
 import { formatAmount, formatDate, formatDateTime } from '@/lib/format'
-import { formatPeriod, RentSchedule, SignButton, useDownloadReceipt, useLeaseActions } from '../components/RentalBlocks'
+import { ContractButton, formatPeriod, RentSchedule, SignButton, useDownloadReceipt, useLeaseActions } from '../components/RentalBlocks'
 import { CLIENT_PATHS } from '../nav'
 import { clientKeys } from '../services/keys'
 import { canSign, fetchMyRentals } from '../services/rentals'
@@ -63,17 +63,18 @@ export function RentalsPage() {
           return (
             <div className="space-y-6">
               {active && (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  <StatCard label={t('rentals.monthly')} value={formatAmount(active.rent + active.charges)} icon={faHouseChimney} hint={active.listingTitle} />
+                <StatGrid className="mb-0 xl:grid-cols-3">
+                  <StatCard label={t('rentals.monthly')} value={formatAmount(active.rent + active.charges)} icon={faHouseChimney} hint={active.listingTitle} accent="navy" />
                   <StatCard
                     label={t('rentals.nextDue')}
                     value={nextRent ? formatAmount(nextRent.amount + nextRent.serviceFee) : '—'}
                     icon={faCalendar}
+                    accent="turquoise"
                     tone={nextRent?.status === 'due' || nextRent?.status === 'late' ? 'warning' : 'default'}
                     hint={nextRent ? t('rentals.dueOn', { date: formatDate(nextRent.dueDate) }) : undefined}
                   />
-                  <StatCard label={t('rentals.deposit')} value={formatAmount(active.deposit)} icon={faShieldHalved} hint={t('rentals.depositHeld')} />
-                </div>
+                  <StatCard label={t('rentals.deposit')} value={formatAmount(active.deposit)} icon={faShieldHalved} hint={t('rentals.depositHeld')} accent="brand" />
+                </StatGrid>
               )}
 
               <Card>
@@ -96,13 +97,15 @@ export function RentalsPage() {
                             <p className="text-sm text-navy-400">
                               {formatDate(l.startDate)} – {formatDate(l.endDate)} · {t('rentals.perMonth', { amount: formatAmount(l.rent + l.charges) })}
                             </p>
+                            {l.termination && <p className="mt-0.5 text-sm font-medium text-amber-700">{t('rentals.termination.short', { date: formatDate(l.termination.effectiveDate) })}</p>}
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
                             <StatusBadge family="signature" status={l.signatureStatus} />
                             <StatusBadge family="lease" status={l.status} />
                           </div>
-                          <div className="flex gap-2">
+                          <div className="flex flex-wrap gap-2">
                             {canSign(l) && <SignButton lease={l} onSign={openSign} />}
+                            {l.signatureStatus !== 'toSign' && <ContractButton lease={l} />}
                             <Button to={CLIENT_PATHS.lease(l.id)} size="sm" variant="outline" iconRight={faChevronRight}>
                               {t('common:actions.view')}
                             </Button>

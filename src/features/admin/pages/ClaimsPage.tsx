@@ -1,7 +1,6 @@
-import { faStopwatch } from '@fortawesome/free-solid-svg-icons'
+import { faCircleCheck, faEnvelopeOpenText, faLifeRing, faStopwatch } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { useQuery } from '@tanstack/react-query'
-import { useMemo } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { FilterSelect } from '@/components/forms/inputs'
 import { SearchInput } from '@/components/forms/SearchInput'
@@ -11,69 +10,61 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { DataTable, type Column } from '@/components/ui/DataTable'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import type { Claim } from '@/domain/types'
-import { formatRelative } from '@/lib/format'
-import { matches } from '@/lib/text'
+import { useListParams } from '@/hooks/useListParams'
+import { formatNumber, formatRelative } from '@/lib/format'
 import { ExportButton, ListToolbar } from '../components/ListToolbar'
 import { TextCell } from '../components/Thumb'
-import { ADMIN_QK, useUrlFilters } from '../hooks'
+import { ADMIN_QK } from '../hooks'
 import { ADMIN_PATHS } from '../nav'
-import { fetchAgents, fetchClaims, firstResponse } from '../services/claims'
+import { fetchAgents, fetchClaimsFiltered, fetchClaimsPage, fetchClaimsSummary, firstResponse } from '../services/claims'
 import { currentSettings } from '../services/settings'
 import { datedName, downloadCsv } from '../utils/csv'
-import { hoursSince, keyOptions, statusOptions } from '../utils/options'
+import { keyOptions, statusOptions } from '../utils/options'
 
 const CATEGORIES = ['stay', 'payment', 'refund', 'event', 'rental', 'partnerBehaviour', 'other'] as const
 const PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const
-const AGES = ['lt24', '24to48', 'gt48'] as const
-const PRIORITY_RANK = { low: 0, normal: 1, high: 2, urgent: 3 }
-
-const ageMatches = (age: string, hours: number) =>
-  !age || (age === 'lt24' && hours < 24) || (age === '24to48' && hours >= 24 && hours <= 48) || (age === 'gt48' && hours > 48)
-
-// File des réclamations : filtres, ancienneté, alerte de première réponse > 48 h (CDC §16.5)
+// File des réclamations paginée par l'API : filtres dans l'URL, alerte de première réponse > 48 h (CDC §16.5)
 export function ClaimsPage() {
   const { t } = useTranslation('admin')
-  const query = useQuery({ queryKey: [ADMIN_QK, 'claims'], queryFn: fetchClaims })
+  const list = useListParams({ filters: { status: '', category: '', priority: '', assigneeId: '', overdue: '' } })
+  const { filters, q, setFilter, setQ, reset, activeCount } = list
+  const query = useQuery({ queryKey: [ADMIN_QK, 'claims', list.params], queryFn: () => fetchClaimsPage(list.params), placeholderData: keepPreviousData })
+  const rows = query.data?.items
   const agents = useQuery({ queryKey: [ADMIN_QK, 'claims', 'agents'], queryFn: fetchAgents })
-  const { filters, setFilter, reset, activeCount } = useUrlFilters({ q: '', status: '', category: '', priority: '', agent: '', age: '', overdue: '' })
 
-  const overdueCount = query.data?.filter((c) => firstResponse(c).overdue).length ?? 0
+  // Répartition de la file (données non filtrées)
+  const summary = useQuery({ queryKey: [ADMIN_QK, 'claims', 'summary'], queryFn: fetchClaimsSummary })
+  const s = summary.data
+  const overdueCount = s?.overdue ?? 0
   const limit = currentSettings().claimFirstResponseHours
-
-  const rows = useMemo(
-    () =>
-      query.data?.filter((c) => {
-        const agentOk = !filters.agent || (filters.agent === 'none' ? !c.assigneeName : c.assigneeName === filters.agent)
-        return (
-          matches(filters.q, c.number, c.subject, c.clientName, c.related?.label) &&
-          (!filters.status || c.status === filters.status) &&
-          (!filters.category || c.category === filters.category) &&
-          (!filters.priority || c.priority === filters.priority) &&
-          agentOk &&
-          ageMatches(filters.age, hoursSince(c.createdAt)) &&
-          (filters.overdue !== '1' || firstResponse(c).overdue)
-        )
-      }),
-    [query.data, filters],
-  )
+  const stats = {
+    total: s?.total ?? 0,
+    ongoing: s?.open ?? 0,
+    open: s?.byStatus.open ?? 0,
+    unassigned: s?.unassigned ?? 0,
+    resolved: s?.byStatus.resolved ?? 0,
+    satisfaction: s?.satisfaction.average ?? undefined,
+  }
+  const show = (n: number) => (s ? formatNumber(n) : '—')
 
   const agentOptions = [
     { value: '', label: t('claims.filters.allAgents') },
     { value: 'none', label: t('claims.filters.unassigned') },
-    ...(agents.data ?? []).map((a) => ({ value: a.name, label: a.name })),
+    ...(agents.data ?? []).map((a) => ({ value: a.id, label: a.name })),
   ]
 
   const columns: Column<Claim>[] = [
-    { key: 'number', header: t('claims.columns.claim'), cell: (c) => <TextCell title={c.subject} subtitle={`${c.number} · ${t(`common:domain.claimCategories.${c.category}`)}`} />, sortValue: (c) => c.number },
-    { key: 'client', header: t('common.client'), cell: (c) => <TextCell title={c.clientName} subtitle={c.related?.label} />, sortValue: (c) => c.clientName, hideBelow: 'md' },
-    { key: 'priority', header: t('claims.columns.priority'), cell: (c) => <StatusBadge family="priority" status={c.priority} />, sortValue: (c) => PRIORITY_RANK[c.priority] },
-    { key: 'status', header: t('common.status'), cell: (c) => <StatusBadge family="claim" status={c.status} />, sortValue: (c) => c.status },
+    { key: 'number', header: t('claims.columns.claim'), cell: (c) => <TextCell title={c.subject} subtitle={`${c.number} · ${t(`common:domain.claimCategories.${c.category}`)}`} />, sortKey: 'updatedAt' },
+    { key: 'client', header: t('common.client'), cell: (c) => <TextCell title={c.clientName} subtitle={c.related?.label} />, hideBelow: 'md' },
+    { key: 'priority', header: t('claims.columns.priority'), cell: (c) => <StatusBadge family="priority" status={c.priority} />, sortKey: 'priority' },
+    { key: 'status', header: t('common.status'), cell: (c) => <StatusBadge family="claim" status={c.status} /> },
     { key: 'agent', header: t('claims.columns.agent'), cell: (c) => c.assigneeName ?? <span className="text-navy-300">{t('claims.filters.unassigned')}</span>, hideBelow: 'lg' },
     {
       key: 'age',
       header: t('claims.columns.age'),
-      sortValue: (c) => c.createdAt,
+      sortKey: 'createdAt',
       hideBelow: 'sm',
       cell: (c) => {
         const fr = firstResponse(c)
@@ -91,11 +82,12 @@ export function ClaimsPage() {
     },
   ]
 
-  const exportCsv = () =>
+  // Export de toutes les lignes correspondant aux filtres (pas seulement la page affichée)
+  const exportCsv = async () =>
     downloadCsv(
       datedName('reclamations'),
       [t('common.reference'), t('common.createdAt'), t('claims.columns.claim'), t('claims.columns.category'), t('claims.columns.priority'), t('common.status'), t('common.client'), t('claims.columns.agent'), t('claims.columns.firstResponse')],
-      (rows ?? []).map((c) => {
+      (await fetchClaimsFiltered(list.params)).map((c) => {
         const fr = firstResponse(c)
         return [
           c.number, c.createdAt, c.subject, t(`common:domain.claimCategories.${c.category}`), t(`common:status.priority.${c.priority}`), t(`common:status.claim.${c.status}`),
@@ -107,6 +99,42 @@ export function ClaimsPage() {
   return (
     <>
       <PageHeader title={t('claims.title')} subtitle={t('claims.subtitle')} />
+      <StatGrid>
+        <StatCard
+          label={t('claims.stats.total')}
+          value={show(stats.total)}
+          icon={faLifeRing}
+          hint={s ? t('claims.stats.inProgressHint', { count: stats.ongoing }) : undefined}
+          to={ADMIN_PATHS.claims}
+          accent="navy"
+        />
+        <StatCard
+          label={t('claims.stats.open')}
+          value={show(stats.open)}
+          icon={faEnvelopeOpenText}
+          hint={stats.unassigned ? t('claims.stats.unassignedHint', { count: stats.unassigned }) : undefined}
+          tone={stats.unassigned ? 'warning' : 'default'}
+          to={`${ADMIN_PATHS.claims}?status=open`}
+          accent="amber"
+        />
+        <StatCard
+          label={t('claims.stats.overdue')}
+          value={show(overdueCount)}
+          icon={faStopwatch}
+          hint={t('claims.stats.overdueHint', { hours: limit })}
+          tone={overdueCount ? 'danger' : 'default'}
+          to={`${ADMIN_PATHS.claims}?overdue=1`}
+          accent="brand"
+        />
+        <StatCard
+          label={t('claims.stats.resolved')}
+          value={show(stats.resolved)}
+          icon={faCircleCheck}
+          hint={stats.satisfaction !== undefined ? t('claims.stats.satisfactionHint', { value: formatNumber(stats.satisfaction) }) : undefined}
+          to={`${ADMIN_PATHS.claims}?status=resolved`}
+          accent="turquoise"
+        />
+      </StatGrid>
       {overdueCount > 0 && filters.overdue !== '1' && (
         <Alert
           tone="danger"
@@ -121,7 +149,7 @@ export function ClaimsPage() {
       )}
       <Card>
         <ListToolbar activeCount={activeCount} onReset={reset} actions={<ExportButton onExport={exportCsv} />}>
-          <SearchInput value={filters.q} onChange={(v) => setFilter('q', v)} placeholder={t('claims.searchPlaceholder')} />
+          <SearchInput value={q} onChange={setQ} placeholder={t('claims.searchPlaceholder')} />
           <FilterSelect label={t('common.status')} value={filters.status} onChange={(e) => setFilter('status', e.target.value)} options={statusOptions(t, 'claim')} />
           <FilterSelect
             label={t('claims.columns.category')}
@@ -135,13 +163,7 @@ export function ClaimsPage() {
             onChange={(e) => setFilter('priority', e.target.value)}
             options={keyOptions(t, PRIORITIES, 'common:status.priority', t('claims.filters.allPriorities'))}
           />
-          <FilterSelect label={t('claims.columns.agent')} value={filters.agent} onChange={(e) => setFilter('agent', e.target.value)} options={agentOptions} />
-          <FilterSelect
-            label={t('claims.columns.age')}
-            value={filters.age}
-            onChange={(e) => setFilter('age', e.target.value)}
-            options={keyOptions(t, AGES, 'claims.ages', t('claims.filters.allAges'))}
-          />
+          <FilterSelect label={t('claims.columns.agent')} value={filters.assigneeId} onChange={(e) => setFilter('assigneeId', e.target.value)} options={agentOptions} />
           <FilterSelect
             label={t('claims.filters.overdue')}
             value={filters.overdue}
@@ -152,7 +174,21 @@ export function ClaimsPage() {
             ]}
           />
         </ListToolbar>
-        <DataTable rows={rows} columns={columns} rowKey={(c) => c.id} loading={query.isPending} rowHref={(c) => ADMIN_PATHS.claim(c.id)} />
+        <DataTable
+          rows={rows}
+          columns={columns}
+          rowKey={(c) => c.id}
+          loading={query.isPending}
+          fetching={query.isFetching && !query.isPending}
+          total={query.data?.total ?? 0}
+          page={list.page}
+          pageSize={list.pageSize}
+          onPageChange={list.setPage}
+          onPageSizeChange={list.setPageSize}
+          sort={list.sort}
+          onSortChange={list.setSort}
+          rowHref={(c) => ADMIN_PATHS.claim(c.id)}
+        />
       </Card>
     </>
   )

@@ -1,8 +1,9 @@
 import type { Ticket } from '@/domain/types'
-import { api } from '@/lib/api'
+import { api, fetchAll, fetchPage, type ListParams, type Paginated } from '@/lib/api'
 import { formatAmount } from '@/lib/format'
 import { events, payments, payouts, tickets } from '@/mocks/db'
-import { mockError, mockId, mockResponse, USE_MOCKS } from '@/mocks/mock'
+import { inFilter, mockError, mockId, mockPage, mockResponse, USE_MOCKS } from '@/mocks/mock'
+import { downloadApiFile } from '../lib/download'
 import { CLIENT_PATHS } from '../nav'
 import { pushNotification } from './notify'
 
@@ -18,8 +19,56 @@ export async function fetchMyTickets(userId: string): Promise<MyTicket[]> {
       .sort((a, b) => b.eventStartAt.localeCompare(a.eventStartAt))
     return mockResponse(list)
   }
-  const { data } = await api.get<MyTicket[]>('/tickets')
+  const list = await fetchAll<MyTicket>('/me/tickets')
+  return list.sort((a, b) => b.eventStartAt.localeCompare(a.eventStartAt))
+}
+
+const withEnd = (t: Ticket): MyTicket => ({ ...t, eventEndAt: events.find((e) => e.id === t.eventId)?.endAt })
+
+/**
+ * Une page de « Mes billets » : statut(s) (?status=valid,used), période (?when=upcoming|past : fin de l'événement
+ * après / avant maintenant), recherche (référence, événement). Ordre : date de l'événement (croissante, décroissante pour « past »).
+ */
+export async function fetchMyTicketsPage(userId: string, params: ListParams): Promise<Paginated<MyTicket>> {
+  if (USE_MOCKS) {
+    const now = new Date().toISOString()
+    const list = tickets
+      .filter((t) => t.holderId === userId && inFilter(params.status, t.status))
+      .map(withEnd)
+      .filter((t) => {
+        const end = t.eventEndAt ?? t.eventStartAt
+        return params.when === 'upcoming' ? end >= now : params.when === 'past' ? end < now : true
+      })
+    return mockPage(list, params, {
+      search: (t) => [t.reference, t.eventTitle],
+      sorters: { eventStartAt: (t) => t.eventStartAt },
+      defaultSort: params.when === 'past' ? '-eventStartAt' : 'eventStartAt',
+    })
+  }
+  return fetchPage<MyTicket>('/me/tickets', params)
+}
+
+export type MyTicketsSummary = { total: number; byStatus: Partial<Record<Ticket['status'], number>>; upcoming: number }
+
+/** Répartition des billets du client (cartes KPI, compteurs d'onglets) */
+export async function fetchMyTicketsSummary(userId: string): Promise<MyTicketsSummary> {
+  if (USE_MOCKS) {
+    const now = new Date().toISOString()
+    const mine = tickets.filter((t) => t.holderId === userId).map(withEnd)
+    const byStatus: MyTicketsSummary['byStatus'] = {}
+    for (const t of mine) byStatus[t.status] = (byStatus[t.status] ?? 0) + 1
+    return mockResponse({ total: mine.length, byStatus, upcoming: mine.filter((t) => t.status === 'valid' && (t.eventEndAt ?? t.eventStartAt) >= now).length })
+  }
+  const { data } = await api.get<MyTicketsSummary>('/me/tickets/summary')
   return data
+}
+
+/** Un paiement existe pour la commande : reçu disponible (billets gratuits annulés exclus) */
+export const hasTicketReceipt = (t: Ticket) => t.total > 0 && t.status !== 'cancelled' && (USE_MOCKS || Boolean(t.orderId))
+
+/** Reçu PDF de la commande de billets (mode API : /me/ticket-orders/:orderId/receipt.pdf) */
+export function downloadTicketReceipt(t: Ticket) {
+  return downloadApiFile(`/me/ticket-orders/${t.orderId}/receipt.pdf`, `recu-${t.reference}.pdf`)
 }
 
 /** Billet annulable : valide et événement pas encore commencé */
@@ -50,6 +99,7 @@ export async function cancelTicket(userId: string, id: string): Promise<Ticket> 
     pushNotification(userId, 'ticketCancelled', { reference: t.reference, event: t.eventTitle, amount: formatAmount(refund) }, CLIENT_PATHS.tickets)
     return mockResponse(t)
   }
-  const { data } = await api.post<Ticket>(`/tickets/${id}/cancel`)
+  await api.post(`/me/tickets/${id}/cancel`)
+  const { data } = await api.get<Ticket>(`/me/tickets/${id}`)
   return data
 }

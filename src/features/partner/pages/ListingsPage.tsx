@@ -1,12 +1,14 @@
-import { faHouseChimney, faPlus } from '@fortawesome/free-solid-svg-icons'
+import { faCircleCheck, faHourglassHalf, faHouseChimney, faKey, faPlus } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useQuery } from '@tanstack/react-query'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StatusBadge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
 import { DataTable, type Column } from '@/components/ui/DataTable'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { formatAmount, formatDate, formatNumber } from '@/lib/format'
 import { LinkButton } from '../components/LinkButton'
 import { usePartnerAccess } from '../hooks/usePartnerAccess'
@@ -19,6 +21,21 @@ export function ListingsPage() {
   const { t } = useTranslation('partner')
   const { user, canEdit, editHint } = usePartnerAccess()
   const query = useQuery({ queryKey: ['partner', 'listings', user.id], queryFn: () => fetchMyListings(user.id) })
+
+  // Indicateurs du parc : biens en ligne, occupés, en validation et loyers attendus
+  const stats = useMemo(() => {
+    const list = query.data
+    if (!list) return undefined
+    const rented = list.filter((l) => l.status === 'rented' || l.status === 'reserved')
+    return {
+      total: list.length,
+      published: list.filter((l) => l.status === 'published').length,
+      rented: rented.length,
+      pending: list.filter((l) => l.status === 'pending').length,
+      drafts: list.filter((l) => l.status === 'draft').length,
+      monthlyRent: list.filter((l) => l.status === 'rented').reduce((s, l) => s + l.rent + l.charges, 0),
+    }
+  }, [query.data])
 
   const columns: Column<ListingFull>[] = [
     {
@@ -72,6 +89,36 @@ export function ListingsPage() {
           </LinkButton>
         }
       />
+      <StatGrid>
+        <StatCard
+          label={t('listings.stats.total')}
+          value={stats ? formatNumber(stats.total) : '—'}
+          icon={faHouseChimney}
+          hint={stats?.drafts ? t('listings.stats.totalHint', { count: stats.drafts }) : undefined}
+          accent="navy"
+        />
+        <StatCard
+          label={t('listings.stats.published')}
+          value={stats ? formatNumber(stats.published) : '—'}
+          icon={faCircleCheck}
+          hint={t('listings.stats.publishedHint')}
+          accent="turquoise"
+        />
+        <StatCard
+          label={t('listings.stats.rented')}
+          value={stats ? formatNumber(stats.rented) : '—'}
+          icon={faKey}
+          hint={stats ? t('listings.stats.rentedHint', { amount: formatAmount(stats.monthlyRent) }) : undefined}
+          accent="amber"
+        />
+        <StatCard
+          label={t('listings.stats.pending')}
+          value={stats ? formatNumber(stats.pending) : '—'}
+          icon={faHourglassHalf}
+          hint={t('listings.stats.pendingHint')}
+          accent="brand"
+        />
+      </StatGrid>
       <Card>
         <DataTable
           rows={query.data}

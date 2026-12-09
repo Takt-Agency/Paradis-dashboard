@@ -5,6 +5,8 @@ import type {
   Claim,
   Establishment,
   Lease,
+  LeaseAmendment,
+  LeaseInspection,
   Listing,
   PartnerCancellation,
   Payment,
@@ -436,9 +438,9 @@ export const partnerCancellations: PartnerCancellation[] = [
 /* ---------- Notifications ---------- */
 
 export const notifications: AppNotification[] = [
-  { id: 'n-1', userId: 'u-client', title: 'Réservation modifiée', body: 'Résidence Les Palmiers : vos nouvelles dates sont confirmées.', at: daysFromNow(-6), read: true, to: '/espace-client/reservations/bk-2' },
-  { id: 'n-2', userId: 'u-client', title: 'Loyer à payer', body: 'Votre loyer du mois est dû le 5.', at: daysFromNow(0, -3), read: false, to: '/espace-client/locations' },
-  { id: 'n-3', userId: 'u-client', title: 'Réponse du support', body: 'REC-1042 : un agent vous a répondu.', at: daysFromNow(-2), read: false, to: '/espace-client/reclamations/cl-1' },
+  { id: 'n-1', userId: 'u-client', title: 'Réservation modifiée', body: 'Résidence Les Palmiers : vos nouvelles dates sont confirmées.', at: daysFromNow(-6), read: true, to: '/espace-client/reservations/bk-2', kind: 'bookingChanged' },
+  { id: 'n-2', userId: 'u-client', title: 'Loyer à payer', body: 'Votre loyer du mois est dû le 5.', at: daysFromNow(0, -3), read: false, to: '/espace-client/locations', kind: 'rentReminder' },
+  { id: 'n-3', userId: 'u-client', title: 'Réponse du support', body: 'REC-1042 : un agent vous a répondu.', at: daysFromNow(-2), read: false, to: '/espace-client/reclamations/cl-1', kind: 'claimReply' },
   { id: 'n-4', userId: 'u-partner', title: 'Nouvelle réservation', body: 'Villa du Littoral : PD-24877 en attente de paiement.', at: daysFromNow(0, -2), read: false, to: '/espace-partenaire/reservations' },
   { id: 'n-5', userId: 'u-partner', title: 'Avertissement 2/3', body: 'Deuxième annulation comptabilisée sur 12 mois.', at: daysFromNow(-45), read: true, to: '/espace-partenaire/annulations' },
   { id: 'n-6', userId: 'u-partner', title: 'Nouvelle candidature', body: 'Maison avec jardin à Calavi : dossier de Fatou Sow.', at: daysFromNow(-2), read: false, to: '/espace-partenaire/candidatures' },
@@ -446,6 +448,46 @@ export const notifications: AppNotification[] = [
   { id: 'n-8', userId: 'u-admin', title: 'Validation en attente', body: 'Écolodge de Ouidah attend votre validation.', at: daysFromNow(-1), read: false, to: '/admin/etablissements' },
   { id: 'n-9', userId: 'u-partner-blocked', title: 'Compte bloqué', body: 'Votre compte est bloqué après 4 annulations en 12 mois.', at: daysFromNow(-11), read: false },
 ]
+
+/* ---------- Avenants et états des lieux (contrat BAIL-2026-0012) ---------- */
+
+export const leaseAmendments: LeaseAmendment[] = [
+  {
+    id: 'am-1', leaseId: 'le-1', number: 'AV-2026-0012-1', kind: 'rentChange', description: 'Ajout d’une place de parking couverte : loyer porté à 365 000 FCFA.',
+    effectiveDate: daysFromNow(30).slice(0, 10), changes: { rent: 365000 }, signatureStatus: 'partiallySigned',
+    signatures: [{ role: 'landlord', signed: true, signedAt: daysFromNow(-2) }, { role: 'tenant', signed: false }], documentUrl: '#', createdAt: daysFromNow(-2),
+  },
+]
+
+export const leaseInspections: LeaseInspection[] = [
+  {
+    id: 'in-1', leaseId: 'le-1', kind: 'entry', status: 'done', scheduledAt: daysFromNow(-60), doneAt: daysFromNow(-60),
+    notes: 'Logement propre, compteurs relevés en présence des deux parties.',
+    items: [
+      { room: 'Salon', item: 'Murs et plafond', condition: 'good' },
+      { room: 'Salon', item: 'Climatiseur', condition: 'new' },
+      { room: 'Cuisine', item: 'Plan de travail', condition: 'fair', comment: 'Rayure légère près de l’évier' },
+      { room: 'Chambre', item: 'Porte-fenêtre', condition: 'good' },
+    ],
+    documentUrl: '#',
+  },
+  { id: 'in-2', leaseId: 'le-1', kind: 'exit', status: 'toSchedule', items: [] },
+]
+
+/* ---------- Préférences de notification (catalogue réduit) ---------- */
+
+export type NotificationPreferenceRow = { key: string; category: string; description: { fr: string; en: string }; hasEmail: boolean; hasNotif: boolean; email: boolean; inApp: boolean }
+
+export const notificationPreferences: Record<string, NotificationPreferenceRow[]> = {
+  'u-client': [
+    { key: 'bookingReminder', category: 'booking', description: { fr: 'Rappel la veille de l’arrivée', en: 'Reminder the day before check-in' }, hasEmail: true, hasNotif: true, email: true, inApp: true },
+    { key: 'paymentConfirmed', category: 'payment', description: { fr: 'Paiement reçu (reçu de paiement)', en: 'Payment received (payment receipt)' }, hasEmail: true, hasNotif: true, email: true, inApp: true },
+    { key: 'eventReminder', category: 'event', description: { fr: 'Rappel la veille de l’événement', en: 'Reminder the day before the event' }, hasEmail: true, hasNotif: true, email: true, inApp: true },
+    { key: 'rentReminder', category: 'rental', description: { fr: 'Rappel de loyer (J-5, J0, J+3)', en: 'Rent reminder (D-5, D0, D+3)' }, hasEmail: true, hasNotif: true, email: true, inApp: true },
+    { key: 'rentReceipt', category: 'rental', description: { fr: 'Quittance de loyer après paiement', en: 'Rent receipt after payment' }, hasEmail: true, hasNotif: false, email: true, inApp: true },
+    { key: 'newClientMessage', category: 'messaging', description: { fr: 'Nouveau message dans la messagerie', en: 'New message in the inbox' }, hasEmail: false, hasNotif: true, email: true, inApp: true },
+  ],
+}
 
 /** Recherche d'un compte (nom affichable) */
 export const findUser = (id: string) => users.find((u) => u.id === id)

@@ -176,6 +176,18 @@
       "price": "Price per night (FCFA)",
       "priceHint": "Excluding service fees, added for the guest.",
       "capacity": "Capacity (guests)"
+    },
+    "stats": {
+      "total": "Properties",
+      "totalHint": "Live capacity: {{capacity}} guests",
+      "published": "Live",
+      "publishedHint_one": "{{count}} suspended or disabled",
+      "publishedHint_other": "{{count}} suspended or disabled",
+      "pending": "Under review",
+      "pendingHint": "Being checked by the Paradis Direct team",
+      "drafts": "Drafts",
+      "draftsHint_one": "{{count}} change requested",
+      "draftsHint_other": "{{count}} changes requested"
     }
   },
   "availability": {
@@ -248,6 +260,7 @@
       "amounts": "Amounts",
       "serviceFeeHint": "Paid by the guest, kept by Paradis Direct.",
       "refund": "Guest refund",
+      "refundState": "Refund",
       "cancellation": "Cancellation",
       "cancelledBy": "Cancelled by",
       "cancelledAt": "On",
@@ -279,6 +292,20 @@
       "done_one": "Booking cancelled. Counter: {{count}} cancellation out of {{tolerance}} allowed.",
       "done_other": "Booking cancelled. Counter: {{count}} cancellations out of {{tolerance}} allowed.",
       "blockedToast": "Booking cancelled. Allowance exceeded: your account is now blocked."
+    },
+    "stats": {
+      "total": "Bookings",
+      "totalHint": "Confirmed revenue: {{amount}}",
+      "upcoming": "Upcoming stays",
+      "upcomingHint_one": "{{count}} arrival within 7 days",
+      "upcomingHint_other": "{{count}} arrivals within 7 days",
+      "arrivalsToday_zero": "No arrival today",
+      "arrivalsToday_one": "{{count}} arrival today",
+      "arrivalsToday_other": "{{count}} arrivals today",
+      "pending": "Awaiting payment",
+      "pendingHint": "Amount: {{amount}}",
+      "cancelled": "Cancelled",
+      "cancelledHint": "{{rate}} of bookings"
     }
   },
   "cancellations": {
@@ -309,6 +336,15 @@
       "penalty": "Each cancellation carries a penalty at least equal to the service fees refunded to the guest, deducted from your payouts. The guest is refunded in full.",
       "block": "{{tolerance}} cancellations are allowed. Cancellation number {{next}} blocks the account and suspends your properties.",
       "forceMajeure": "In case of force majeure recognised by the Paradis Direct team, the cancellation is not counted and the penalty may be waived."
+    },
+    "stats": {
+      "counter": "Cancellations over {{months}} months",
+      "penalties": "Penalties",
+      "penaltiesHint": "Over the last {{months}} months, excluding waived penalties",
+      "forceMajeure": "Force majeure",
+      "forceMajeureHint": "Not counted",
+      "total": "History",
+      "totalHint": "{{count}} outside period"
     }
   },
   "events": {
@@ -364,7 +400,13 @@
       "revenue": "Sales",
       "revenueHint": "Excluding service fees",
       "orders": "Orders",
-      "salesEnd": "Sales end: {{date}}"
+      "salesEnd": "Sales end: {{date}}",
+      "total": "Events",
+      "totalHint": "Drafts: {{drafts}} · under review: {{pending}}",
+      "upcoming": "Upcoming events",
+      "upcomingHint_one": "{{count}} sold out",
+      "upcomingHint_other": "{{count}} sold out",
+      "fillRate": "Fill rate: {{rate}}"
     },
     "sales": {
       "title": "Sales by category",
@@ -391,6 +433,14 @@
       "tickets": "Valid tickets refunded",
       "refundTotal": "Total amount refunded",
       "irreversible": "This cannot be undone: the tickets will no longer be usable.",
+      "penaltyNotice": "The cancellation counts in your cancellation counter and a penalty covering the refunded service fees is withheld from your payouts, unless Paradis Direct confirms force majeure.",
+      "reason": "Reason for cancelling",
+      "reasonHint": "At least 3 characters. Sent to attendees and the Paradis Direct team.",
+      "forceMajeure": "Force majeure",
+      "forceMajeureHint": "Severe weather, administrative ban… The Paradis Direct team checks and then waives the penalty.",
+      "doneWithPenalty_one": "Cancellation recorded: {{count}} ticket refunded ({{amount}}); penalty {{penalty}}.",
+      "doneWithPenalty_other": "Cancellation recorded: {{count}} tickets refunded ({{amount}}); penalty {{penalty}}.",
+      "blockedToast": "Cancellation tolerance exceeded: your account is blocked and your offers removed from search.",
       "done_one": "Event cancelled: {{count}} ticket refunded ({{amount}}).",
       "done_other": "Event cancelled: {{count}} tickets refunded ({{amount}}).",
       "cancelledNotice": "Event cancelled: attendees have been refunded."
@@ -465,6 +515,17 @@
       "deposit": "Deposit (FCFA)",
       "availableFrom": "Available from",
       "visitSlot": "New slot"
+    },
+    "stats": {
+      "total": "Listings",
+      "totalHint_one": "{{count}} draft",
+      "totalHint_other": "{{count}} drafts",
+      "published": "Live",
+      "publishedHint": "Available for rent",
+      "rented": "Rented or reserved",
+      "rentedHint": "Rent: {{amount}} / month",
+      "pending": "Under review",
+      "pendingHint": "Being checked by the Paradis Direct team"
     }
   },
   "applications": {
@@ -487,18 +548,36 @@
       "reject": {
         "title": "Decline application",
         "action": "Decline",
-        "body": "{{name}}'s application for “{{title}}” will be declined and the applicant notified."
+        "body": "{{name}}'s application for “{{title}}” will be declined and the applicant notified.",
+        "reason": "Reason for declining",
+        "reasonHint": "At least 3 characters. The reason is sent to the applicant.",
+        "reasonPlaceholder": "Incomplete file, insufficient income, property already allocated…"
       },
       "confirmVisit": {
         "title": "Confirm viewing",
         "action": "Confirm",
-        "body": "{{name}} will be notified that the viewing of “{{title}}” is confirmed."
+        "body": "{{name}} will be notified that the viewing of “{{title}}” is confirmed.",
+        "visitAt": "Viewing date and time",
+        "visitAtHint": "The applicant receives the confirmed date by notification and email.",
+        "requested": "Slot requested by the applicant: {{date}}. You can offer another one.",
+        "visitAtInvalid": "Pick a date in the future."
       }
     },
     "done": {
       "accept": "Application accepted, applicant notified.",
       "reject": "Application declined, applicant notified.",
       "confirmVisit": "Viewing confirmed, applicant notified."
+    },
+    "stats": {
+      "total": "Applications",
+      "totalHint_one": "{{count}} withdrawn by the applicant",
+      "totalHint_other": "{{count}} withdrawn by applicants",
+      "visits": "Viewings to confirm",
+      "visitsHint": "Pending viewing requests",
+      "submitted": "Applications to review",
+      "submittedHint": "To accept or reject",
+      "accepted": "Accepted",
+      "acceptedHint": "Rejected: {{count}}"
     }
   },
   "leases": {
@@ -528,6 +607,17 @@
       "entry": "Move-in inspection",
       "exit": "Move-out inspection",
       "status": { "toSchedule": "To schedule", "scheduled": "Scheduled", "done": "Done" }
+    },
+    "stats": {
+      "total": "Leases",
+      "totalHint": "Active: {{active}} · {{amount}} / month",
+      "toSign": "To sign",
+      "toSignHint": "E-signature in progress",
+      "late": "Overdue rent",
+      "lateHint_one": "{{count}} unpaid instalment",
+      "lateHint_other": "{{count}} unpaid instalments",
+      "ending": "Leases ending soon",
+      "endingHint": "Within the next {{days}} days"
     }
   },
   "payouts": {
@@ -562,6 +652,8 @@
     "title": "Forwarded claims",
     "subtitle": "Guest claims forwarded to you by support.",
     "empty": "No forwarded claims.",
+    "filterStatus": "Filter by status",
+    "allStatuses": "All statuses",
     "thread": "Conversation",
     "info": "Details",
     "assignee": "Support agent",
@@ -579,6 +671,17 @@
       "priority": "Priority",
       "updated": "Updated",
       "status": "Status"
+    },
+    "stats": {
+      "total": "Claims",
+      "totalHint": "Forwarded by support",
+      "open": "Open",
+      "openHint_one": "Including {{count}} high priority",
+      "openHint_other": "Including {{count}} high priority",
+      "awaiting": "Awaiting your reply",
+      "awaitingHint": "Last message from the guest or support",
+      "resolved": "Resolved",
+      "satisfaction": "Average satisfaction: {{score}} / 5"
     }
   },
   "notifications": {

@@ -21,6 +21,7 @@ import { NotFoundPage } from '@/pages/NotFoundPage'
 import { AuditTrail } from '../components/AuditTrail'
 import { AdminConfirm, ReasonDialog } from '../components/Dialogs'
 import { ActivityBadges, CancellationCounter } from '../components/partners/badges'
+import { withEventLabels } from '../components/partners/cancellationLabels'
 import { CancellationsTable } from '../components/partners/CancellationsTable'
 import { TextCell, ThumbCell } from '../components/Thumb'
 import { ADMIN_QK, useAdminMutation, useCan, useDialog, useUrlFilters } from '../hooks'
@@ -143,7 +144,7 @@ function PartnerView({ data }: { data: PartnerDetail }) {
                 {t('partners.actions.validate')}
               </Button>
             )}
-            {(user.status === 'active' || user.status === 'pending') && can('partners', 'manage') && (
+            {user.status === 'active' && can('partners', 'manage') && (
               <Button variant="danger" icon={faBan} onClick={() => blockDialog.open(true)}>
                 {t('partners.actions.block')}
               </Button>
@@ -224,7 +225,7 @@ function PartnerView({ data }: { data: PartnerDetail }) {
             )}
             {tab === 'cancellations' && (
               <CancellationsTable
-                rows={data.cancellations}
+                rows={withEventLabels(data.cancellations, t)}
                 counterOf={() => ({ count, tolerance, blocked: user.status === 'blocked' })}
               />
             )}

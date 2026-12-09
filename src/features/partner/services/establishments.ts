@@ -1,10 +1,11 @@
 import type { Establishment } from '@/domain/types'
-import { api } from '@/lib/api'
+import { api, fetchAll } from '@/lib/api'
 import { establishments, findUser } from '@/mocks/db'
 import { mockError, mockId, mockResponse, USE_MOCKS } from '@/mocks/mock'
 import { MEDIA_RULES } from '../lib/media'
 import { establishmentDetails, setEstablishmentDetails } from '../mocks'
 import type { EstablishmentFull, EstablishmentInput, MediaItem } from '../types'
+import { syncMedia, uploadFile } from './media'
 
 // Établissements du partenaire hébergeur (CDC §15.2)
 
@@ -15,8 +16,9 @@ export async function fetchMyEstablishments(partnerId: string): Promise<Establis
     const list = establishments.filter((e) => e.partnerId === partnerId).toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     return mockResponse(list.map(full))
   }
-  const { data } = await api.get<EstablishmentFull[]>('/establishments', { params: { partnerId: 'me' } })
-  return data
+  // La liste renvoie la fiche courte : les détails sont chargés par fetchEstablishment
+  const list = await fetchAll<Establishment>('/partner/establishments')
+  return list.map((e) => ({ description: '', practicalInfo: '', checkInTime: '14:00', checkOutTime: '11:00', media: [], ...e }))
 }
 
 export async function fetchEstablishment(partnerId: string, id: string): Promise<EstablishmentFull | null> {
@@ -24,7 +26,7 @@ export async function fetchEstablishment(partnerId: string, id: string): Promise
     const e = establishments.find((x) => x.id === id && x.partnerId === partnerId)
     return mockResponse(e ? full(e) : null)
   }
-  const { data } = await api.get<EstablishmentFull>(`/establishments/${id}`)
+  const { data } = await api.get<EstablishmentFull>(`/partner/establishments/${id}`)
   return data
 }
 
@@ -75,9 +77,13 @@ export async function saveEstablishment(partnerId: string, id: string | undefine
     applyInput(e, input)
     return mockResponse(full(e))
   }
-  const { data } = id ? await api.put<EstablishmentFull>(`/establishments/${id}`, input) : await api.post<EstablishmentFull>('/establishments', input)
-  if (id) await api.patch('/media/order', { ownerType: 'establishment', ownerId: id, ids: input.media.map((m) => m.id) })
-  return data
+  const { media, ...fields } = input
+  const { data } = id
+    ? await api.patch<EstablishmentFull>(`/partner/establishments/${id}`, fields)
+    : await api.post<EstablishmentFull>('/partner/establishments', fields)
+  await syncMedia('establishment', data.id, media)
+  const { data: saved } = await api.get<EstablishmentFull>(`/partner/establishments/${data.id}`)
+  return saved
 }
 
 /** Soumission pour validation → statut « en attente » (minimum 8 photos) */
@@ -91,7 +97,7 @@ export async function submitEstablishment(partnerId: string, id: string) {
     e.updatedAt = new Date().toISOString()
     return mockResponse(null)
   }
-  await api.post(`/establishments/${id}/submit`)
+  await api.post(`/partner/establishments/${id}/submit`)
 }
 
 /** Envoi d'un média (photo / vidéo) — l'API renvoie l'URL définitive */
@@ -99,8 +105,5 @@ export async function uploadMedia(file: File, meta: { kind: 'photo' | 'video'; w
   if (USE_MOCKS) {
     return mockResponse({ id: mockId('media'), url: URL.createObjectURL(file), name: file.name, size: file.size, ...meta }, 500)
   }
-  const form = new FormData()
-  form.append('file', file)
-  const { data } = await api.post<MediaItem>('/media', form)
-  return data
+  return uploadFile(file, meta)
 }

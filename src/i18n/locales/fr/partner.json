@@ -174,6 +174,18 @@
       "price": "Prix par nuit (FCFA)",
       "priceHint": "Hors frais de service, ajoutés au client.",
       "capacity": "Capacité (voyageurs)"
+    },
+    "stats": {
+      "total": "Établissements",
+      "totalHint": "Capacité en ligne : {{capacity}} voyageurs",
+      "published": "Publiés",
+      "publishedHint_one": "{{count}} suspendu ou désactivé",
+      "publishedHint_other": "{{count}} suspendus ou désactivés",
+      "pending": "En validation",
+      "pendingHint": "Vérification par l'équipe Paradis Direct",
+      "drafts": "Brouillons",
+      "draftsHint_one": "{{count}} correction demandée",
+      "draftsHint_other": "{{count}} corrections demandées"
     }
   },
   "availability": {
@@ -246,6 +258,7 @@
       "amounts": "Montants",
       "serviceFeeHint": "Payés par le client, reversés à Paradis Direct.",
       "refund": "Remboursement client",
+      "refundState": "Remboursement",
       "cancellation": "Annulation",
       "cancelledBy": "Annulée par",
       "cancelledAt": "Le",
@@ -277,6 +290,20 @@
       "done_one": "Réservation annulée. Compteur : {{count}} annulation sur {{tolerance}} tolérées.",
       "done_other": "Réservation annulée. Compteur : {{count}} annulations sur {{tolerance}} tolérées.",
       "blockedToast": "Réservation annulée. Tolérance dépassée : votre compte est bloqué."
+    },
+    "stats": {
+      "total": "Réservations",
+      "totalHint": "Chiffre d'affaires confirmé : {{amount}}",
+      "upcoming": "Séjours à venir",
+      "upcomingHint_one": "{{count}} arrivée sous 7 jours",
+      "upcomingHint_other": "{{count}} arrivées sous 7 jours",
+      "arrivalsToday_zero": "Aucune arrivée aujourd'hui",
+      "arrivalsToday_one": "{{count}} arrivée aujourd'hui",
+      "arrivalsToday_other": "{{count}} arrivées aujourd'hui",
+      "pending": "En attente de paiement",
+      "pendingHint": "Montant : {{amount}}",
+      "cancelled": "Annulées",
+      "cancelledHint": "{{rate}} des réservations"
     }
   },
   "cancellations": {
@@ -307,6 +334,15 @@
       "penalty": "Chaque annulation entraîne une pénalité au moins égale aux frais de service remboursés au client, retenue sur vos reversements. Le client est remboursé intégralement.",
       "block": "{{tolerance}} annulations sont tolérées. La {{next}}e entraîne le blocage du compte et la suspension de vos établissements.",
       "forceMajeure": "En cas de force majeure reconnue par l'équipe Paradis Direct, l'annulation n'est pas comptée et la pénalité peut être levée."
+    },
+    "stats": {
+      "counter": "Annulations sur {{months}} mois",
+      "penalties": "Pénalités",
+      "penaltiesHint": "Sur les {{months}} derniers mois, hors pénalités levées",
+      "forceMajeure": "Force majeure",
+      "forceMajeureHint": "Non comptabilisées",
+      "total": "Historique",
+      "totalHint": "{{count}} hors période"
     }
   },
   "events": {
@@ -362,7 +398,13 @@
       "revenue": "Ventes",
       "revenueHint": "Hors frais de service",
       "orders": "Commandes",
-      "salesEnd": "Fin des ventes : {{date}}"
+      "salesEnd": "Fin des ventes : {{date}}",
+      "total": "Événements",
+      "totalHint": "Brouillons : {{drafts}} · en validation : {{pending}}",
+      "upcoming": "Événements à venir",
+      "upcomingHint_one": "{{count}} complet",
+      "upcomingHint_other": "{{count}} complets",
+      "fillRate": "Taux de remplissage : {{rate}}"
     },
     "sales": {
       "title": "Ventes par catégorie",
@@ -389,6 +431,14 @@
       "tickets": "Billets valides remboursés",
       "refundTotal": "Montant total remboursé",
       "irreversible": "Cette action est définitive : les billets ne pourront plus être utilisés.",
+      "penaltyNotice": "L'annulation entre dans votre compteur d'annulations et une pénalité couvrant les frais de service remboursés est retenue sur vos reversements, sauf force majeure confirmée par Paradis Direct.",
+      "reason": "Motif de l'annulation",
+      "reasonHint": "3 caractères minimum. Transmis aux participants et à l'équipe Paradis Direct.",
+      "forceMajeure": "Force majeure",
+      "forceMajeureHint": "Intempéries, interdiction administrative… L'équipe Paradis Direct vérifie et lève alors la pénalité.",
+      "doneWithPenalty_one": "Annulation enregistrée : {{count}} billet remboursé ({{amount}}) ; pénalité {{penalty}}.",
+      "doneWithPenalty_other": "Annulation enregistrée : {{count}} billets remboursés ({{amount}}) ; pénalité {{penalty}}.",
+      "blockedToast": "Tolérance d'annulations dépassée : votre compte est bloqué et vos offres retirées de la recherche.",
       "done_one": "Événement annulé : {{count}} billet remboursé ({{amount}}).",
       "done_other": "Événement annulé : {{count}} billets remboursés ({{amount}}).",
       "cancelledNotice": "Événement annulé : les participants ont été remboursés."
@@ -463,6 +513,17 @@
       "deposit": "Caution (FCFA)",
       "availableFrom": "Disponible à partir du",
       "visitSlot": "Nouveau créneau"
+    },
+    "stats": {
+      "total": "Biens",
+      "totalHint_one": "{{count}} brouillon",
+      "totalHint_other": "{{count}} brouillons",
+      "published": "Publiés",
+      "publishedHint": "Disponibles à la location",
+      "rented": "Loués ou réservés",
+      "rentedHint": "Loyers : {{amount}} / mois",
+      "pending": "En validation",
+      "pendingHint": "Vérification par l'équipe Paradis Direct"
     }
   },
   "applications": {
@@ -485,18 +546,36 @@
       "reject": {
         "title": "Refuser la candidature",
         "action": "Refuser",
-        "body": "Le dossier de {{name}} pour « {{title}} » sera refusé et le candidat notifié."
+        "body": "Le dossier de {{name}} pour « {{title}} » sera refusé et le candidat notifié.",
+        "reason": "Motif du refus",
+        "reasonHint": "3 caractères minimum. Le motif est transmis au candidat.",
+        "reasonPlaceholder": "Dossier incomplet, revenus insuffisants, bien déjà attribué…"
       },
       "confirmVisit": {
         "title": "Confirmer la visite",
         "action": "Confirmer",
-        "body": "{{name}} sera notifié que la visite de « {{title}} » est confirmée."
+        "body": "{{name}} sera notifié que la visite de « {{title}} » est confirmée.",
+        "visitAt": "Date et heure de la visite",
+        "visitAtHint": "Le candidat recevra la date confirmée par notification et e-mail.",
+        "requested": "Créneau demandé par le candidat : {{date}}. Vous pouvez en proposer un autre.",
+        "visitAtInvalid": "Choisissez une date à venir."
       }
     },
     "done": {
       "accept": "Candidature acceptée, candidat notifié.",
       "reject": "Candidature refusée, candidat notifié.",
       "confirmVisit": "Visite confirmée, candidat notifié."
+    },
+    "stats": {
+      "total": "Candidatures",
+      "totalHint_one": "{{count}} retirée par le candidat",
+      "totalHint_other": "{{count}} retirées par les candidats",
+      "visits": "Visites à confirmer",
+      "visitsHint": "Demandes de visite en attente",
+      "submitted": "Dossiers à étudier",
+      "submittedHint": "À accepter ou refuser",
+      "accepted": "Acceptées",
+      "acceptedHint": "Refusées : {{count}}"
     }
   },
   "leases": {
@@ -526,6 +605,17 @@
       "entry": "État des lieux d'entrée",
       "exit": "État des lieux de sortie",
       "status": { "toSchedule": "À planifier", "scheduled": "Planifié", "done": "Réalisé" }
+    },
+    "stats": {
+      "total": "Contrats",
+      "totalHint": "Actifs : {{active}} · {{amount}} / mois",
+      "toSign": "À signer",
+      "toSignHint": "Signature électronique en cours",
+      "late": "Loyers en retard",
+      "lateHint_one": "{{count}} échéance impayée",
+      "lateHint_other": "{{count}} échéances impayées",
+      "ending": "Fins de bail proches",
+      "endingHint": "Dans les {{days}} prochains jours"
     }
   },
   "payouts": {
@@ -560,6 +650,8 @@
     "title": "Réclamations transmises",
     "subtitle": "Réclamations de clients que le support vous a transmises.",
     "empty": "Aucune réclamation transmise.",
+    "filterStatus": "Filtrer par statut",
+    "allStatuses": "Tous les statuts",
     "thread": "Échanges",
     "info": "Informations",
     "assignee": "Agent support",
@@ -577,6 +669,17 @@
       "priority": "Priorité",
       "updated": "Mise à jour",
       "status": "Statut"
+    },
+    "stats": {
+      "total": "Réclamations",
+      "totalHint": "Transmises par le support",
+      "open": "En cours",
+      "openHint_one": "Dont {{count}} prioritaire",
+      "openHint_other": "Dont {{count}} prioritaires",
+      "awaiting": "En attente de votre réponse",
+      "awaitingHint": "Dernier message du client ou du support",
+      "resolved": "Résolues",
+      "satisfaction": "Satisfaction moyenne : {{score}} / 5"
     }
   },
   "notifications": {

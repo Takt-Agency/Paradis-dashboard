@@ -6,6 +6,7 @@
     "partners": "Partners",
     "sectionCatalog": "Catalogue",
     "establishments": "Properties",
+    "availability": "Availability",
     "events": "Events",
     "rentals": "Rentals and leases",
     "media": "Media",
@@ -154,6 +155,10 @@
     "range": "From {{from}} to {{to}} · compared with the previous period of the same length",
     "hoursValue": "{{value}} h",
     "outOf5": "{{value}} / 5",
+    "exportXlsx": "Export (Excel)",
+    "exportError": "The export could not be generated.",
+    "rangeInvalid": "Invalid range: the start date must come before the end date, over at most 400 days.",
+    "rangeHint": "Pick a start and an end date to display the custom period.",
     "chart": {
       "title": "Activity trend",
       "byDay": "Bookings and collections per day",
@@ -282,98 +287,366 @@
   },
   "settings": {
     "title": "Settings",
-    "subtitle": "Platform deadlines, penalties, service fees and payment rules.",
-    "saved": "Settings saved.",
-    "demoNotice": "Default values come from the specification rules. In demo mode, changes are kept until the page is reloaded; in production, they are saved by the API and apply to new bookings.",
+    "subtitle": "Fees, deadlines, penalties, support hours and payment rules: each section maps to one group of API settings.",
+    "saved": "Settings saved. The new rules apply to future bookings.",
+    "demoNotice": "Changing a rule never alters an existing booking: every booking keeps the rules in force when it was created.",
     "restoreDefaults": "Default values",
+    "reason": "Reason for the change",
+    "reasonHint": "Optional, kept in the settings history and the audit log.",
+    "changedGroups": "Changed groups: {{groups}}",
+    "moneyNotice": "Money rules ({{groups}}) can only be changed by a super admin: they are shown read-only.",
+    "moneyBadge": "Money rule",
+    "moneyLocked": "Only a super admin can change this",
     "summaryTitle": "Rules that will apply",
     "summary": {
-      "client": "Clients can change or cancel for free until {{free}} h before arrival, then with a penalty of {{rate}}% of the stay until {{limit}} h.",
-      "partner": "A partner may cancel {{tolerance}} times over {{months}} months; they are blocked at cancellation number {{next}}.",
-      "approval": "Payouts of {{amount}} or more require double approval.",
-      "expiry": "An unfinished payment expires after {{minutes}} minutes."
+      "change": "The client can change their booking up to {{hours}} h before check-in.",
+      "tierFree": "Free cancellation while check-in is at least {{hours}} h away.",
+      "tierPenalty": "Cancellation with penalty “{{penalty}}” while check-in is at least {{hours}} h away.",
+      "locked": "Less than {{hours}} h before check-in, online cancellation is locked.",
+      "partner": "A partner can cancel up to {{hours}} h before check-in (penalty: {{penalty}}); {{tolerance}} cancellations tolerated over a rolling {{months}} months.",
+      "fees": "Service fees: stay {{stay}} · ticket {{ticket}} · rent {{rent}}.",
+      "approval": "Payouts from {{amount}} require dual approval.",
+      "expiry": "An unfinished payment expires after {{minutes}} minutes.",
+      "support": "Support open from {{open}} to {{close}}: {{days}}."
     },
     "units": {
       "hours": "hours",
       "percent": "%",
-      "count": "number",
+      "count": "count",
       "months": "months",
       "amount": "FCFA",
-      "minutes": "minutes"
+      "minutes": "minutes",
+      "seconds": "seconds",
+      "days": "days",
+      "mb": "MB",
+      "px": "px"
     },
     "errors": {
       "invalid": "Enter a positive number.",
-      "percentMax": "The rate cannot exceed 100%.",
+      "max": "The value cannot exceed {{max}}.",
       "integer": "Enter a whole number.",
-      "limitOrder": "Must be lower than the free change deadline."
+      "integerList": "Enter positive whole numbers separated by commas.",
+      "listMin_one": "Enter at least {{count}} value.",
+      "listMin_other": "Enter at least {{count}} values.",
+      "listMax_one": "{{count}} value at most.",
+      "listMax_other": "{{count}} values at most.",
+      "fixFirst": "Fix the fields in error before saving."
+    },
+    "groups": {
+      "fees": "Service fees",
+      "booking": "Bookings",
+      "partners": "Partners",
+      "tickets": "Tickets",
+      "payments": "Payments",
+      "payouts": "Payouts",
+      "claims": "Claims",
+      "support": "Support",
+      "rentals": "Rentals",
+      "media": "Media"
     },
     "sections": {
-      "delays": {
-        "title": "Deadlines",
-        "subtitle": "Change and cancellation windows, support response time."
-      },
-      "penalties": {
-        "title": "Penalties and counter",
-        "subtitle": "Client and partner penalties, cancellation counter."
-      },
       "fees": {
-        "title": "Service fees",
-        "subtitle": "Always paid by the client, per payment type."
+        "title": "Fees and penalties",
+        "subtitle": "Service fees per payment type (always paid by the client) and the penalty for a partner cancellation."
       },
-      "payments": {
-        "title": "Payments",
-        "subtitle": "Double approval of payouts and payment expiry."
+      "booking": {
+        "title": "Bookings",
+        "subtitle": "Change deadline, client cancellation tiers and partner cancellation rules."
+      },
+      "partners": {
+        "title": "Partners",
+        "subtitle": "Cancellation counter: tolerance, rolling window and what happens when it is exceeded."
+      },
+      "tickets": {
+        "title": "Tickets",
+        "subtitle": "Ticket cancellation by the client."
+      },
+      "payouts": {
+        "title": "Payments and payouts",
+        "subtitle": "Payment expiry, payout delays and dual-approval threshold."
+      },
+      "claims": {
+        "title": "Claims",
+        "subtitle": "First-response deadline and accepted attachments."
+      },
+      "support": {
+        "title": "Support hours",
+        "subtitle": "Basis for business-hour deadlines; shown by the assistant."
+      },
+      "rentals": {
+        "title": "Rentals",
+        "subtitle": "Electronic lease signature and rent reminders."
+      },
+      "media": {
+        "title": "Media",
+        "subtitle": "Photos, videos and documents of offers (establishments, events, listings)."
       }
     },
     "fields": {
-      "clientFreeChangeHours": {
-        "label": "Free change and cancellation",
-        "hint": "Before arrival"
+      "fees": {
+        "stay": {
+          "label": "Service fee — stay",
+          "hint": "Computed on the stay price"
+        },
+        "ticket": {
+          "label": "Service fee — ticket",
+          "hint": "Computed on the ticket price"
+        },
+        "rent": {
+          "label": "Service fee — rent",
+          "hint": "Computed on the rent including charges"
+        }
       },
-      "cancellationLimitHours": {
-        "label": "Cancellation deadline",
-        "hint": "Before arrival, client and partner"
+      "booking": {
+        "clientChangeUntilHours": {
+          "label": "Client changes allowed until",
+          "hint": "Before check-in"
+        },
+        "partnerCancelUntilHours": {
+          "label": "Partner cancellation allowed until",
+          "hint": "Before check-in"
+        },
+        "partnerPenalty": {
+          "label": "Partner cancellation penalty",
+          "hint": "“Service fee” = at least the fees refunded to the client"
+        },
+        "clientRefundServiceFee": {
+          "label": "Refund service fees to the client",
+          "hint": "When the client cancels"
+        },
+        "partnerCancelRefundsServiceFee": {
+          "label": "Refund service fees when the partner cancels",
+          "hint": "The client is then fully refunded"
+        }
       },
-      "claimFirstResponseHours": {
-        "label": "First response to a claim",
-        "hint": "Business hours"
+      "partners": {
+        "cancellationTolerance": {
+          "label": "Tolerated cancellations",
+          "hint": "Over the rolling window"
+        },
+        "cancellationWindowMonths": {
+          "label": "Counter window",
+          "hint": "Rolling period"
+        },
+        "toleranceAction": {
+          "label": "Beyond the tolerance",
+          "hint": "Consequence for the partner account"
+        },
+        "countEventCancellations": {
+          "label": "Count event cancellations",
+          "hint": "An event cancelled by its organizer counts in the counter"
+        }
       },
-      "clientLatePenaltyRate": {
-        "label": "Late client penalty",
-        "hint": "Share of the stay retained"
+      "tickets": {
+        "clientCanCancel": {
+          "label": "Clients can cancel tickets",
+          "hint": "Otherwise no client-initiated refund"
+        },
+        "clientCancelUntilHours": {
+          "label": "Ticket cancellation allowed until",
+          "hint": "Before the event starts"
+        },
+        "clientRefundServiceFee": {
+          "label": "Refund service fees",
+          "hint": "When the client cancels a ticket"
+        }
       },
-      "partnerPenaltyRate": {
-        "label": "Partner penalty",
-        "hint": "Share of the cancelled stay"
+      "payments": {
+        "pendingExpiryMinutes": {
+          "label": "Pending payment expiry",
+          "hint": "The slot is released afterwards"
+        }
       },
-      "partnerCancellationTolerance": {
-        "label": "Tolerated cancellations",
-        "hint": "Blocked at the next one"
+      "payouts": {
+        "approvalThreshold": {
+          "label": "Dual-approval threshold",
+          "hint": "Net payout amount"
+        },
+        "delayHoursAfterArrival": {
+          "label": "Stay payout",
+          "hint": "After the guest's arrival (D+1 = 24 h)"
+        },
+        "delayHoursAfterEvent": {
+          "label": "Ticketing payout",
+          "hint": "After the event ends"
+        },
+        "delayHoursAfterRent": {
+          "label": "Rent payout",
+          "hint": "After the rent is collected"
+        }
       },
-      "partnerCancellationWindowMonths": {
-        "label": "Counter period",
-        "hint": "Rolling period"
+      "claims": {
+        "firstResponseHours": {
+          "label": "First response to a claim",
+          "hint": "Maximum delay"
+        },
+        "businessHoursOnly": {
+          "label": "Count business hours only",
+          "hint": "Based on support hours"
+        },
+        "attachments": {
+          "label": "Accepted attachments",
+          "photoTypes": {
+            "label": "Photo types",
+            "hint": "MIME types separated by commas"
+          },
+          "photoMaxBytes": {
+            "label": "Max photo size"
+          },
+          "videoTypes": {
+            "label": "Video types",
+            "hint": "Empty = videos refused"
+          },
+          "videoMaxBytes": {
+            "label": "Max video size"
+          },
+          "videoMaxSeconds": {
+            "label": "Max video duration"
+          },
+          "documentTypes": {
+            "label": "Document types",
+            "hint": "PDF, DOCX, XLSX, TXT…"
+          },
+          "documentMaxBytes": {
+            "label": "Max document size"
+          },
+          "maxPerMessage": {
+            "label": "Attachments per message",
+            "hint": "Maximum"
+          }
+        }
       },
-      "serviceFeeStayRate": {
-        "label": "Stay",
-        "hint": "On the stay price"
+      "rentals": {
+        "signatureCodeMinutes": {
+          "label": "Signature code validity",
+          "hint": "Code received by SMS / email"
+        },
+        "signatureCodeAttempts": {
+          "label": "Allowed attempts",
+          "hint": "Before the code expires"
+        },
+        "reminderDaysBefore": {
+          "label": "Reminder before the due date",
+          "hint": "D-n"
+        },
+        "reminderOnDueDate": {
+          "label": "Reminder on the due date",
+          "hint": "D0"
+        },
+        "reminderDaysAfter": {
+          "label": "Reminders after the due date",
+          "hint": "Days D+n separated by commas (e.g. 3, 7)"
+        }
       },
-      "serviceFeeTicketRate": {
-        "label": "Ticket",
-        "hint": "On the ticket price"
-      },
-      "serviceFeeRentRate": {
-        "label": "Rent",
-        "hint": "On rent including charges"
-      },
-      "payoutApprovalThreshold": {
-        "label": "Double approval threshold",
-        "hint": "Net payout amount"
-      },
-      "pendingPaymentExpiryMinutes": {
-        "label": "Pending payment expiry",
-        "hint": "Slot released afterwards"
+      "media": {
+        "photoTypes": {
+          "label": "Photo types",
+          "hint": "MIME types separated by commas"
+        },
+        "photoMaxBytes": {
+          "label": "Max photo size"
+        },
+        "photoMinWidth": {
+          "label": "Minimum width"
+        },
+        "photoMinHeight": {
+          "label": "Minimum height"
+        },
+        "videoTypes": {
+          "label": "Video types",
+          "hint": "Empty = videos refused"
+        },
+        "videoMaxBytes": {
+          "label": "Max video size"
+        },
+        "documentTypes": {
+          "label": "Document types",
+          "hint": "Partner supporting documents"
+        },
+        "documentMaxBytes": {
+          "label": "Max document size"
+        },
+        "minPhotosToSubmit": {
+          "label": "Minimum photos to submit an offer",
+          "hint": "Establishments and listings"
+        }
       }
+    },
+    "toleranceActions": {
+      "block": "Block the account",
+      "warn": "Warn only"
+    },
+    "amount": {
+      "type": "Rule type",
+      "types": {
+        "percentOfStay": "Percentage of the stay",
+        "percentOfTotal": "Percentage of the total",
+        "fixed": "Fixed amount",
+        "serviceFee": "Service fee",
+        "none": "None"
+      },
+      "rate": "Rate",
+      "amount": "Amount",
+      "min": "Minimum",
+      "max": "Maximum",
+      "noBound": "None",
+      "setBound": "Set",
+      "clearBound": "Remove",
+      "minShort": "min. {{amount}}",
+      "maxShort": "max. {{amount}}",
+      "labels": {
+        "percentOfStay": "{{rate}}% of the stay",
+        "percentOfTotal": "{{rate}}% of the total",
+        "fixed": "{{amount}}",
+        "serviceFee": "Service fee",
+        "none": "None"
+      }
+    },
+    "tiers": {
+      "title": "Client cancellation tiers",
+      "hint": "From the furthest to the closest to check-in; below the last tier, cancellation is locked.",
+      "hoursBefore": "Check-in at least",
+      "penalty": "Penalty",
+      "add": "Add a tier",
+      "remove": "Remove tier",
+      "empty": "At least one tier is required.",
+      "duplicate": "Two tiers share the same delay.",
+      "appliesFirst": "Applies while check-in is more than {{hours}} h away.",
+      "appliesBetween": "Applies between {{from}} h and {{to}} h before check-in.",
+      "lockedAfter": "Less than {{hours}} h before check-in, the client can no longer cancel online."
+    },
+    "support": {
+      "timezone": "Time zone",
+      "timezoneHint": "IANA identifier, e.g. Africa/Porto-Novo",
+      "open": "Opens",
+      "close": "Closes",
+      "closeAfterOpen": "Closing time must be after opening time.",
+      "days": "Working days",
+      "daysMin": "Pick at least one day.",
+      "email": "Support email",
+      "phone": "Support phone",
+      "holidays": "Public holidays",
+      "noHolidays": "No public holiday declared.",
+      "addHoliday": "Add a public holiday",
+      "removeHoliday": "Remove {{date}}"
+    },
+    "weekdays": {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday",
+      "7": "Sunday"
+    },
+    "weekdaysShort": {
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat",
+      "7": "Sun"
     }
   },
   "audit": {
@@ -467,6 +740,18 @@
       "disableBody": "{{name}} will no longer be able to sign in. Ongoing bookings and leases are kept.",
       "resetTitle": "Reset the password?",
       "resetBody": "A reset link will be sent to {{email}}. The current password will stop working."
+    },
+    "stats": {
+      "total": "Accounts",
+      "activeHint_one": "{{count}} active",
+      "activeHint_other": "{{count}} active",
+      "clients": "Clients",
+      "partners": "Partners",
+      "pendingHint_one": "{{count}} pending validation",
+      "pendingHint_other": "{{count}} pending validation",
+      "admins": "Administrators",
+      "blockedHint_one": "{{count}} blocked account overall",
+      "blockedHint_other": "{{count}} blocked accounts overall"
     }
   },
   "partners": {
@@ -519,7 +804,16 @@
       "cancellations": "Cancellations over {{months}} months",
       "penaltiesDue": "Penalties due",
       "waived": "{{amount}} waived",
-      "paidOut": "Paid out"
+      "paidOut": "Paid out",
+      "total": "Partners",
+      "totalHint": "{{active}} active · {{pending}} pending",
+      "hosts": "Hosts",
+      "organizers": "Organisers",
+      "landlords": "Landlords",
+      "blockedHint_one": "{{count}} blocked",
+      "blockedHint_other": "{{count}} blocked",
+      "thresholdHint_one": "{{count}} at cancellation threshold",
+      "thresholdHint_other": "{{count}} at cancellation threshold"
     },
     "tabs": {
       "establishments": "Properties",
@@ -583,6 +877,7 @@
     "searchPlaceholder": "Search a partner, a booking, a reason…",
     "allPartners": "All partners",
     "allFlags": "All cancellations",
+    "eventObject": "Event · {{title}}",
     "thresholdAlert_one": "{{count}} partner has reached the cancellation threshold without being blocked",
     "thresholdAlert_other": "{{count}} partners have reached the cancellation threshold without being blocked",
     "columns": {
@@ -601,7 +896,8 @@
       "waived": "Penalty waived",
       "outsideWindow": "Outside period",
       "counted": "Counted",
-      "due": "Penalty due"
+      "due": "Penalty due",
+      "notForceMajeure": "Excluding force majeure"
     },
     "actions": {
       "waive": "Waive penalty",
@@ -620,6 +916,19 @@
       "forceCounter": "{{partner}}'s counter: {{from}} → {{to}} out of {{tolerance}} tolerated.",
       "forceOutside": "This cancellation is already outside the counter period: the counter does not change.",
       "forceBlockedHint": "The partner stays blocked: unblocking is the super administrator's decision."
+    },
+    "stats": {
+      "total": "Partner cancellations",
+      "forceMajeureHint_one": "{{count}} force majeure",
+      "forceMajeureHint_other": "{{count}} force majeure",
+      "counted": "Counted",
+      "countedHint": "Over a rolling {{months}} months",
+      "due": "Penalties due",
+      "waivedHint_one": "{{count}} penalty waived",
+      "waivedHint_other": "{{count}} penalties waived",
+      "threshold": "Threshold reached",
+      "blockedHint_one": "{{count}} partner blocked",
+      "blockedHint_other": "{{count}} partners blocked"
     }
   },
   "establishments": {
@@ -631,6 +940,91 @@
     },
     "queueEmpty": "No property awaiting review",
     "queueEmptyHint": "All submitted listings have been processed.",
+    "create": {
+      "action": "Create a property",
+      "title": "Create a property",
+      "subtitle": "Listing created on behalf of a host partner, published immediately or left as a draft.",
+      "forPartner": "For {{name}}",
+      "steps": {
+        "partner": "Partner",
+        "fields": "Listing",
+        "rooms": "Rooms and publication"
+      },
+      "searchPartner": "Company, name, e-mail…",
+      "noPartner": "No active host partner matches.",
+      "roomsHint": "At least one room type: the displayed price is the cheapest active type, the capacity is the sum of the units.",
+      "publish": "Publish immediately",
+      "publishOn": "The listing is approved and visible in search as soon as it is created.",
+      "publishOff": "The listing stays a draft: the partner completes it (photos) then submits it.",
+      "confirmPublish": "Create and publish",
+      "confirmDraft": "Create as draft",
+      "donePublished": "“{{name}}” has been created and published.",
+      "doneDraft": "“{{name}}” has been created as a draft."
+    },
+    "edit": {
+      "title": "Edit the listing",
+      "subtitle": "Price and capacity are set in the room types.",
+      "done": "Listing updated."
+    },
+    "form": {
+      "district": "District",
+      "address": "Address",
+      "checkInTime": "Check-in time",
+      "checkOutTime": "Check-out time",
+      "description": "Description",
+      "practicalInfo": "Practical information",
+      "practicalInfoHint": "Access, parking, included services…",
+      "hours": "Check-in / check-out",
+      "hoursValue": "from {{checkIn}} · before {{checkOut}}",
+      "errors": {
+        "name": "Name required (at least 2 characters).",
+        "city": "City required."
+      }
+    },
+    "rooms": {
+      "title": "Room types",
+      "subtitle": "Bookable units and base price per night.",
+      "add": "Add a type",
+      "addTitle": "New room type",
+      "editTitle": "Edit “{{name}}”",
+      "name": "Name",
+      "namePlaceholder": "Deluxe room, Whole villa…",
+      "capacity": "Capacity",
+      "units": "Units",
+      "unitsHint": "Number of identical rooms bookable on the same day.",
+      "basePrice": "Price / night (FCFA)",
+      "active": "Open for booking",
+      "activeHint": "An inactive type no longer appears in search.",
+      "inactive": "Inactive",
+      "unitsCount_one": "{{count}} unit",
+      "unitsCount_other": "{{count}} units",
+      "perNight": "{{amount}} / night",
+      "empty": "No room types.",
+      "invalid": "Each type needs a name, a capacity and at least 1 unit.",
+      "added": "Room type added.",
+      "saved": "Room type saved.",
+      "deleted": "Room type deleted.",
+      "deleteTitle": "Delete “{{name}}”?",
+      "deleteBody": "A type booked in the past is only deactivated; deletion is refused while it has active bookings."
+    },
+    "availability": {
+      "link": "Availability",
+      "title": "Availability",
+      "subtitle": "Day-by-day occupancy of every room type, across all properties.",
+      "from": "From",
+      "to": "to",
+      "rangeInvalid": "Invalid range: the start date must come before the end date.",
+      "rangeTooLong": "At most {{max}} days.",
+      "legend": {
+        "free": "Free",
+        "partial": "Partly booked",
+        "full": "Full",
+        "closed": "Closed"
+      },
+      "open": "Open for booking",
+      "tooltipAvailable": "{{count}} available out of {{units}}",
+      "tooltipBooked": "{{count}} booked"
+    },
     "searchPlaceholder": "Name, partner, city…",
     "allCategories": "All categories",
     "allCities": "All cities",
@@ -696,6 +1090,17 @@
       "eventValidateBody": "“{{name}}” is published and ticket sales are open.",
       "eventRejectTitle": "Event rejected",
       "eventRejectBody": "“{{name}}” was not approved. Reason: {{reason}}"
+    },
+    "stats": {
+      "total": "Properties",
+      "avgPriceHint": "Average price: {{amount}} / night",
+      "online": "Online",
+      "capacityHint": "Capacity of {{capacity}} guests",
+      "pending": "To validate",
+      "pendingHint": "Oldest: {{age}}",
+      "suspended": "Suspended",
+      "disabledHint_one": "{{count}} disabled",
+      "disabledHint_other": "{{count}} disabled"
     }
   },
   "events": {
@@ -704,7 +1109,14 @@
     "searchPlaceholder": "Title, organiser, venue…",
     "featuredAll": "All events",
     "featuredOnly": "Featured on the home page",
+    "featuredNot": "Not featured",
     "featureLabel": "Feature “{{name}}” on the home page",
+    "participants": {
+      "action": "Participants",
+      "label": "Export the participants of “{{name}}”",
+      "csv": "Participants (CSV)",
+      "xlsx": "Participants (Excel)"
+    },
     "pendingAlert_one": "{{count}} event awaits your review",
     "pendingAlert_other": "{{count}} events await your review",
     "reviewNote": "Latest feedback from the team",
@@ -748,6 +1160,19 @@
       "roomsCount_one": "{{count}} room",
       "roomsCount_other": "{{count}} rooms",
       "saved": "Quota saved for {{name}}."
+    },
+    "stats": {
+      "total": "Events",
+      "featuredHint_one": "{{count}} featured",
+      "featuredHint_other": "{{count}} featured",
+      "published": "On sale",
+      "soldOutHint_one": "{{count}} sold out",
+      "soldOutHint_other": "{{count}} sold out",
+      "pending": "To validate",
+      "pendingHint": "Ticketing closed until validated",
+      "revenue": "Ticketing revenue",
+      "ticketsHint": "{{sold}} tickets sold · {{percent}} of capacity",
+      "soldHint": "{{sold}} tickets sold"
     }
   },
   "media": {
@@ -820,6 +1245,15 @@
       "subtitle": "Fewer than {{count}} photos: the listing cannot be approved.",
       "photos_one": "{{count}} photo",
       "photos_other": "{{count}} photos"
+    },
+    "stats": {
+      "total": "Media",
+      "kindsHint": "{{photos}} photos · {{videos}} videos",
+      "pending": "Awaiting moderation",
+      "issuesHint_one": "{{count}} non-compliant",
+      "issuesHint_other": "{{count}} non-compliant",
+      "approved": "Approved",
+      "rejected": "Rejected"
     }
   },
   "rentals": {
@@ -942,6 +1376,26 @@
       "noVersions": "No changes.",
       "replacedOn": "Replaced on {{date}}"
     },
+    "documents": {
+      "confirmation": "Confirmation (PDF)",
+      "receipt": "Receipt (PDF)",
+      "unavailable": {
+        "confirmation": "Confirmation unavailable: the booking is not paid yet.",
+        "receipt": "Receipt unavailable: no payment received for this booking."
+      }
+    },
+    "deadlines": {
+      "title": "Deadlines",
+      "subtitle": "Computed by the API from the check-in time and the booking's rules.",
+      "changeUntil": "Free change until",
+      "lockedFrom": "Locked from",
+      "tiers": "Client cancellation tiers",
+      "tier": "Until {{until}}: {{penalty}}",
+      "noPenalty": "no penalty",
+      "serviceFee": "service fee withheld",
+      "percentOfStay": "{{percent}} of the stay withheld",
+      "percentOfTotal": "{{percent}} of the total withheld"
+    },
     "modify": {
       "title": "Exceptional change",
       "description": "Change the dates or number of guests outside the usual deadlines.",
@@ -998,6 +1452,18 @@
         "title": "New accommodation",
         "body": "{{reference}}: you have been rehoused at {{name}}, on the same dates."
       }
+    },
+    "stats": {
+      "total": "Bookings",
+      "collectedHint": "{{amount}} collected",
+      "confirmed": "Confirmed",
+      "completedHint_one": "{{count}} completed",
+      "completedHint_other": "{{count}} completed",
+      "pending": "Pending",
+      "pendingHint": "{{amount}} at stake",
+      "cancelled": "Cancelled",
+      "partnerHint_one": "Including {{count}} by the partner",
+      "partnerHint_other": "Including {{count}} by the partner"
     }
   },
   "payments": {
@@ -1015,6 +1481,14 @@
     "allKinds": "All types",
     "allMethods": "All methods",
     "exportAccounting": "Accounting export",
+    "exportXlsx": "Accounting export (Excel)",
+    "exportDialog": {
+      "subtitle": "An Excel workbook for the chosen period (current month by default).",
+      "from": "From",
+      "to": "To",
+      "invalid": "The start date must come before the end date.",
+      "sheets": "Sheets: Payments, Refunds, Payouts, Penalties."
+    },
     "feeShort": "incl. {{amount}} fees",
     "penaltiesShort": "{{gross}} − {{penalties}} penalties",
     "approvalCount": "Approved {{done}}/{{total}}",
@@ -1041,6 +1515,7 @@
       "refunded": "Refunded",
       "anomalies": "Reconciliation anomalies",
       "anomaliesHint": "Duplicates detected",
+      "openRefunds": "Refunds in progress",
       "payoutsDone": "Paid out",
       "refundsDone": "Refunded",
       "upcoming": "Scheduled or in progress",
@@ -1213,6 +1688,20 @@
         "title": "Claim forwarded",
         "body": "{{number}}: a client claim has been forwarded to you."
       }
+    },
+    "stats": {
+      "total": "Claims",
+      "inProgressHint_one": "{{count}} in progress",
+      "inProgressHint_other": "{{count}} in progress",
+      "open": "New",
+      "urgentHint_one": "{{count}} unresolved urgent",
+      "urgentHint_other": "{{count}} unresolved urgent",
+      "unassignedHint_one": "{{count}} unassigned",
+      "unassignedHint_other": "{{count}} unassigned",
+      "overdue": "Response time exceeded",
+      "overdueHint": "Over {{hours}} h without a first response",
+      "resolved": "Resolved",
+      "satisfactionHint": "Average satisfaction: {{value}}/5"
     }
   },
   "assistant": {
@@ -1454,7 +1943,12 @@
       "claimReceived": "Claim received",
       "claimReply": "Reply to a claim",
       "passwordReset": "Password reset",
-      "payoutDone": "Payout completed"
+      "payoutDone": "Payout completed",
+      "verifyEmail": "E-mail address verification",
+      "resetPassword": "Password reset",
+      "staffInvitation": "Staff member invitation",
+      "leaseSignatureCode": "Lease signature code",
+      "rentReminder": "Rent reminder"
     },
     "triggers": {
       "accountCreated": "When a client signs up",

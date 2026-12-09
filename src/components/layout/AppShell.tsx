@@ -10,6 +10,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/cn'
 import { USE_MOCKS } from '@/lib/env'
 import { SPACE_HOME } from '@/lib/routes'
+import { AssistantBubble } from '@/components/assistant/AssistantBubble'
 import { AccountMenu } from './AccountMenu'
 import { GlobalSearch } from './GlobalSearch'
 import { LanguageMenu } from './LanguageMenu'
@@ -79,7 +80,7 @@ export function AppShell({ space, nav, namespace, profilePath, banner, bottomNav
         )}
       </AnimatePresence>
 
-      <header className="sticky top-0 z-20 border-b border-navy-100/50 bg-canvas/85 backdrop-blur-md">
+      <header className="sticky top-0 z-20 bg-canvas/70 backdrop-blur-md">
         <div className="flex h-18 items-center gap-2 px-4 sm:h-20 sm:gap-4 sm:px-6 lg:px-8">
           <button
             type="button"
@@ -93,8 +94,8 @@ export function AppShell({ space, nav, namespace, profilePath, banner, bottomNav
           <GlobalSearch nav={nav} namespace={namespace} className="hidden w-full max-w-xl md:block" />
           <div className="flex-1" />
           {USE_MOCKS && (
-            <span className="hidden items-center gap-2 rounded-full bg-turquoise-50 px-4 py-2 text-xs font-semibold text-turquoise-600 ring-1 ring-turquoise-100 sm:inline-flex">
-              <span aria-hidden className="size-1.5 rounded-full bg-turquoise-500" />
+            <span className="hidden items-center gap-2 rounded-full bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100 sm:inline-flex">
+              <span aria-hidden className="size-2 rounded-full bg-emerald-500" />
               {t('app.demoMode')}
             </span>
           )}
@@ -114,6 +115,9 @@ export function AppShell({ space, nav, namespace, profilePath, banner, bottomNav
       </main>
 
       {bottomNav && <div className="fixed inset-x-0 bottom-0 z-20 lg:hidden">{bottomNav}</div>}
+
+      {/* Bulle de l'assistant IA : espaces Client et Partenaire seulement (CDC §3) */}
+      {space !== 'admin' && <AssistantBubble space={space} aboveBottomNav={Boolean(bottomNav)} />}
     </div>
   )
 }

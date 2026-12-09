@@ -15,18 +15,19 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { QueryState } from '@/components/ui/QueryState'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useToast } from '@/components/ui/Toast'
-import { RULES } from '@/domain/rules'
 import type { Booking } from '@/domain/types'
 import { formatAmount, formatDateRange, formatDateTime, hoursUntil } from '@/lib/format'
 import { AmountRows } from '../components/AmountRows'
+import { bookingPolicy, bookingWindow } from '../components/bookingPolicy'
 import { PaymentModal } from '../components/PaymentModal'
-import { bookingActions, nightsBetween, toDateInput, withTimeOf } from '../lib/booking'
+import { nightsBetween, toDateInput, withTimeOf } from '../lib/booking'
 import { CLIENT_PATHS } from '../nav'
-import { changeBooking, fetchBooking, quoteBookingChange, roomTypesFor, type ChangeInput } from '../services/bookings'
+import { changeBooking, fetchBooking, fetchRoomTypeOptions, quoteBookingChange, roomTypesFor, type ChangeInput, type RoomTypeOption } from '../services/bookings'
+import type { PaymentDetails } from '../services/rentals'
 import { clientKeys, notificationsKey } from '../services/keys'
 import { errorCode } from '../services/notify'
 
-// Modification d'une réservation (CDC §10.2) : possible jusqu'à 72 h avant l'arrivée
+// Modification d'une réservation (CDC §10.2) : dates, voyageurs et type de logement, jusqu'au délai propre à la réservation (policy.clientChangeUntilHours)
 export function BookingChangePage() {
   const { id = '' } = useParams()
   const user = useCurrentUser()
@@ -44,9 +45,9 @@ function ChangeForm({ booking: b }: { booking: Booking }) {
   const navigate = useNavigate()
   const toast = useToast()
   const queryClient = useQueryClient()
-  const acts = bookingActions(b)
-  const roomTypes = roomTypesFor(b)
-  const [form, setForm] = useState({ checkIn: toDateInput(b.checkIn), checkOut: toDateInput(b.checkOut), guests: b.guests, roomType: b.roomType })
+  const win = bookingWindow(b)
+  const changeHours = bookingPolicy(b).clientChangeUntilHours
+  const [form, setForm] = useState({ checkIn: toDateInput(b.checkIn), checkOut: toDateInput(b.checkOut), guests: b.guests, roomType: b.roomType, roomTypeId: b.roomTypeId })
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [payOpen, setPayOpen] = useState(false)
   const closeConfirm = useCallback(() => setConfirmOpen(false), [])
@@ -70,19 +71,34 @@ function ChangeForm({ booking: b }: { booking: Booking }) {
     checkOut: form.checkOut ? withTimeOf(form.checkOut, b.checkOut) : '',
     guests: form.guests,
     roomType: form.roomType,
+    roomTypeId: form.roomTypeId,
   }
   const errors: { checkIn?: string; checkOut?: string } = {}
   if (!form.checkIn) errors.checkIn = t('change.errors.required')
-  else if (hoursUntil(input.checkIn) <= RULES.clientFreeChangeHours) errors.checkIn = t('change.errors.arrivalTooSoon', { hours: RULES.clientFreeChangeHours })
+  else if (hoursUntil(input.checkIn) <= changeHours) errors.checkIn = t('change.errors.arrivalTooSoon', { hours: changeHours })
   if (!form.checkOut) errors.checkOut = t('change.errors.required')
   else if (form.checkIn && input.checkOut <= input.checkIn) errors.checkOut = t('change.errors.invalidDates')
   const valid = !errors.checkIn && !errors.checkOut
-  const unchanged = form.checkIn === toDateInput(b.checkIn) && form.checkOut === toDateInput(b.checkOut) && form.guests === b.guests && form.roomType === b.roomType
+  const sameRoom = b.roomTypeId ? form.roomTypeId === b.roomTypeId : form.roomType === b.roomType
+  const unchanged = form.checkIn === toDateInput(b.checkIn) && form.checkOut === toDateInput(b.checkOut) && form.guests === b.guests && sameRoom
+
+  // Types de logement de l'établissement, avec disponibilité et prix sur les dates choisies
+  const roomTypesQuery = useQuery({
+    queryKey: [...clientKeys.booking(user.id, b.id), 'room-types', form.checkIn, form.checkOut, form.guests],
+    queryFn: () => fetchRoomTypeOptions(b, { checkIn: input.checkIn, checkOut: input.checkOut, guests: form.guests }),
+    enabled: win.canChange && valid,
+    placeholderData: keepPreviousData,
+    retry: false,
+  })
+  const roomTypes: RoomTypeOption[] = roomTypesQuery.data ?? roomTypesFor(b)
+  const roomValue = (r: RoomTypeOption) => r.id ?? r.name
+  const selectedRoom = roomTypes.find((r) => (form.roomTypeId ? r.id === form.roomTypeId : r.name === form.roomType))
+  const roomUnavailable = selectedRoom && !sameRoom && (selectedRoom.available === false || selectedRoom.fitsGuests === false)
 
   const quote = useQuery({
     queryKey: [...clientKeys.booking(user.id, b.id), 'change-quote', input],
     queryFn: () => quoteBookingChange(user.id, b.id, input),
-    enabled: acts.canChange && valid,
+    enabled: win.canChange && valid && !roomUnavailable,
     placeholderData: keepPreviousData,
     retry: false,
   })
@@ -90,17 +106,17 @@ function ChangeForm({ booking: b }: { booking: Booking }) {
   const q = valid && !quote.isError ? quote.data : undefined
 
   const change = useMutation({
-    mutationFn: (method?: 'mobileMoney' | 'card') => changeBooking(user.id, b.id, { ...input, method }),
+    mutationFn: (details?: PaymentDetails) => changeBooking(user.id, b.id, { ...input, method: details?.method, phone: details?.phone }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: clientKeys.all(user.id) })
       void queryClient.invalidateQueries({ queryKey: notificationsKey(user.id) })
       toast.success(t('change.done'))
       navigate(CLIENT_PATHS.booking(b.id))
     },
-    onError: (e) => toast.error(t(`change.errors.${errorCode(e)}`, { defaultValue: t('errors.generic'), hours: RULES.clientFreeChangeHours })),
+    onError: (e) => toast.error(t(`change.errors.${errorCode(e)}`, { defaultValue: t('errors.generic'), hours: changeHours })),
   })
 
-  if (!acts.canChange) {
+  if (!win.canChange) {
     return (
       <>
         {header}
@@ -113,7 +129,7 @@ function ChangeForm({ booking: b }: { booking: Booking }) {
             </Button>
           }
         >
-          {t('change.lockedBody', { hours: RULES.clientFreeChangeHours })}
+          {win.active ? t('change.lockedSince', { date: formatDateTime(win.deadlines.changeUntil), hours: changeHours }) : t('change.lockedBody', { hours: changeHours })}
         </Alert>
       </>
     )
@@ -127,14 +143,14 @@ function ChangeForm({ booking: b }: { booking: Booking }) {
   }
 
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((f) => ({ ...f, [key]: value }))
-  const minDate = toDateInput(addDays(new Date(), 4).toISOString())
+  const minDate = toDateInput(addDays(new Date(), Math.ceil(changeHours / 24) + 1).toISOString())
 
   return (
     <>
       {header}
       <form onSubmit={submit} noValidate className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader title={t('change.formTitle')} subtitle={t('change.formSubtitle', { date: formatDateTime(acts.freeDeadline) })} />
+          <CardHeader title={t('change.formTitle')} subtitle={t('change.formSubtitle', { date: formatDateTime(win.deadlines.changeUntil) })} />
           <CardBody className="space-y-5">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <TextField label={t('change.checkIn')} type="date" min={minDate} value={form.checkIn} onChange={(e) => set('checkIn', e.target.value)} error={errors.checkIn} required />
@@ -158,16 +174,29 @@ function ChangeForm({ booking: b }: { booking: Booking }) {
               />
               <SelectField
                 label={t('change.roomType')}
-                value={form.roomType}
-                onChange={(e) => set('roomType', e.target.value)}
-                options={roomTypes.map((r) => ({ value: r.name, label: t('change.roomOption', { name: r.name, price: formatAmount(r.pricePerNight) }) }))}
+                value={selectedRoom ? roomValue(selectedRoom) : form.roomTypeId ?? form.roomType}
+                onChange={(e) => {
+                  const r = roomTypes.find((x) => roomValue(x) === e.target.value)
+                  if (r) setForm((f) => ({ ...f, roomType: r.name, roomTypeId: r.id }))
+                }}
+                options={roomTypes.map((r) => ({
+                  value: roomValue(r),
+                  label:
+                    r.available === false && roomValue(r) !== (b.roomTypeId ?? b.roomType)
+                      ? t('change.roomUnavailable', { name: r.name })
+                      : r.fitsGuests === false
+                        ? t('change.roomTooSmall', { name: r.name })
+                        : t('change.roomOption', { name: r.name, price: formatAmount(r.pricePerNight) }),
+                }))}
+                hint={roomTypesQuery.isFetching ? t('change.roomTypesLoading') : t('change.roomTypesHint')}
+                error={roomUnavailable ? t('change.errors.roomUnavailable') : undefined}
               />
             </div>
             <p className="flex gap-2 text-sm text-navy-400">
               <FontAwesomeIcon icon={faCircleInfo} className="mt-0.5" />
               {t('change.timesKept', { checkIn: format(parseISO(b.checkIn), 'HH:mm'), checkOut: format(parseISO(b.checkOut), 'HH:mm') })}
             </p>
-            {quoteError && quoteError !== 'tooManyGuests' && <Alert tone="danger" title={t(`change.errors.${quoteError}`, { defaultValue: t('errors.generic'), hours: RULES.clientFreeChangeHours })} />}
+            {quoteError && quoteError !== 'tooManyGuests' && <Alert tone="danger" title={t(`change.errors.${quoteError}`, { defaultValue: t('errors.generic'), hours: changeHours })} />}
           </CardBody>
         </Card>
 
@@ -235,7 +264,7 @@ function ChangeForm({ booking: b }: { booking: Booking }) {
       >
         {q && (
           <div className="space-y-3 text-sm text-navy-600">
-            <p>{t('change.confirmBody', { dates: formatDateRange(input.checkIn, input.checkOut), guests: t('common:domain.guests', { count: input.guests }), roomType: input.roomType })}</p>
+            <p>{t('change.confirmBody', { dates: formatDateRange(input.checkIn, input.checkOut), guests: t('common:domain.guests', { count: input.guests }), roomType: q.roomType ?? input.roomType })}</p>
             {q.toRefund > 0 && <p className="font-semibold text-emerald-700">{t('change.confirmRefund', { amount: formatAmount(q.toRefund) })}</p>}
           </div>
         )}
@@ -253,7 +282,7 @@ function ChangeForm({ booking: b }: { booking: Booking }) {
           ]}
           total={q.toPay}
           defaultPhone={user.phone}
-          onPay={(details) => change.mutateAsync(details.method)}
+          onPay={(details) => change.mutateAsync(details)}
         />
       )}
     </>

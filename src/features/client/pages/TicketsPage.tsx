@@ -1,34 +1,44 @@
 import { faCalendarPlus } from '@fortawesome/free-regular-svg-icons'
-import { faLocationDot, faTicket, faXmark } from '@fortawesome/free-solid-svg-icons'
+import { faBan, faCalendarCheck, faClockRotateLeft, faFilePdf, faLocationDot, faTicket, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from '@/auth/AuthProvider'
 import { StatusBadge } from '@/components/ui/Badge'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { ListFooter } from '@/components/ui/DataTable'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { QueryState } from '@/components/ui/QueryState'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { Tabs } from '@/components/ui/Tabs'
 import { useToast } from '@/components/ui/Toast'
+import { useListParams } from '@/hooks/useListParams'
 import { cn } from '@/lib/cn'
-import { SITE_URL } from '@/lib/env'
-import { formatAmount, formatDateTime } from '@/lib/format'
+import { SITE_URL, USE_MOCKS } from '@/lib/env'
+import { formatAmount, formatDateTime, formatNumber } from '@/lib/format'
+import { SearchInput } from '@/components/forms/SearchInput'
 import { AmountRows } from '../components/AmountRows'
 import { Cover } from '../components/Cover'
 import { QrCode } from '../components/QrCode'
 import { buildIcs, downloadFile } from '../lib/download'
 import { clientKeys, notificationsKey } from '../services/keys'
-import { canCancelTicket, cancelTicket, fetchMyTickets, ticketRefundAmount, type MyTicket } from '../services/tickets'
+import { errorCode } from '../services/notify'
+import { canCancelTicket, cancelTicket, downloadTicketReceipt, fetchMyTicketsPage, fetchMyTicketsSummary, hasTicketReceipt, ticketRefundAmount, type MyTicket } from '../services/tickets'
 
 type TicketTab = 'upcoming' | 'past' | 'cancelled'
+const TABS: TicketTab[] = ['upcoming', 'past', 'cancelled']
 
-const ticketTab = (tk: MyTicket, now: Date): TicketTab =>
-  tk.status === 'cancelled' || tk.status === 'refunded' ? 'cancelled' : tk.status === 'used' || new Date(tk.eventEndAt ?? tk.eventStartAt) < now ? 'past' : 'upcoming'
+/** Onglet → filtres de l'API (/me/tickets?when=&status=) */
+const TAB_PARAMS: Record<TicketTab, { when?: 'upcoming' | 'past'; status: string }> = {
+  upcoming: { when: 'upcoming', status: 'valid' },
+  past: { when: 'past', status: 'valid,used' },
+  cancelled: { status: 'cancelled,refunded' },
+}
 
 // Mes billets (CDC §11.3, §13.3) : e-billets avec code QR, ajout au calendrier, annulation
 export function TicketsPage() {
@@ -36,10 +46,28 @@ export function TicketsPage() {
   const user = useCurrentUser()
   const toast = useToast()
   const queryClient = useQueryClient()
-  const [tab, setTab] = useState<TicketTab>('upcoming')
   const [toCancel, setToCancel] = useState<MyTicket | null>(null)
   const closeCancel = useCallback(() => setToCancel(null), [])
-  const query = useQuery({ queryKey: clientKeys.tickets(user.id), queryFn: () => fetchMyTickets(user.id) })
+  // Onglet, recherche et page dans l'URL (?onglet=past&q=…&page=2) ; la liste est paginée par l'API
+  const list = useListParams({ filters: { onglet: 'upcoming' }, pageSize: 10 })
+  const tab = (TABS.includes(list.filters.onglet as TicketTab) ? list.filters.onglet : 'upcoming') as TicketTab
+  const apiParams = { ...list.params, onglet: undefined, ...TAB_PARAMS[tab] }
+  const query = useQuery({
+    queryKey: [...clientKeys.tickets(user.id), 'page', apiParams],
+    queryFn: () => fetchMyTicketsPage(user.id, apiParams),
+    placeholderData: keepPreviousData,
+  })
+
+  // Total + répartition par onglet (à venir / passés / annulés), sur tous les billets
+  const summary = useQuery({ queryKey: [...clientKeys.tickets(user.id), 'summary'], queryFn: () => fetchMyTicketsSummary(user.id) })
+  const stats = summary.data
+    ? (() => {
+        const s = summary.data
+        const cancelled = (s.byStatus.cancelled ?? 0) + (s.byStatus.refunded ?? 0)
+        return { total: s.total, upcoming: s.upcoming, past: Math.max(0, s.total - cancelled - s.upcoming), used: s.byStatus.used ?? 0, cancelled }
+      })()
+    : null
+  const counts: Record<TicketTab, number | undefined> = { upcoming: stats?.upcoming, past: stats?.past, cancelled: stats?.cancelled }
 
   const cancel = useMutation({
     mutationFn: (id: string) => cancelTicket(user.id, id),
@@ -65,45 +93,100 @@ export function TicketsPage() {
     toast.success(t('tickets.calendarDownloaded'))
   }
 
+  // Reçu de la commande : PDF du back-end (/me/ticket-orders/:id/receipt.pdf) ; fichier texte en démo
+  const [receiptFor, setReceiptFor] = useState<string | null>(null)
+  const downloadReceipt = async (tk: MyTicket) => {
+    if (USE_MOCKS) {
+      downloadFile(
+        `recu-${tk.reference}.txt`,
+        [
+          t('documents.receiptTitle'),
+          '',
+          `${t('tickets.ticketLabel', { event: tk.eventTitle })} : ${tk.reference}`,
+          `${t('tickets.category')} : ${tk.ticketTypeName} × ${tk.quantity}`,
+          `${t('common:domain.serviceFee')} : ${formatAmount(tk.serviceFee)}`,
+          `${t('common:domain.total')} : ${formatAmount(tk.total)}`,
+          '',
+          t('documents.demoNotice'),
+        ].join('\n'),
+      )
+      toast.success(t('documents.downloaded'))
+      return
+    }
+    setReceiptFor(tk.id)
+    try {
+      await downloadTicketReceipt(tk)
+    } catch (error) {
+      toast.error(errorCode(error) === 'invalidState' ? t('documents.notAvailable') : t('errors.generic'))
+    } finally {
+      setReceiptFor(null)
+    }
+  }
+
   return (
     <>
       <PageHeader title={t('tickets.title')} subtitle={t('tickets.subtitle')} />
+      <StatGrid>
+        <StatCard
+          label={t('tickets.stats.total')}
+          value={stats ? formatNumber(stats.total) : '—'}
+          icon={faTicket}
+          accent="navy"
+        />
+        <StatCard
+          label={t('tickets.stats.upcoming')}
+          value={stats ? formatNumber(stats.upcoming) : '—'}
+          icon={faCalendarCheck}
+          hint={stats && !stats.upcoming ? t('tickets.stats.noUpcoming') : undefined}
+          accent="turquoise"
+        />
+        <StatCard
+          label={t('tickets.stats.past')}
+          value={stats ? formatNumber(stats.past) : '—'}
+          icon={faClockRotateLeft}
+          hint={stats && t('tickets.stats.pastHint', { count: stats.used })}
+          accent="amber"
+        />
+        <StatCard label={t('tickets.stats.cancelled')} value={stats ? formatNumber(stats.cancelled) : '—'} icon={faBan} hint={t('tickets.stats.cancelledHint')} accent="brand" />
+      </StatGrid>
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Tabs value={tab} onChange={(k) => list.setFilter('onglet', k)} items={TABS.map((k) => ({ key: k, label: t(`tickets.tabs.${k}`), count: counts[k] }))} />
+        <SearchInput value={list.q} onChange={list.setQ} placeholder={t('tickets.search')} className="sm:w-72" />
+      </div>
       <QueryState query={query} skeleton={<Skeleton className="h-64 w-full rounded-2xl" />}>
-        {(list) => {
+        {(page) => {
           const now = new Date()
-          const visible = list.filter((tk) => ticketTab(tk, now) === tab)
-          if (tab === 'upcoming') visible.reverse()
-          return (
-            <>
-              <Tabs
-                className="mb-5"
-                value={tab}
-                onChange={setTab}
-                items={(['upcoming', 'past', 'cancelled'] as const).map((k) => ({ key: k, label: t(`tickets.tabs.${k}`), count: list.filter((tk) => ticketTab(tk, now) === k).length }))}
+          return page.items.length === 0 ? (
+            <Card>
+              <EmptyState
+                icon={faTicket}
+                title={list.q ? t('common:states.noResults') : t(`tickets.empty.${tab}`)}
+                action={
+                  tab === 'upcoming' &&
+                  !list.q && (
+                    <a href={`${SITE_URL}/evenements`} className={buttonClass({})}>
+                      {t('tickets.browse')}
+                    </a>
+                  )
+                }
               />
-              {visible.length === 0 ? (
-                <Card>
-                  <EmptyState
-                    icon={faTicket}
-                    title={t(`tickets.empty.${tab}`)}
-                    action={
-                      tab === 'upcoming' && (
-                        <a href={`${SITE_URL}/evenements`} className={buttonClass({})}>
-                          {t('tickets.browse')}
-                        </a>
-                      )
-                    }
-                  />
-                </Card>
-              ) : (
-                <ul className="space-y-5">
-                  {visible.map((tk) => (
-                    <li key={tk.id}>
-                      <TicketCard ticket={tk} onCalendar={() => addToCalendar(tk)} onCancel={canCancelTicket(tk, now) ? () => setToCancel(tk) : undefined} />
-                    </li>
-                  ))}
-                </ul>
-              )}
+            </Card>
+          ) : (
+            <>
+              <ul className={cn('space-y-5 transition-opacity', query.isFetching && 'opacity-60')} aria-busy={query.isFetching || undefined}>
+                {page.items.map((tk) => (
+                  <li key={tk.id}>
+                    <TicketCard
+                      ticket={tk}
+                      onCalendar={() => addToCalendar(tk)}
+                      onCancel={canCancelTicket(tk, now) ? () => setToCancel(tk) : undefined}
+                      onReceipt={hasTicketReceipt(tk) ? () => downloadReceipt(tk) : undefined}
+                      receiptLoading={receiptFor === tk.id}
+                    />
+                  </li>
+                ))}
+              </ul>
+              <ListFooter className="mt-5" total={page.total} page={list.page} pageSize={list.pageSize} onPageChange={list.setPage} onPageSizeChange={list.setPageSize} count={page.items.length} />
             </>
           )
         }}
@@ -137,7 +220,7 @@ export function TicketsPage() {
   )
 }
 
-function TicketCard({ ticket: tk, onCalendar, onCancel }: { ticket: MyTicket; onCalendar: () => void; onCancel?: () => void }) {
+function TicketCard({ ticket: tk, onCalendar, onCancel, onReceipt, receiptLoading }: { ticket: MyTicket; onCalendar: () => void; onCancel?: () => void; onReceipt?: () => void; receiptLoading?: boolean }) {
   const { t } = useTranslation('client')
   const valid = tk.status === 'valid'
   return (
@@ -172,11 +255,16 @@ function TicketCard({ ticket: tk, onCalendar, onCancel }: { ticket: MyTicket; on
             <dd className="font-semibold text-navy-700">{formatAmount(tk.total)}</dd>
           </div>
         </dl>
-        {(valid || onCancel) && (
+        {(valid || onCancel || onReceipt) && (
           <div className="mt-auto flex flex-wrap gap-2 border-t border-navy-50 px-4 py-3 sm:px-5">
             {valid && (
               <Button size="sm" variant="outline" icon={faCalendarPlus} onClick={onCalendar}>
                 {t('tickets.addToCalendar')}
+              </Button>
+            )}
+            {onReceipt && (
+              <Button size="sm" variant="outline" icon={faFilePdf} onClick={onReceipt} loading={receiptLoading}>
+                {t('tickets.receiptPdf')}
               </Button>
             )}
             {onCancel && (

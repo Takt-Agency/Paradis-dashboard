@@ -1,8 +1,9 @@
 import { addHours, parseISO } from 'date-fns'
+import { api } from '@/lib/api'
 
-/** Déclenche le téléchargement d'un fichier généré dans le navigateur */
-export function downloadFile(name: string, content: string, mime = 'text/plain;charset=utf-8') {
-  const url = URL.createObjectURL(new Blob([content], { type: mime }))
+/** Déclenche le téléchargement d'un Blob (fichier généré ou reçu de l'API) */
+export function downloadBlob(name: string, blob: Blob) {
+  const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
   a.download = name
@@ -10,6 +11,39 @@ export function downloadFile(name: string, content: string, mime = 'text/plain;c
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/** Déclenche le téléchargement d'un fichier généré dans le navigateur */
+export function downloadFile(name: string, content: string, mime = 'text/plain;charset=utf-8') {
+  downloadBlob(name, new Blob([content], { type: mime }))
+}
+
+/** Nom de fichier annoncé par l'API (Content-Disposition: attachment; filename="…") */
+const attachmentName = (header: unknown) => {
+  const m = typeof header === 'string' ? /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(header) : null
+  return m ? decodeURIComponent(m[1]!) : undefined
+}
+
+/**
+ * Télécharge un document généré par le back-end (PDF de confirmation, reçu…) avec la session en cookie.
+ * Les erreurs métier ({ code }) sont relues depuis la réponse JSON pour garder `error.code` (409 invalidState…).
+ */
+export async function downloadApiFile(path: string, fallbackName: string) {
+  try {
+    const res = await api.get<Blob>(path, { responseType: 'blob' })
+    downloadBlob(attachmentName(res.headers['content-disposition']) ?? fallbackName, res.data)
+  } catch (error) {
+    const data = (error as { response?: { data?: unknown } })?.response?.data
+    if (data instanceof Blob && data.type.includes('json')) {
+      try {
+        const parsed = JSON.parse(await data.text()) as { code?: string; message?: string }
+        if (parsed.code) Object.assign(error as object, { code: parsed.code, message: parsed.message ?? parsed.code })
+      } catch {
+        /* corps illisible : on garde l'erreur d'origine */
+      }
+    }
+    throw error
+  }
 }
 
 // Date au format iCalendar en UTC : 20261207T140000Z

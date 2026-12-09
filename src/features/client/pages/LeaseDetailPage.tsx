@@ -13,23 +13,22 @@ import { DescriptionList } from '@/components/ui/DescriptionList'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { QueryState } from '@/components/ui/QueryState'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { useToast } from '@/components/ui/Toast'
 import { formatAmount, formatDate } from '@/lib/format'
-import { formatPeriod, RentSchedule, SignButton, useDownloadReceipt, useLeaseActions } from '../components/RentalBlocks'
-import { downloadFile } from '../lib/download'
+import { AmendmentsCard, ContractButton, formatPeriod, InspectionsCard, RentSchedule, SignButton, TerminationAlert, useDownloadReceipt, useLeaseActions } from '../components/RentalBlocks'
 import { CLIENT_PATHS } from '../nav'
 import { clientKeys } from '../services/keys'
-import { canSign, fetchLease } from '../services/rentals'
+import { canSign, fetchLease, fetchLeaseInspections } from '../services/rentals'
 
-// Détail d'un contrat de location (CDC §12.4, §13.4)
+// Détail d'un contrat de location (CDC §12.4, §13.4) : contrat PDF, avenants, résiliation, états des lieux, échéancier, quittances
 export function LeaseDetailPage() {
   const { t } = useTranslation('client')
   const { id = '' } = useParams()
   const user = useCurrentUser()
-  const toast = useToast()
   const [params, setParams] = useSearchParams()
   const query = useQuery({ queryKey: [...clientKeys.rentals(user.id), id], queryFn: () => fetchLease(user.id, id), retry: false })
-  const { openSign, openPay, modals } = useLeaseActions()
+  // États des lieux : ressource à part (GET /me/leases/:id/inspections), rafraîchie avec le reste de « Mes locations »
+  const inspections = useQuery({ queryKey: [...clientKeys.rentals(user.id), id, 'inspections'], queryFn: () => fetchLeaseInspections(user.id, id), enabled: Boolean(query.data) })
+  const { openSign, openSignAmendment, openPay, modals } = useLeaseActions()
   const downloadReceipt = useDownloadReceipt()
 
   // Lien direct depuis l'accueil : ?signer=1 ouvre la signature, ?payer=<échéance> ouvre le paiement
@@ -46,7 +45,7 @@ export function LeaseDetailPage() {
 
   return (
     <QueryState query={query} skeleton={<Skeleton className="h-96 w-full rounded-2xl" />}>
-      {({ lease: l, rents, receipts }) => (
+      {({ lease: l, rents, receipts, amendments }) => (
         <>
           <PageHeader
             title={l.listingTitle}
@@ -58,35 +57,7 @@ export function LeaseDetailPage() {
               </span>
             }
             breadcrumb={[{ label: t('nav.rentals'), to: CLIENT_PATHS.rentals }, { label: l.number }]}
-            actions={
-              <Button
-                variant="outline"
-                size="sm"
-                icon={faDownload}
-                onClick={() => {
-                  downloadFile(
-                    `${l.number}.txt`,
-                    [
-                      t('documents.leaseTitle'),
-                      '',
-                      `${t('rentals.contract')} : ${l.number}`,
-                      `${t('rentals.property')} : ${l.listingTitle}`,
-                      `${t('rentals.landlord')} : ${l.landlordName}`,
-                      `${t('rentals.tenant')} : ${l.tenantName}`,
-                      `${t('rentals.period')} : ${formatDate(l.startDate)} – ${formatDate(l.endDate)}`,
-                      `${t('rentals.rent')} : ${formatAmount(l.rent)}`,
-                      `${t('rentals.charges')} : ${formatAmount(l.charges)}`,
-                      `${t('rentals.deposit')} : ${formatAmount(l.deposit)}`,
-                      '',
-                      t('documents.demoNotice'),
-                    ].join('\n'),
-                  )
-                  toast.success(t('documents.downloaded'))
-                }}
-              >
-                {t('rentals.downloadContract')}
-              </Button>
-            }
+            actions={<ContractButton lease={l} />}
           />
 
           {canSign(l) && (
@@ -94,6 +65,7 @@ export function LeaseDetailPage() {
               {t(l.signatureStatus === 'partiallySigned' ? 'rentals.toSignPartial' : 'rentals.toSignBody', { name: l.landlordName })}
             </Alert>
           )}
+          <TerminationAlert lease={l} className="mb-6" />
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <div className="space-y-6 lg:col-span-2">
@@ -118,6 +90,8 @@ export function LeaseDetailPage() {
                   <RentSchedule rents={rents} leases={[l]} onPay={openPay} onReceipt={downloadReceipt} receipts={receipts} />
                 </CardBody>
               </Card>
+              <AmendmentsCard lease={l} amendments={amendments} onSign={openSignAmendment} />
+              <InspectionsCard leaseId={l.id} inspections={inspections.data ?? l.inspections ?? []} loading={inspections.isPending} />
             </div>
             <div className="space-y-6">
               <Card>

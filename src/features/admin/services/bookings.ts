@@ -1,8 +1,9 @@
 import { differenceInCalendarDays, parseISO } from 'date-fns'
 import type { Booking, BookingStatus, Establishment } from '@/domain/types'
-import { api } from '@/lib/api'
+import { api, fetchAll, fetchPage, type ListParams, type Paginated } from '@/lib/api'
+import { downloadFile, saveBlob } from '@/lib/download'
 import { bookings, establishments, payments } from '@/mocks/db'
-import { mockError, mockResponse, USE_MOCKS } from '@/mocks/mock'
+import { inFilter, mockError, mockPage, mockResponse, USE_MOCKS } from '@/mocks/mock'
 import { CLIENT_LINKS, createRefundPayout, notifyUser } from '../demo/operations'
 import type { Actor } from '../types'
 import { logAudit } from './audit'
@@ -22,18 +23,94 @@ export const nightsOf = (b: Pick<Booking, 'checkIn' | 'checkOut'>) => Math.max(1
 export const cancellationOrigin = (b: Booking) => b.cancellation?.by
 
 const label = (b: Booking) => `${b.reference} · ${b.establishmentName}`
+
+/** Date locale du Bénin (yyyy-MM-dd) d'un instant ISO — format attendu par l'API pour les séjours */
+const beninDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Porto-Novo' })
+
+/** Paiement expiré (délai dépassé) : affiché comme échoué, statut inconnu des écrans */
+const toBooking = (b: Booking): Booking => ((b.paymentStatus as string) === 'expired' ? { ...b, paymentStatus: 'failed' } : b)
+
+/** Chambre retenue pour chaque établissement proposé au relogement (l'API attend un type de chambre) */
+const rehousingRoom = new Map<string, string>()
 const find = (id: string) => bookings.find((b) => b.id === id)
 
 export async function fetchBookings(): Promise<Booking[]> {
   if (USE_MOCKS) return mockResponse([...bookings].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), 250)
-  const { data } = await api.get<Booking[]>('/bookings')
+  return (await fetchAll<Booking>('/admin/bookings', { sort: '-createdAt' })).map(toBooking)
+}
+
+/** Filtres de la liste (comme l'API) : statut(s), statut de paiement, établissement, partenaire, client, période d'arrivée (yyyy-MM-dd) */
+const filterBookings = (params: ListParams) =>
+  bookings.filter((b) => {
+    const day = b.checkIn.slice(0, 10)
+    return (
+      inFilter(params.status, b.status) &&
+      inFilter(params.paymentStatus, b.paymentStatus) &&
+      (!params.establishmentId || b.establishmentId === params.establishmentId) &&
+      (!params.partnerId || b.partnerId === params.partnerId) &&
+      (!params.clientId || b.clientId === params.clientId) &&
+      (!params.from || day >= String(params.from)) &&
+      (!params.to || day <= String(params.to))
+    )
+  })
+const bookingSorters = { checkIn: (b: Booking) => b.checkIn, createdAt: (b: Booking) => b.createdAt, total: (b: Booking) => b.total }
+
+/** Une page de la liste : tri (checkIn, createdAt, total), recherche et filtres côté serveur */
+export async function fetchBookingsPage(params: ListParams): Promise<Paginated<Booking>> {
+  if (USE_MOCKS)
+    return mockPage(filterBookings(params), params, {
+      search: (b) => [b.reference, b.clientName, b.clientEmail, b.establishmentName],
+      sorters: bookingSorters,
+      defaultSort: '-createdAt',
+    })
+  const page = await fetchPage<Booking>('/admin/bookings', { sort: '-createdAt', ...params })
+  return { ...page, items: page.items.map(toBooking) }
+}
+
+/** Toutes les lignes correspondant aux filtres (export CSV) */
+export async function fetchBookingsFiltered(params: ListParams): Promise<Booking[]> {
+  if (USE_MOCKS) return (await fetchBookingsPage({ ...params, page: 1, pageSize: 10_000 })).items
+  return (await fetchAll<Booking>('/admin/bookings', { sort: '-createdAt', ...params, page: undefined, pageSize: undefined })).map(toBooking)
+}
+
+export type BookingsSummary = {
+  total: number
+  byStatus: Partial<Record<BookingStatus, number>>
+  confirmed: number
+  pending: number
+  cancelled: number
+  upcoming: number
+  /** Montant total des réservations payées */
+  value: number
+  serviceFees: number
+}
+
+/** Répartition par statut et montants (cartes KPI), indépendante des filtres */
+export async function fetchBookingsSummary(): Promise<BookingsSummary> {
+  if (USE_MOCKS) {
+    const byStatus: Partial<Record<BookingStatus, number>> = {}
+    for (const b of bookings) byStatus[b.status] = (byStatus[b.status] ?? 0) + 1
+    const paid = bookings.filter((b) => b.paymentStatus === 'paid' || b.paymentStatus === 'partiallyRefunded')
+    const now = new Date().toISOString()
+    return mockResponse({
+      total: bookings.length,
+      byStatus,
+      confirmed: (byStatus.confirmed ?? 0) + (byStatus.modified ?? 0),
+      pending: byStatus.pending ?? 0,
+      cancelled: bookings.filter((b) => b.cancellation).length,
+      upcoming: bookings.filter((b) => b.checkIn >= now && (b.status === 'confirmed' || b.status === 'modified')).length,
+      value: paid.reduce((s, b) => s + b.total, 0),
+      serviceFees: paid.reduce((s, b) => s + b.serviceFee, 0),
+    })
+  }
+  const { data } = await api.get<BookingsSummary>('/admin/bookings/summary')
   return data
 }
 
 export async function fetchBooking(id: string): Promise<Booking | null> {
   if (USE_MOCKS) return mockResponse(find(id) ?? null, 200)
-  const { data } = await api.get<Booking>(`/bookings/${id}`)
-  return data
+  const { data } = await api.get<Booking>(`/admin/bookings/${id}`)
+  return toBooking(data)
 }
 
 /** Nouveau montant si les dates / voyageurs changent (prix par nuit conservé) */
@@ -56,8 +133,13 @@ export async function modifyBooking(input: ModifyInput, actor: Actor): Promise<B
     notifyUser(b.clientId, 'bookings.notify.modified', { reference: b.reference }, CLIENT_LINKS.booking(b.id))
     return mockResponse(b)
   }
-  const { data } = await api.post<Booking>(`/bookings/${input.id}/modify`, input)
-  return data
+  const { data } = await api.post<{ booking: Booking }>(`/admin/bookings/${input.id}/modify`, {
+    checkIn: beninDay(input.checkIn),
+    checkOut: beninDay(input.checkOut),
+    guests: input.guests,
+    note: input.reason,
+  })
+  return toBooking(data.booking)
 }
 
 export type CancelInput = { id: string; motive: CancelMotive; reason: string; refundAmount: number }
@@ -89,8 +171,37 @@ export async function cancelBooking(input: CancelInput, actor: Actor): Promise<B
     notifyUser(b.clientId, 'bookings.notify.cancelled', { reference: b.reference }, CLIENT_LINKS.booking(b.id))
     return mockResponse(b)
   }
-  const { data } = await api.post<Booking>(`/bookings/${input.id}/cancel`, input)
-  return data
+  const { data } = await api.post<{ booking: Booking }>(`/admin/bookings/${input.id}/cancel`, {
+    reason: input.reason,
+    refundAmount: Math.max(0, Math.round(input.refundAmount)),
+    forceMajeure: input.motive === 'forceMajeure',
+    // Partenaire bloqué : l'annulation lui est imputée (pénalité selon les règles de la réservation)
+    chargePartner: input.motive === 'partnerBlocked',
+  })
+  return toBooking(data.booking)
+}
+
+export type BookingDocument = 'confirmation' | 'receipt'
+
+/** Un paiement a-t-il été encaissé ? (le reçu n'existe qu'à partir de là) */
+export const hasPayment = (b: Pick<Booking, 'paymentStatus'>) => b.paymentStatus !== 'pending' && b.paymentStatus !== 'failed'
+
+/**
+ * Confirmation ou reçu PDF (`/admin/bookings/:id/confirmation.pdf` | `receipt.pdf`).
+ * L'API répond 409 `invalidState` si le document n'est pas encore disponible (réservation non payée).
+ */
+export async function downloadBookingDocument(id: string, kind: BookingDocument): Promise<string> {
+  if (USE_MOCKS) {
+    const b = find(id)
+    if (!b) return mockError('notFound')
+    if (kind === 'receipt' ? !hasPayment(b) : b.status === 'pending' || b.status === 'expired') return mockError('invalidState')
+    const name = `${kind === 'receipt' ? 'recu' : 'confirmation'}-${b.reference}.pdf`
+    // Démo : document texte minimal au nom du PDF (aucun générateur côté navigateur)
+    const lines = [kind === 'receipt' ? 'Reçu de paiement' : 'Confirmation de réservation', b.reference, b.establishmentName, `${b.checkIn} → ${b.checkOut}`, `${b.total} FCFA`]
+    saveBlob(new Blob([lines.join('\n')], { type: 'application/pdf' }), name)
+    return mockResponse(name, 200)
+  }
+  return downloadFile(`/admin/bookings/${id}/${kind}.pdf`)
 }
 
 /** Établissements équivalents disponibles : même ville, validés, capacité suffisante (démo) */
@@ -103,8 +214,39 @@ export async function fetchRehousingOptions(id: string): Promise<Establishment[]
     )
     return mockResponse(options, 250)
   }
-  const { data } = await api.get<Establishment[]>(`/bookings/${id}/rehousing-options`)
-  return data
+  type Option = {
+    establishmentId: string
+    name: string
+    city: string
+    category: Establishment['category']
+    coverUrl?: string
+    roomTypes: { id: string; name: string; capacity: number; available: number; stayAmount: number }[]
+  }
+  const [{ data }, booking] = await Promise.all([
+    api.get<{ options: Option[] }>(`/admin/bookings/${id}/rehousing-options`),
+    fetchBooking(id),
+  ])
+  const nights = booking ? nightsOf(booking) : 1
+  return data.options.map((o) => {
+    // Chambre la moins chère disponible pour le séjour
+    const room = [...o.roomTypes].sort((a, b) => a.stayAmount - b.stayAmount)[0]
+    rehousingRoom.set(o.establishmentId, room.id)
+    return {
+      id: o.establishmentId,
+      name: o.name,
+      category: o.category,
+      city: o.city,
+      coverUrl: o.coverUrl,
+      photoCount: 0,
+      videoCount: 0,
+      pricePerNight: Math.round(room.stayAmount / nights),
+      capacity: room.capacity,
+      status: 'approved',
+      partnerId: '',
+      partnerName: '',
+      updatedAt: new Date().toISOString(),
+    }
+  })
 }
 
 export async function rehouseBooking(input: { id: string; establishmentId: string; reason: string }, actor: Actor): Promise<Booking> {
@@ -125,6 +267,8 @@ export async function rehouseBooking(input: { id: string; establishmentId: strin
     notifyUser(b.clientId, 'bookings.notify.rehoused', { reference: b.reference, name: target.name }, CLIENT_LINKS.booking(b.id))
     return mockResponse(b)
   }
-  const { data } = await api.post<Booking>(`/bookings/${input.id}/rehouse`, input)
+  const roomTypeId = rehousingRoom.get(input.establishmentId)
+  if (!roomTypeId) throw Object.assign(new Error('notFound'), { code: 'notFound' })
+  const { data } = await api.post<Booking>(`/admin/bookings/${input.id}/rehouse`, { establishmentId: input.establishmentId, roomTypeId, reason: input.reason })
   return data
 }

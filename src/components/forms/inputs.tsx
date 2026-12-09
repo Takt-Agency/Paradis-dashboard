@@ -33,7 +33,7 @@ export function SelectField({
   return (
     <Field label={label} hint={hint} error={error} required={props.required}>
       {(a11y) => (
-        <select {...a11y} {...props} className={cn(inputClass, 'h-11 pr-10', className)}>
+        <select {...a11y} {...props} className={cn(inputClass, 'select-chevron h-11 pr-10', className)}>
           {placeholder && <option value="">{placeholder}</option>}
           {options.map((o) => (
             <option key={o.value} value={o.value}>
@@ -55,7 +55,7 @@ export function FilterSelect({
   ...props
 }: { label: string; options: { value: string; label: string }[]; placeholder?: string } & SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select aria-label={label} {...props} className={cn(inputClass, 'h-11 w-auto rounded-full pr-10 pl-4.5 text-sm font-medium shadow-card ring-navy-100/60', className)}>
+    <select aria-label={label} {...props} className={cn(inputClass, 'select-chevron h-11 w-auto rounded-full pr-11 pl-4.5 text-[0.9375rem] font-semibold', className)}>
       {placeholder !== undefined && <option value="">{placeholder}</option>}
       {options.map((o) => (
         <option key={o.value} value={o.value}>

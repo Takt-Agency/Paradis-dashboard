@@ -12,7 +12,7 @@ export async function fetchFavorites(userId: string): Promise<Establishment[]> {
     // Seuls les hébergements encore visibles sur le site sont proposés
     return mockResponse(establishments.filter((e) => ids.includes(e.id) && e.status === 'approved'))
   }
-  const { data } = await api.get<Establishment[]>('/favorites')
+  const { data } = await api.get<Establishment[]>('/me/favorites')
   return data
 }
 
@@ -21,7 +21,7 @@ export async function removeFavorite(userId: string, establishmentId: string): P
     favoritesByUser[userId] = (favoritesByUser[userId] ?? []).filter((id) => id !== establishmentId)
     return mockResponse(null, 200)
   }
-  await api.delete(`/favorites/${establishmentId}`)
+  await api.delete(`/me/favorites/${establishmentId}`)
   return null
 }
 

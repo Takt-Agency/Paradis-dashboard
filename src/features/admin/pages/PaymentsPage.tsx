@@ -1,7 +1,18 @@
-import { faArrowsRotate, faCheckDouble, faCodeCompare, faRotateLeft } from '@fortawesome/free-solid-svg-icons'
-import { useQuery } from '@tanstack/react-query'
+import {
+  faArrowsRotate,
+  faCheckDouble,
+  faCodeCompare,
+  faHandHoldingDollar,
+  faHourglassHalf,
+  faMoneyBillTransfer,
+  faMoneyBillWave,
+  faPercent,
+  faRotateLeft,
+  faTriangleExclamation,
+  faUserCheck,
+} from '@fortawesome/free-solid-svg-icons'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
-import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { FilterSelect } from '@/components/forms/inputs'
@@ -12,54 +23,77 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { DataTable, type Column } from '@/components/ui/DataTable'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { StatCard } from '@/components/ui/StatCard'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { Tabs } from '@/components/ui/Tabs'
+import { useListParams, type ListState } from '@/hooks/useListParams'
 import { formatAmount, formatDate, formatNumber } from '@/lib/format'
-import { matches } from '@/lib/text'
 import { ExportButton, ListToolbar } from '../components/ListToolbar'
+import { AccountingExportButton } from '../components/operations/AccountingExportDialog'
 import { ApprovePayoutDialog, RefundPaymentDialog, RetryPayoutDialog } from '../components/operations/PaymentDialogs'
 import { TextCell } from '../components/Thumb'
-import { ADMIN_QK, useActor, useAdminMutation, useCan, useDialog, useUrlFilters } from '../hooks'
-import { awaitingApproval, fetchPayments, fetchPayouts, reconcilePayments, REQUIRED_APPROVALS, type PaymentRow, type PayoutRow } from '../services/payments'
+import { ADMIN_QK, useActor, useAdminMutation, useCan, useDialog } from '../hooks'
+import {
+  awaitingApproval,
+  fetchMoneyOutFiltered,
+  fetchPaymentsFiltered,
+  fetchPaymentsPage,
+  fetchPaymentsSummary,
+  fetchPayoutsPage,
+  fetchPayoutsSummary,
+  fetchRefundsPage,
+  fetchRefundsSummary,
+  reconcilePayments,
+  REQUIRED_APPROVALS,
+  type PaymentRow,
+  type PayoutRow,
+} from '../services/payments'
 import { datedName, downloadCsv } from '../utils/csv'
 import { keyOptions, statusOptions } from '../utils/options'
 
 type Tab = 'payments' | 'payouts' | 'refunds'
 const TABS: Tab[] = ['payments', 'payouts', 'refunds']
 const PAYMENT_KINDS = ['stay', 'modification', 'ticket', 'rent', 'moveIn'] as const
-const PAYOUT_KINDS = ['stayPayout', 'ticketPayout', 'rentPayout', 'depositReturn'] as const
 const METHODS = ['mobileMoney', 'card'] as const
-const FILTER_KEYS = ['q', 'status', 'kind', 'method', 'approval'] as const
+/** Clés d'URL propres à un onglet : retirées quand on change d'onglet */
+const TAB_KEYS = ['q', 'status', 'kind', 'method', 'approval', 'sort', 'page'] as const
+type FilterKey = 'tab' | 'status' | 'kind' | 'method' | 'approval'
+type List = ListState<FilterKey>
 
-// Paiements et reversements : encaissements, reversements, remboursements, double validation (CDC §17)
+// Paiements et reversements : encaissements, reversements, remboursements, double validation (CDC §17).
+// Listes paginées par l'API, onglet et filtres dans l'URL.
 export function PaymentsPage() {
   const { t } = useTranslation('admin')
   const can = useCan()
-  const [params, setParams] = useSearchParams()
-  const tab = (TABS as string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'payments'
-  const { filters, setFilter, reset, activeCount } = useUrlFilters({ q: '', status: '', kind: '', method: '', approval: '' })
+  const [, setParams] = useSearchParams()
+  const list = useListParams<FilterKey>({ filters: { tab: 'payments', status: '', kind: '', method: '', approval: '' } })
+  const tab = (TABS as string[]).includes(list.filters.tab) ? (list.filters.tab as Tab) : 'payments'
 
-  const paymentsQuery = useQuery({ queryKey: [ADMIN_QK, 'payments'], queryFn: fetchPayments })
-  const payoutsQuery = useQuery({ queryKey: [ADMIN_QK, 'payouts'], queryFn: fetchPayouts })
+  // Totaux par onglet (compteurs, cartes KPI, alerte de validation), indépendants des filtres
+  const paymentsSummary = useQuery({ queryKey: [ADMIN_QK, 'payments', 'summary'], queryFn: fetchPaymentsSummary })
+  const payoutsSummary = useQuery({ queryKey: [ADMIN_QK, 'payouts', 'summary'], queryFn: fetchPayoutsSummary })
+  const refundsSummary = useQuery({ queryKey: [ADMIN_QK, 'refunds', 'summary'], queryFn: fetchRefundsSummary })
 
-  const payoutRows = payoutsQuery.data?.filter((p) => p.kind !== 'refund')
-  const refundRows = payoutsQuery.data?.filter((p) => p.kind === 'refund')
-  const pending = payoutsQuery.data?.filter(awaitingApproval) ?? []
+  const pendingPayouts = payoutsSummary.data?.byStatus.pendingApproval ?? 0
+  const pendingRefunds = refundsSummary.data?.byStatus.pendingApproval ?? 0
+  const pending = pendingPayouts + pendingRefunds
   // Onglet où se trouvent les décaissements à valider (reversements d'abord)
-  const pendingTab: Tab = pending.some((p) => p.kind !== 'refund') ? 'payouts' : 'refunds'
+  const pendingTab: Tab = pendingPayouts > 0 ? 'payouts' : 'refunds'
 
-  // Changement d'onglet : les filtres propres à l'onglet précédent sont retirés
+  // Changement d'onglet : les filtres, le tri et la page propres à l'onglet précédent sont retirés
   const changeTab = (next: Tab) =>
     setParams(
       (prev) => {
         const p = new URLSearchParams(prev)
-        FILTER_KEYS.forEach((k) => p.delete(k))
+        TAB_KEYS.forEach((k) => p.delete(k))
         if (next === 'payments') p.delete('tab')
         else p.set('tab', next)
         return p
       },
       { replace: true },
     )
+
+  // « Réinitialiser » garde l'onglet courant (l'onglet est lui-même un filtre de l'URL)
+  const toolbar = { activeCount: list.activeCount - (tab !== 'payments' ? 1 : 0), onReset: () => changeTab(tab) }
 
   const reconcile = useAdminMutation(reconcilePayments, {
     success: (r) => t('payments.reconcile.done', { matched: r.matched, anomalies: r.anomalies }),
@@ -71,19 +105,21 @@ export function PaymentsPage() {
         title={t('payments.title')}
         subtitle={t('payments.subtitle')}
         actions={
-          tab === 'payments' &&
-          can('payments', 'manage') && (
-            <Button variant="outline" icon={faCodeCompare} loading={reconcile.isPending} onClick={() => reconcile.mutate()}>
-              {t('payments.reconcile.action')}
-            </Button>
-          )
+          <>
+            <AccountingExportButton />
+            {tab === 'payments' && can('payments', 'manage') && (
+              <Button variant="outline" icon={faCodeCompare} loading={reconcile.isPending} onClick={() => reconcile.mutate()}>
+                {t('payments.reconcile.action')}
+              </Button>
+            )}
+          </>
         }
       />
-      {pending.length > 0 && filters.approval !== 'pending' && can('payments', 'validate') && (
+      {pending > 0 && list.filters.approval !== 'pending' && can('payments', 'validate') && (
         <Alert
           tone="warning"
           className="mb-6"
-          title={t('payments.pendingApprovals', { count: pending.length })}
+          title={t('payments.pendingApprovals', { count: pending })}
           action={
             <Button size="sm" variant="outline" to={`?tab=${pendingTab}&approval=pending`}>
               {t('common:actions.view')}
@@ -96,62 +132,50 @@ export function PaymentsPage() {
         value={tab}
         onChange={changeTab}
         items={[
-          { key: 'payments', label: t('payments.tabs.payments'), count: paymentsQuery.data?.length },
-          { key: 'payouts', label: t('payments.tabs.payouts'), count: payoutRows?.length },
-          { key: 'refunds', label: t('payments.tabs.refunds'), count: refundRows?.length },
+          { key: 'payments', label: t('payments.tabs.payments'), count: paymentsSummary.data?.total },
+          { key: 'payouts', label: t('payments.tabs.payouts'), count: payoutsSummary.data?.total },
+          { key: 'refunds', label: t('payments.tabs.refunds'), count: refundsSummary.data?.total },
         ]}
       />
       {tab === 'payments' ? (
-        <PaymentsTab rows={paymentsQuery.data} loading={paymentsQuery.isPending} filters={filters} setFilter={setFilter} reset={reset} activeCount={activeCount} />
+        <PaymentsTab list={list} toolbar={toolbar} summary={paymentsSummary.data} />
       ) : (
-        <PayoutsTab
-          refunds={tab === 'refunds'}
-          rows={tab === 'refunds' ? refundRows : payoutRows}
-          loading={payoutsQuery.isPending}
-          filters={filters}
-          setFilter={setFilter}
-          reset={reset}
-          activeCount={activeCount}
-        />
+        <PayoutsTab key={tab} list={list} toolbar={toolbar} refunds={tab === 'refunds'} summary={tab === 'refunds' ? refundsSummary.data : payoutsSummary.data} />
       )}
     </>
   )
 }
 
-type Filters = Record<(typeof FILTER_KEYS)[number], string>
-type FilterProps = {
-  loading: boolean
-  filters: Filters
-  setFilter: (key: keyof Filters, value: string) => void
-  reset: () => void
-  activeCount: number
+/** Propriétés communes du tableau en mode serveur */
+function serverProps(list: List, query: { isPending: boolean; isFetching: boolean; data?: { total: number } }) {
+  return {
+    loading: query.isPending,
+    fetching: query.isFetching && !query.isPending,
+    total: query.data?.total ?? 0,
+    page: list.page,
+    pageSize: list.pageSize,
+    onPageChange: list.setPage,
+    onPageSizeChange: list.setPageSize,
+    sort: list.sort,
+    onSortChange: list.setSort,
+  }
 }
 
-function PaymentsTab({ rows, loading, filters, setFilter, reset, activeCount }: FilterProps & { rows?: PaymentRow[] }) {
+type Toolbar = { activeCount: number; onReset: () => void }
+
+function PaymentsTab({ list, toolbar, summary }: { list: List; toolbar: Toolbar; summary?: Awaited<ReturnType<typeof fetchPaymentsSummary>> }) {
   const { t } = useTranslation('admin')
   const can = useCan()
   const refund = useDialog<PaymentRow>()
+  const { filters, q, setFilter, setQ } = list
+  const query = useQuery({ queryKey: [ADMIN_QK, 'payments', list.params], queryFn: () => fetchPaymentsPage(list.params), placeholderData: keepPreviousData })
 
-  const visible = useMemo(
-    () =>
-      rows?.filter(
-        (p) =>
-          matches(filters.q, p.reference, p.payerName, p.objectLabel) &&
-          (!filters.status || p.status === filters.status) &&
-          (!filters.kind || p.kind === filters.kind) &&
-          (!filters.method || p.method === filters.method),
-      ),
-    [rows, filters],
-  )
-  const settled = visible?.filter((p) => p.status !== 'pending' && p.status !== 'failed') ?? []
-  const collected = settled.reduce((s, p) => s + p.amount, 0)
-  const fees = settled.reduce((s, p) => s + p.serviceFee, 0)
-  const refunded = visible?.reduce((s, p) => s + p.refunded, 0) ?? 0
-  const anomalies = visible?.filter((p) => p.reconciliation === 'anomaly').length ?? 0
+  const settledCount = summary ? summary.total - (summary.byStatus.pending ?? 0) - (summary.byStatus.failed ?? 0) : 0
+  const show = (amount: number) => (summary ? formatAmount(amount) : '—')
 
   const columns: Column<PaymentRow>[] = [
-    { key: 'reference', header: t('common.reference'), cell: (p) => <TextCell title={p.reference} subtitle={formatDate(p.createdAt)} />, sortValue: (p) => p.createdAt },
-    { key: 'payer', header: t('payments.columns.payer'), cell: (p) => <TextCell title={p.payerName} subtitle={t(`common:domain.paymentMethods.${p.method}`)} />, sortValue: (p) => p.payerName },
+    { key: 'reference', header: t('common.reference'), cell: (p) => <TextCell title={p.reference} subtitle={formatDate(p.createdAt)} />, sortKey: 'createdAt' },
+    { key: 'payer', header: t('payments.columns.payer'), cell: (p) => <TextCell title={p.payerName} subtitle={t(`common:domain.paymentMethods.${p.method}`)} /> },
     {
       key: 'object',
       header: t('payments.columns.object'),
@@ -162,10 +186,10 @@ function PaymentsTab({ rows, loading, filters, setFilter, reset, activeCount }: 
       key: 'amount',
       header: t('common.amount'),
       cell: (p) => <TextCell title={formatAmount(p.amount)} subtitle={t('payments.feeShort', { amount: formatAmount(p.serviceFee) })} />,
-      sortValue: (p) => p.amount,
+      sortKey: 'amount',
       align: 'right',
     },
-    { key: 'status', header: t('common.status'), cell: (p) => <StatusBadge family="payment" status={p.status} />, sortValue: (p) => p.status },
+    { key: 'status', header: t('common.status'), cell: (p) => <StatusBadge family="payment" status={p.status} /> },
     {
       key: 'reconciliation',
       header: t('payments.columns.reconciliation'),
@@ -190,23 +214,36 @@ function PaymentsTab({ rows, loading, filters, setFilter, reset, activeCount }: 
     },
   ]
 
-  const exportCsv = () =>
-    downloadCsv(datedName('encaissements'), csvHeader(t), (visible ?? []).map((p) => [
+  // Export de toutes les lignes correspondant aux filtres (pas seulement la page affichée)
+  const exportCsv = async () =>
+    downloadCsv(datedName('encaissements'), csvHeader(t), (await fetchPaymentsFiltered(list.params)).map((p) => [
       p.reference, p.createdAt, t(`common:domain.paymentKinds.${p.kind}`), p.payerName, p.objectLabel, p.amount, p.serviceFee, 0, p.amount - p.refunded,
       t(`common:status.payment.${p.status}`), p.reconciliation ? t(`payments.reconcile.states.${p.reconciliation}`) : '',
     ]))
 
   return (
     <>
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label={t('payments.totals.collected')} value={formatAmount(collected)} hint={t('payments.totals.count', { count: settled.length })} />
-        <StatCard label={t('payments.totals.fees')} value={formatAmount(fees)} />
-        <StatCard label={t('payments.totals.refunded')} value={formatAmount(refunded)} />
-        <StatCard label={t('payments.totals.anomalies')} value={formatNumber(anomalies)} tone={anomalies > 0 ? 'danger' : 'default'} hint={t('payments.totals.anomaliesHint')} />
-      </div>
+      <StatGrid>
+        <StatCard
+          label={t('payments.totals.collected')}
+          value={show(summary?.collected ?? 0)}
+          hint={summary ? t('payments.totals.count', { count: settledCount }) : undefined}
+          icon={faMoneyBillWave}
+          accent="turquoise"
+        />
+        <StatCard label={t('payments.totals.fees')} value={show(summary?.serviceFees ?? 0)} icon={faPercent} accent="navy" />
+        <StatCard label={t('payments.totals.refunded')} value={show(summary?.refunded ?? 0)} icon={faRotateLeft} accent="amber" />
+        <StatCard
+          label={t('payments.totals.openRefunds')}
+          value={summary ? formatNumber(summary.openRefunds.count) : '—'}
+          hint={summary ? formatAmount(summary.openRefunds.amount) : undefined}
+          tone={summary?.openRefunds.count ? 'warning' : 'default'}
+          icon={faHandHoldingDollar}
+        />
+      </StatGrid>
       <Card>
-        <ListToolbar activeCount={activeCount} onReset={reset} actions={<ExportButton onExport={exportCsv} label={t('payments.exportAccounting')} />}>
-          <SearchInput value={filters.q} onChange={(v) => setFilter('q', v)} placeholder={t('payments.searchPayments')} />
+        <ListToolbar {...toolbar} actions={<ExportButton onExport={exportCsv} label={t('payments.exportAccounting')} />}>
+          <SearchInput value={q} onChange={setQ} placeholder={t('payments.searchPayments')} />
           <FilterSelect label={t('common.status')} value={filters.status} onChange={(e) => setFilter('status', e.target.value)} options={statusOptions(t, 'payment')} />
           <FilterSelect
             label={t('payments.columns.kind')}
@@ -221,44 +258,37 @@ function PaymentsTab({ rows, loading, filters, setFilter, reset, activeCount }: 
             options={keyOptions(t, METHODS, 'common:domain.paymentMethods', t('payments.allMethods'))}
           />
         </ListToolbar>
-        <DataTable rows={visible} columns={columns} rowKey={(p) => p.id} loading={loading} />
+        <DataTable rows={query.data?.items} columns={columns} rowKey={(p) => p.id} {...serverProps(list, query)} />
       </Card>
       {refund.value && <RefundPaymentDialog payment={refund.value} onClose={refund.close} />}
     </>
   )
 }
 
-function PayoutsTab({ rows, refunds, loading, filters, setFilter, reset, activeCount }: FilterProps & { rows?: PayoutRow[]; refunds: boolean }) {
+function PayoutsTab({ list, toolbar, refunds, summary }: { list: List; toolbar: Toolbar; refunds: boolean; summary?: Awaited<ReturnType<typeof fetchPayoutsSummary>> }) {
   const { t } = useTranslation('admin')
   const can = useCan()
   const actor = useActor()
   const approve = useDialog<PayoutRow>()
   const retry = useDialog<PayoutRow>()
+  const { filters, q, setFilter, setQ } = list
+  const kind = refunds ? 'refunds' : 'payouts'
+  const query = useQuery({
+    queryKey: [ADMIN_QK, kind, list.params],
+    queryFn: () => (refunds ? fetchRefundsPage(list.params) : fetchPayoutsPage(list.params)),
+    placeholderData: keepPreviousData,
+  })
 
-  const visible = useMemo(
-    () =>
-      rows?.filter(
-        (p) =>
-          matches(filters.q, p.reference, p.beneficiaryName, p.objectLabel) &&
-          (!filters.status || p.status === filters.status) &&
-          (refunds || !filters.kind || p.kind === filters.kind) &&
-          (filters.approval !== 'pending' || awaitingApproval(p)),
-      ),
-    [rows, filters, refunds],
-  )
-  const sum = (list: PayoutRow[] | undefined) => list?.reduce((s, p) => s + p.net, 0) ?? 0
-  const done = visible?.filter((p) => p.status === 'done')
-  const upcoming = visible?.filter((p) => p.status === 'scheduled' || p.status === 'processing')
-  const waiting = visible?.filter(awaitingApproval)
-  const failed = visible?.filter((p) => p.status === 'failed')
+  const count = (...statuses: (keyof NonNullable<typeof summary>['byStatus'])[]) => statuses.reduce((s, k) => s + (summary?.byStatus[k] ?? 0), 0)
+  const amount = (...statuses: (keyof NonNullable<typeof summary>['amountByStatus'])[]) => statuses.reduce((s, k) => s + (summary?.amountByStatus[k] ?? 0), 0)
+  const show = (value: number) => (summary ? formatAmount(value) : '—')
 
   const columns: Column<PayoutRow>[] = [
-    { key: 'reference', header: t('common.reference'), cell: (p) => <TextCell title={p.reference} subtitle={formatDate(p.executedAt ?? p.scheduledAt)} />, sortValue: (p) => p.scheduledAt },
+    { key: 'reference', header: t('common.reference'), cell: (p) => <TextCell title={p.reference} subtitle={formatDate(p.executedAt ?? p.scheduledAt)} /> },
     {
       key: 'beneficiary',
       header: t('payments.columns.beneficiary'),
       cell: (p) => <TextCell title={p.beneficiaryName} subtitle={t(`common:domain.payoutKinds.${p.kind}`)} />,
-      sortValue: (p) => p.beneficiaryName,
     },
     { key: 'object', header: t('payments.columns.object'), cell: (p) => p.objectLabel, hideBelow: 'md' },
     {
@@ -270,10 +300,9 @@ function PayoutsTab({ rows, refunds, loading, filters, setFilter, reset, activeC
           subtitle={p.penalties > 0 ? t('payments.penaltiesShort', { gross: formatAmount(p.gross), penalties: formatAmount(p.penalties) }) : undefined}
         />
       ),
-      sortValue: (p) => p.net,
       align: 'right',
     },
-    { key: 'status', header: t('common.status'), cell: (p) => <StatusBadge family="payout" status={p.status} />, sortValue: (p) => p.status },
+    { key: 'status', header: t('common.status'), cell: (p) => <StatusBadge family="payout" status={p.status} /> },
     {
       key: 'approval',
       header: t('payments.columns.approval'),
@@ -308,37 +337,50 @@ function PayoutsTab({ rows, refunds, loading, filters, setFilter, reset, activeC
     },
   ]
 
-  const exportCsv = () =>
-    downloadCsv(datedName(refunds ? 'remboursements' : 'reversements'), csvHeader(t), (visible ?? []).map((p) => [
+  // Export de toutes les lignes correspondant aux filtres (pas seulement la page affichée)
+  const exportCsv = async () =>
+    downloadCsv(datedName(refunds ? 'remboursements' : 'reversements'), csvHeader(t), (await fetchMoneyOutFiltered(kind, list.params)).map((p) => [
       p.reference, p.executedAt ?? p.scheduledAt, t(`common:domain.payoutKinds.${p.kind}`), p.beneficiaryName, p.objectLabel, p.gross, 0, p.penalties, p.net,
       t(`common:status.payout.${p.status}`), '',
     ]))
 
   return (
     <>
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label={t(refunds ? 'payments.totals.refundsDone' : 'payments.totals.payoutsDone')} value={formatAmount(sum(done))} hint={t('payments.totals.count', { count: done?.length ?? 0 })} />
-        <StatCard label={t('payments.totals.upcoming')} value={formatAmount(sum(upcoming))} hint={t('payments.totals.count', { count: upcoming?.length ?? 0 })} />
+      <StatGrid>
+        <StatCard
+          label={t(refunds ? 'payments.totals.refundsDone' : 'payments.totals.payoutsDone')}
+          value={show(amount('done'))}
+          hint={summary ? t('payments.totals.count', { count: count('done') }) : undefined}
+          icon={refunds ? faHandHoldingDollar : faMoneyBillTransfer}
+          accent="turquoise"
+        />
+        <StatCard
+          label={t('payments.totals.upcoming')}
+          value={show(amount('scheduled', 'processing'))}
+          hint={summary ? t('payments.totals.count', { count: count('scheduled', 'processing') }) : undefined}
+          icon={faHourglassHalf}
+          accent="navy"
+        />
         <StatCard
           label={t('payments.totals.awaitingApproval')}
-          value={formatNumber(waiting?.length ?? 0)}
-          hint={formatAmount(sum(waiting))}
-          tone={waiting?.length ? 'warning' : 'default'}
+          value={summary ? formatNumber(count('pendingApproval')) : '—'}
+          hint={summary ? formatAmount(amount('pendingApproval')) : undefined}
+          tone={count('pendingApproval') ? 'warning' : 'default'}
+          icon={faUserCheck}
+          accent="amber"
         />
-        <StatCard label={t('payments.totals.failed')} value={formatNumber(failed?.length ?? 0)} hint={formatAmount(sum(failed))} tone={failed?.length ? 'danger' : 'default'} />
-      </div>
+        <StatCard
+          label={t('payments.totals.failed')}
+          value={summary ? formatNumber(count('failed')) : '—'}
+          hint={summary ? formatAmount(amount('failed')) : undefined}
+          tone={count('failed') ? 'danger' : 'default'}
+          icon={faTriangleExclamation}
+        />
+      </StatGrid>
       <Card>
-        <ListToolbar activeCount={activeCount} onReset={reset} actions={<ExportButton onExport={exportCsv} label={t('payments.exportAccounting')} />}>
-          <SearchInput value={filters.q} onChange={(v) => setFilter('q', v)} placeholder={t('payments.searchPayouts')} />
+        <ListToolbar {...toolbar} actions={<ExportButton onExport={exportCsv} label={t('payments.exportAccounting')} />}>
+          <SearchInput value={q} onChange={setQ} placeholder={t('payments.searchPayouts')} />
           <FilterSelect label={t('common.status')} value={filters.status} onChange={(e) => setFilter('status', e.target.value)} options={statusOptions(t, 'payout')} />
-          {!refunds && (
-            <FilterSelect
-              label={t('payments.columns.kind')}
-              value={filters.kind}
-              onChange={(e) => setFilter('kind', e.target.value)}
-              options={keyOptions(t, PAYOUT_KINDS, 'common:domain.payoutKinds', t('payments.allKinds'))}
-            />
-          )}
           <FilterSelect
             label={t('payments.columns.approval')}
             value={filters.approval}
@@ -349,7 +391,7 @@ function PayoutsTab({ rows, refunds, loading, filters, setFilter, reset, activeC
             ]}
           />
         </ListToolbar>
-        <DataTable rows={visible} columns={columns} rowKey={(p) => p.id} loading={loading} />
+        <DataTable rows={query.data?.items} columns={columns} rowKey={(p) => p.id} {...serverProps(list, query)} />
       </Card>
       {approve.value && <ApprovePayoutDialog payout={approve.value} onClose={approve.close} />}
       {retry.value && <RetryPayoutDialog payout={retry.value} onClose={retry.close} />}

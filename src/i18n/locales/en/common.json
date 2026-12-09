@@ -93,11 +93,28 @@
     "readOnly": "Read only"
   },
   "table": {
+    "showing": "Showing {{from}} to {{to}} of {{count}}",
+    "perPage": "Show per page:",
     "rows_one": "{{count}} item",
     "rows_other": "{{count}} items",
     "sortAsc": "Sort ascending",
     "sortDesc": "Sort descending",
     "actions": "Actions"
+  },
+  "assistant": {
+    "open": "Open the assistant",
+    "close": "Close the assistant",
+    "title": "Paradis Direct assistant",
+    "conversations": "Conversations",
+    "supportOpen": "Support open until {{close}}",
+    "supportClosed": "Support closed",
+    "supportClosedUntil": "Closed, reopens {{when}}",
+    "unread_one": "{{count}} new reply",
+    "unread_other": "{{count}} new replies"
+  },
+  "pwa": {
+    "updateAvailable": "A new version is available",
+    "reload": "Reload"
   },
   "pagination": {
     "label": "Pagination",
@@ -112,6 +129,9 @@
     "30d": "30 days",
     "90d": "90 days",
     "12m": "12 months",
+    "custom": "Custom",
+    "from": "From",
+    "to": "to",
     "vsPrevious": "vs previous period"
   },
   "account": {
@@ -199,7 +219,8 @@
       "submitted": "Application submitted",
       "accepted": "Accepted",
       "rejected": "Rejected",
-      "withdrawn": "Withdrawn"
+      "withdrawn": "Withdrawn",
+      "visitConfirmed": "Visit confirmed"
     },
     "signature": {
       "toSign": "To sign",
@@ -239,13 +260,16 @@
       "paid": "Paid",
       "failed": "Failed",
       "partiallyRefunded": "Partially refunded",
-      "refunded": "Refunded"
+      "refunded": "Refunded",
+      "expired": "Expired"
     },
     "payout": {
       "scheduled": "Scheduled",
       "processing": "Processing",
       "done": "Done",
-      "failed": "Failed"
+      "failed": "Failed",
+      "pendingApproval": "Awaiting approval",
+      "cancelled": "Cancelled"
     }
   },
   "domain": {

@@ -34,6 +34,11 @@ const ICON_BG: Record<Accent, string> = {
   amber: 'bg-amber-50 text-amber-600',
 }
 
+/** Rangée de KPI en tête de page (sous le PageHeader) : 2 colonnes sur tablette, 4 sur grand écran */
+export function StatGrid({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn('mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4', className)}>{children}</div>
+}
+
 // Carte d'indicateur : icône ronde, valeur, variation et mini-courbe de tendance
 export function StatCard({ label, value, icon, delta, deltaInverted, hint, to, tone = 'default', accent, trend, className }: Props) {
   const color: Accent = tone === 'danger' ? 'brand' : tone === 'warning' ? 'amber' : (accent ?? 'navy')

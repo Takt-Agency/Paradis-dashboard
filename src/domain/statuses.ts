@@ -17,7 +17,7 @@ import type {
 
 // Couleur de badge par statut — même rendu dans les trois espaces.
 // Libellés : clés i18n `status.<famille>.<statut>` (common.json).
-export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'brand'
+export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'brand' | 'violet'
 
 export const STATUS_TONES = {
   account: { active: 'success', pending: 'warning', blocked: 'danger', disabled: 'neutral' } satisfies Record<AccountStatus, Tone>,
@@ -46,7 +46,7 @@ export const STATUS_TONES = {
     Tone
   >,
   ticket: { valid: 'success', used: 'neutral', cancelled: 'danger', refunded: 'neutral' } satisfies Record<TicketStatus, Tone>,
-  application: { visitRequested: 'info', submitted: 'warning', accepted: 'success', rejected: 'danger', withdrawn: 'neutral' } satisfies Record<
+  application: { visitRequested: 'info', visitConfirmed: 'info', submitted: 'warning', accepted: 'success', rejected: 'danger', withdrawn: 'neutral' } satisfies Record<
     ApplicationStatus,
     Tone
   >,
@@ -63,11 +63,11 @@ export const STATUS_TONES = {
     rejected: 'danger',
   } satisfies Record<ClaimStatus, Tone>,
   priority: { low: 'neutral', normal: 'info', high: 'warning', urgent: 'danger' } satisfies Record<ClaimPriority, Tone>,
-  payment: { pending: 'warning', paid: 'success', failed: 'danger', partiallyRefunded: 'info', refunded: 'neutral' } satisfies Record<
+  payment: { pending: 'warning', paid: 'success', failed: 'danger', expired: 'neutral', partiallyRefunded: 'info', refunded: 'neutral' } satisfies Record<
     PaymentStatus,
     Tone
   >,
-  payout: { scheduled: 'neutral', processing: 'info', done: 'success', failed: 'danger' } satisfies Record<PayoutStatus, Tone>,
+  payout: { pendingApproval: 'warning', scheduled: 'neutral', processing: 'info', done: 'success', failed: 'danger', cancelled: 'neutral' } satisfies Record<PayoutStatus, Tone>,
 } as const
 
 export type StatusFamily = keyof typeof STATUS_TONES

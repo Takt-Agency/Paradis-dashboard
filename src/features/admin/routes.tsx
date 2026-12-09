@@ -36,6 +36,7 @@ export const adminRoutes: RouteObject = {
     ]),
     guard('catalog', [
       { path: 'etablissements', lazy: () => import('./pages/EstablishmentsPage').then((m) => ({ Component: m.EstablishmentsPage })) },
+      { path: 'etablissements/disponibilites', lazy: () => import('./components/catalog/AdminAvailabilityPage').then((m) => ({ Component: m.AdminAvailabilityPage })) },
       { path: 'etablissements/:id', lazy: () => import('./pages/EstablishmentDetailPage').then((m) => ({ Component: m.EstablishmentDetailPage })) },
       { path: 'evenements', lazy: () => import('./pages/EventsPage').then((m) => ({ Component: m.EventsPage })) },
       { path: 'medias', lazy: () => import('./pages/MediaPage').then((m) => ({ Component: m.MediaPage })) },

@@ -1,4 +1,4 @@
-import { faFileCsv, faRotateLeft } from '@fortawesome/free-solid-svg-icons'
+import { faDownload, faRotateLeft } from '@fortawesome/free-solid-svg-icons'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/Button'
@@ -21,7 +21,7 @@ export function ListToolbar({
 }) {
   const { t } = useTranslation()
   return (
-    <div className={cn('flex flex-col gap-3 border-b border-navy-50 p-4 sm:px-5 lg:flex-row lg:items-center', className)}>
+    <div className={cn('flex flex-col gap-3 p-4 sm:p-5 lg:flex-row lg:items-center', className)}>
       <div className="flex flex-1 flex-wrap items-center gap-2 [&>*:first-child]:min-w-56 [&>*:first-child]:flex-1 lg:[&>*:first-child]:max-w-sm">
         {children}
         {activeCount > 0 && onReset && (
@@ -39,7 +39,7 @@ export function ListToolbar({
 export function ExportButton({ onExport, label }: { onExport: () => void; label?: string }) {
   const { t } = useTranslation()
   return (
-    <Button variant="outline" size="sm" icon={faFileCsv} onClick={onExport}>
+    <Button variant="outline" icon={faDownload} onClick={onExport}>
       {label ?? t('actions.export')}
     </Button>
   )

@@ -10,5 +10,5 @@ export async function changePassword(values: { current: string; next: string }, 
     logAudit(actor, 'profileUpdate', { type: 'user', id: actor.id, label: actor.name })
     return mockResponse(null, 400)
   }
-  await api.post('/auth/password', { currentPassword: values.current, newPassword: values.next })
+  await api.post('/auth/change-password', { currentPassword: values.current, password: values.next })
 }

@@ -6,6 +6,7 @@
     "partners": "Partenaires",
     "sectionCatalog": "Catalogue",
     "establishments": "Établissements",
+    "availability": "Disponibilités",
     "events": "Événements",
     "rentals": "Locations et contrats",
     "media": "Médias",
@@ -154,6 +155,10 @@
     "range": "Du {{from}} au {{to}} · comparaison avec la période précédente de même durée",
     "hoursValue": "{{value}} h",
     "outOf5": "{{value}} / 5",
+    "exportXlsx": "Exporter (Excel)",
+    "exportError": "L'export n'a pas pu être généré.",
+    "rangeInvalid": "Plage invalide : la date de début doit précéder la date de fin, sur 400 jours au plus.",
+    "rangeHint": "Choisissez une date de début et une date de fin pour afficher la période personnalisée.",
     "chart": {
       "title": "Évolution de l'activité",
       "byDay": "Réservations et encaissements par jour",
@@ -282,16 +287,27 @@
   },
   "settings": {
     "title": "Paramètres",
-    "subtitle": "Délais, pénalités, frais de service et règles de paiement de la plateforme.",
-    "saved": "Paramètres enregistrés.",
-    "demoNotice": "Valeurs par défaut issues des règles du cahier des charges. En démo, les modifications sont conservées jusqu'au rechargement de la page ; en production, elles sont enregistrées par l'API et s'appliquent aux nouvelles réservations.",
+    "subtitle": "Frais, délais, pénalités, horaires du support et règles de paiement : chaque section correspond à un groupe de paramètres de l'API.",
+    "saved": "Paramètres enregistrés. Les nouvelles règles s'appliquent aux prochaines réservations.",
+    "demoNotice": "Un changement de règle ne modifie jamais une réservation existante : chaque réservation conserve les règles en vigueur à sa création.",
     "restoreDefaults": "Valeurs par défaut",
+    "reason": "Motif de la modification",
+    "reasonHint": "Facultatif, conservé dans l'historique des paramètres et le journal d'audit.",
+    "changedGroups": "Groupes modifiés : {{groups}}",
+    "moneyNotice": "Les règles financières ({{groups}}) ne peuvent être modifiées que par un super-administrateur : elles sont affichées en lecture seule.",
+    "moneyBadge": "Règle financière",
+    "moneyLocked": "Modification réservée au super-administrateur",
     "summaryTitle": "Règles qui s'appliqueront",
     "summary": {
-      "client": "Le client modifie ou annule gratuitement jusqu'à {{free}} h avant l'arrivée, puis avec une pénalité de {{rate}} % du séjour jusqu'à {{limit}} h.",
-      "partner": "Un partenaire peut annuler {{tolerance}} fois sur {{months}} mois ; il est bloqué à la {{next}}e annulation.",
+      "change": "Le client peut modifier sa réservation jusqu'à {{hours}} h avant l'arrivée.",
+      "tierFree": "Annulation gratuite tant que l'arrivée est à au moins {{hours}} h.",
+      "tierPenalty": "Annulation avec pénalité « {{penalty}} » tant que l'arrivée est à au moins {{hours}} h.",
+      "locked": "À moins de {{hours}} h de l'arrivée, l'annulation en ligne est verrouillée.",
+      "partner": "Un partenaire peut annuler jusqu'à {{hours}} h avant l'arrivée (pénalité : {{penalty}}) ; {{tolerance}} annulations tolérées sur {{months}} mois glissants.",
+      "fees": "Frais de service : séjour {{stay}} · billet {{ticket}} · loyer {{rent}}.",
       "approval": "Les décaissements à partir de {{amount}} demandent une double validation.",
-      "expiry": "Un paiement non finalisé expire au bout de {{minutes}} minutes."
+      "expiry": "Un paiement non finalisé expire au bout de {{minutes}} minutes.",
+      "support": "Support ouvert de {{open}} à {{close}} : {{days}}."
     },
     "units": {
       "hours": "heures",
@@ -299,81 +315,338 @@
       "count": "nombre",
       "months": "mois",
       "amount": "FCFA",
-      "minutes": "minutes"
+      "minutes": "minutes",
+      "seconds": "secondes",
+      "days": "jours",
+      "mb": "Mo",
+      "px": "px"
     },
     "errors": {
       "invalid": "Saisissez un nombre positif.",
-      "percentMax": "Le taux ne peut pas dépasser 100 %.",
+      "max": "La valeur ne peut pas dépasser {{max}}.",
       "integer": "Saisissez un nombre entier.",
-      "limitOrder": "Doit être inférieur au délai de modification gratuite."
+      "integerList": "Saisissez des nombres entiers positifs séparés par des virgules.",
+      "listMin_one": "Indiquez au moins {{count}} valeur.",
+      "listMin_other": "Indiquez au moins {{count}} valeurs.",
+      "listMax_one": "{{count}} valeur au maximum.",
+      "listMax_other": "{{count}} valeurs au maximum.",
+      "fixFirst": "Corrigez les champs en erreur avant d'enregistrer."
+    },
+    "groups": {
+      "fees": "Frais de service",
+      "booking": "Réservations",
+      "partners": "Partenaires",
+      "tickets": "Billets",
+      "payments": "Paiements",
+      "payouts": "Reversements",
+      "claims": "Réclamations",
+      "support": "Support",
+      "rentals": "Locations",
+      "media": "Médias"
     },
     "sections": {
-      "delays": {
-        "title": "Délais",
-        "subtitle": "Fenêtres de modification et d'annulation, délai de réponse du support."
-      },
-      "penalties": {
-        "title": "Pénalités et compteur",
-        "subtitle": "Pénalités des clients et des partenaires, compteur d'annulations."
-      },
       "fees": {
-        "title": "Frais de service",
-        "subtitle": "Toujours à la charge du client, par type de paiement."
+        "title": "Frais et pénalités",
+        "subtitle": "Frais de service par type de paiement (toujours à la charge du client) et pénalité d'une annulation partenaire."
       },
-      "payments": {
-        "title": "Paiements",
-        "subtitle": "Double validation des décaissements et expiration des paiements."
+      "booking": {
+        "title": "Réservations",
+        "subtitle": "Délai de modification, paliers d'annulation du client et règles d'annulation du partenaire."
+      },
+      "partners": {
+        "title": "Partenaires",
+        "subtitle": "Compteur d'annulations : tolérance, période glissante et conséquence du dépassement."
+      },
+      "tickets": {
+        "title": "Billets",
+        "subtitle": "Annulation d'un billet par le client."
+      },
+      "payouts": {
+        "title": "Paiements et reversements",
+        "subtitle": "Expiration des paiements, délais de reversement et seuil de double validation."
+      },
+      "claims": {
+        "title": "Réclamations",
+        "subtitle": "Délai de première réponse et pièces jointes acceptées."
+      },
+      "support": {
+        "title": "Horaires du support",
+        "subtitle": "Base de calcul des délais en heures ouvrées ; affichés par l'assistant."
+      },
+      "rentals": {
+        "title": "Locations",
+        "subtitle": "Signature électronique des contrats et rappels de loyer."
+      },
+      "media": {
+        "title": "Médias",
+        "subtitle": "Photos, vidéos et documents des offres (établissements, événements, biens)."
       }
     },
     "fields": {
-      "clientFreeChangeHours": {
-        "label": "Modification et annulation gratuites",
-        "hint": "Avant l'arrivée"
+      "fees": {
+        "stay": {
+          "label": "Frais de service — séjour",
+          "hint": "Calculés sur le prix du séjour"
+        },
+        "ticket": {
+          "label": "Frais de service — billet",
+          "hint": "Calculés sur le prix des billets"
+        },
+        "rent": {
+          "label": "Frais de service — loyer",
+          "hint": "Calculés sur le loyer charges comprises"
+        }
       },
-      "cancellationLimitHours": {
-        "label": "Limite d'annulation",
-        "hint": "Avant l'arrivée, client et partenaire"
+      "booking": {
+        "clientChangeUntilHours": {
+          "label": "Modification par le client jusqu'à",
+          "hint": "Avant l'arrivée"
+        },
+        "partnerCancelUntilHours": {
+          "label": "Annulation par le partenaire jusqu'à",
+          "hint": "Avant l'arrivée"
+        },
+        "partnerPenalty": {
+          "label": "Pénalité d'une annulation partenaire",
+          "hint": "« Frais de service » = au moins les frais remboursés au client"
+        },
+        "clientRefundServiceFee": {
+          "label": "Rembourser les frais de service au client",
+          "hint": "Lorsque le client annule"
+        },
+        "partnerCancelRefundsServiceFee": {
+          "label": "Rembourser les frais de service si le partenaire annule",
+          "hint": "Le client est alors remboursé intégralement"
+        }
       },
-      "claimFirstResponseHours": {
-        "label": "Première réponse à une réclamation",
-        "hint": "Heures ouvrées"
+      "partners": {
+        "cancellationTolerance": {
+          "label": "Annulations tolérées",
+          "hint": "Sur la période glissante"
+        },
+        "cancellationWindowMonths": {
+          "label": "Période du compteur",
+          "hint": "Période glissante"
+        },
+        "toleranceAction": {
+          "label": "Au-delà de la tolérance",
+          "hint": "Conséquence pour le compte partenaire"
+        },
+        "countEventCancellations": {
+          "label": "Compter les annulations d'événements",
+          "hint": "Un événement annulé par son organisateur entre dans le compteur"
+        }
       },
-      "clientLatePenaltyRate": {
-        "label": "Pénalité client tardive",
-        "hint": "Part du séjour retenue"
+      "tickets": {
+        "clientCanCancel": {
+          "label": "Le client peut annuler ses billets",
+          "hint": "Sinon, aucun remboursement à l'initiative du client"
+        },
+        "clientCancelUntilHours": {
+          "label": "Annulation d'un billet jusqu'à",
+          "hint": "Avant le début de l'événement"
+        },
+        "clientRefundServiceFee": {
+          "label": "Rembourser les frais de service",
+          "hint": "Lorsque le client annule un billet"
+        }
       },
-      "partnerPenaltyRate": {
-        "label": "Pénalité partenaire",
-        "hint": "Part du séjour annulé"
+      "payments": {
+        "pendingExpiryMinutes": {
+          "label": "Expiration d'un paiement en attente",
+          "hint": "Le créneau est libéré ensuite"
+        }
       },
-      "partnerCancellationTolerance": {
-        "label": "Annulations tolérées",
-        "hint": "Blocage à la suivante"
+      "payouts": {
+        "approvalThreshold": {
+          "label": "Seuil de double validation",
+          "hint": "Montant net du décaissement"
+        },
+        "delayHoursAfterArrival": {
+          "label": "Reversement d'un séjour",
+          "hint": "Après l'arrivée du client (J+1 = 24 h)"
+        },
+        "delayHoursAfterEvent": {
+          "label": "Reversement d'une billetterie",
+          "hint": "Après la fin de l'événement"
+        },
+        "delayHoursAfterRent": {
+          "label": "Reversement d'un loyer",
+          "hint": "Après l'encaissement"
+        }
       },
-      "partnerCancellationWindowMonths": {
-        "label": "Période du compteur",
-        "hint": "Période glissante"
+      "claims": {
+        "firstResponseHours": {
+          "label": "Première réponse à une réclamation",
+          "hint": "Délai maximal"
+        },
+        "businessHoursOnly": {
+          "label": "Compter en heures ouvrées",
+          "hint": "Selon les horaires du support"
+        },
+        "attachments": {
+          "label": "Pièces jointes acceptées",
+          "photoTypes": {
+            "label": "Types de photos",
+            "hint": "Types MIME séparés par des virgules"
+          },
+          "photoMaxBytes": {
+            "label": "Taille max. d'une photo"
+          },
+          "videoTypes": {
+            "label": "Types de vidéos",
+            "hint": "Vide = vidéos refusées"
+          },
+          "videoMaxBytes": {
+            "label": "Taille max. d'une vidéo"
+          },
+          "videoMaxSeconds": {
+            "label": "Durée max. d'une vidéo"
+          },
+          "documentTypes": {
+            "label": "Types de documents",
+            "hint": "PDF, DOCX, XLSX, TXT…"
+          },
+          "documentMaxBytes": {
+            "label": "Taille max. d'un document"
+          },
+          "maxPerMessage": {
+            "label": "Pièces jointes par message",
+            "hint": "Maximum"
+          }
+        }
       },
-      "serviceFeeStayRate": {
-        "label": "Séjour",
-        "hint": "Sur le prix du séjour"
+      "rentals": {
+        "signatureCodeMinutes": {
+          "label": "Validité du code de signature",
+          "hint": "Code reçu par SMS / e-mail"
+        },
+        "signatureCodeAttempts": {
+          "label": "Essais autorisés",
+          "hint": "Avant expiration du code"
+        },
+        "reminderDaysBefore": {
+          "label": "Rappel avant l'échéance",
+          "hint": "J-n"
+        },
+        "reminderOnDueDate": {
+          "label": "Rappel le jour de l'échéance",
+          "hint": "J0"
+        },
+        "reminderDaysAfter": {
+          "label": "Rappels après l'échéance",
+          "hint": "Jours J+n séparés par des virgules (ex. 3, 7)"
+        }
       },
-      "serviceFeeTicketRate": {
-        "label": "Billet",
-        "hint": "Sur le prix des billets"
-      },
-      "serviceFeeRentRate": {
-        "label": "Loyer",
-        "hint": "Sur le loyer charges comprises"
-      },
-      "payoutApprovalThreshold": {
-        "label": "Seuil de double validation",
-        "hint": "Montant net du décaissement"
-      },
-      "pendingPaymentExpiryMinutes": {
-        "label": "Expiration d'un paiement en attente",
-        "hint": "Créneau libéré ensuite"
+      "media": {
+        "photoTypes": {
+          "label": "Types de photos",
+          "hint": "Types MIME séparés par des virgules"
+        },
+        "photoMaxBytes": {
+          "label": "Taille max. d'une photo"
+        },
+        "photoMinWidth": {
+          "label": "Largeur minimale"
+        },
+        "photoMinHeight": {
+          "label": "Hauteur minimale"
+        },
+        "videoTypes": {
+          "label": "Types de vidéos",
+          "hint": "Vide = vidéos refusées"
+        },
+        "videoMaxBytes": {
+          "label": "Taille max. d'une vidéo"
+        },
+        "documentTypes": {
+          "label": "Types de documents",
+          "hint": "Justificatifs des partenaires"
+        },
+        "documentMaxBytes": {
+          "label": "Taille max. d'un document"
+        },
+        "minPhotosToSubmit": {
+          "label": "Photos minimum pour soumettre une offre",
+          "hint": "Établissements et biens"
+        }
       }
+    },
+    "toleranceActions": {
+      "block": "Bloquer le compte",
+      "warn": "Avertir seulement"
+    },
+    "amount": {
+      "type": "Type de règle",
+      "types": {
+        "percentOfStay": "Pourcentage du séjour",
+        "percentOfTotal": "Pourcentage du total",
+        "fixed": "Montant fixe",
+        "serviceFee": "Frais de service",
+        "none": "Aucun"
+      },
+      "rate": "Taux",
+      "amount": "Montant",
+      "min": "Minimum",
+      "max": "Maximum",
+      "noBound": "Aucun",
+      "setBound": "Définir",
+      "clearBound": "Retirer",
+      "minShort": "min. {{amount}}",
+      "maxShort": "max. {{amount}}",
+      "labels": {
+        "percentOfStay": "{{rate}} % du séjour",
+        "percentOfTotal": "{{rate}} % du total",
+        "fixed": "{{amount}}",
+        "serviceFee": "Frais de service",
+        "none": "Aucun"
+      }
+    },
+    "tiers": {
+      "title": "Paliers d'annulation du client",
+      "hint": "Du plus lointain au plus proche de l'arrivée ; en dessous du dernier palier, l'annulation est verrouillée.",
+      "hoursBefore": "Arrivée à au moins",
+      "penalty": "Pénalité",
+      "add": "Ajouter un palier",
+      "remove": "Retirer le palier",
+      "empty": "Au moins un palier est requis.",
+      "duplicate": "Deux paliers ont le même délai.",
+      "appliesFirst": "S'applique tant que l'arrivée est à plus de {{hours}} h.",
+      "appliesBetween": "S'applique entre {{from}} h et {{to}} h avant l'arrivée.",
+      "lockedAfter": "À moins de {{hours}} h de l'arrivée, le client ne peut plus annuler en ligne."
+    },
+    "support": {
+      "timezone": "Fuseau horaire",
+      "timezoneHint": "Identifiant IANA, ex. Africa/Porto-Novo",
+      "open": "Ouverture",
+      "close": "Fermeture",
+      "closeAfterOpen": "La fermeture doit suivre l'ouverture.",
+      "days": "Jours ouvrés",
+      "daysMin": "Choisissez au moins un jour.",
+      "email": "E-mail du support",
+      "phone": "Téléphone du support",
+      "holidays": "Jours fériés",
+      "noHolidays": "Aucun jour férié déclaré.",
+      "addHoliday": "Ajouter un jour férié",
+      "removeHoliday": "Retirer le {{date}}"
+    },
+    "weekdays": {
+      "1": "Lundi",
+      "2": "Mardi",
+      "3": "Mercredi",
+      "4": "Jeudi",
+      "5": "Vendredi",
+      "6": "Samedi",
+      "7": "Dimanche"
+    },
+    "weekdaysShort": {
+      "1": "lun.",
+      "2": "mar.",
+      "3": "mer.",
+      "4": "jeu.",
+      "5": "ven.",
+      "6": "sam.",
+      "7": "dim."
     }
   },
   "audit": {
@@ -467,6 +740,18 @@
       "disableBody": "{{name}} ne pourra plus se connecter. Ses réservations et contrats en cours sont conservés.",
       "resetTitle": "Réinitialiser le mot de passe ?",
       "resetBody": "Un lien de réinitialisation sera envoyé à {{email}}. Le mot de passe actuel ne fonctionnera plus."
+    },
+    "stats": {
+      "total": "Comptes",
+      "activeHint_one": "{{count}} actif",
+      "activeHint_other": "{{count}} actifs",
+      "clients": "Clients",
+      "partners": "Partenaires",
+      "pendingHint_one": "{{count}} en attente de validation",
+      "pendingHint_other": "{{count}} en attente de validation",
+      "admins": "Administrateurs",
+      "blockedHint_one": "{{count}} compte bloqué au total",
+      "blockedHint_other": "{{count}} comptes bloqués au total"
     }
   },
   "partners": {
@@ -519,7 +804,16 @@
       "cancellations": "Annulations sur {{months}} mois",
       "penaltiesDue": "Pénalités dues",
       "waived": "{{amount}} levées",
-      "paidOut": "Reversé"
+      "paidOut": "Reversé",
+      "total": "Partenaires",
+      "totalHint": "{{active}} actifs · {{pending}} en attente",
+      "hosts": "Hébergeurs",
+      "organizers": "Organisateurs",
+      "landlords": "Bailleurs",
+      "blockedHint_one": "{{count}} bloqué",
+      "blockedHint_other": "{{count}} bloqués",
+      "thresholdHint_one": "{{count}} au seuil d'annulations",
+      "thresholdHint_other": "{{count}} au seuil d'annulations"
     },
     "tabs": {
       "establishments": "Établissements",
@@ -583,6 +877,7 @@
     "searchPlaceholder": "Rechercher un partenaire, une réservation, un motif…",
     "allPartners": "Tous les partenaires",
     "allFlags": "Toutes les annulations",
+    "eventObject": "Événement · {{title}}",
     "thresholdAlert_one": "{{count}} partenaire a atteint le seuil d'annulations sans être bloqué",
     "thresholdAlert_other": "{{count}} partenaires ont atteint le seuil d'annulations sans être bloqués",
     "columns": {
@@ -601,7 +896,8 @@
       "waived": "Pénalité levée",
       "outsideWindow": "Hors période",
       "counted": "Comptabilisée",
-      "due": "Pénalité due"
+      "due": "Pénalité due",
+      "notForceMajeure": "Hors force majeure"
     },
     "actions": {
       "waive": "Lever la pénalité",
@@ -620,6 +916,19 @@
       "forceCounter": "Compteur de {{partner}} : {{from}} → {{to}} sur {{tolerance}} tolérées.",
       "forceOutside": "Cette annulation est déjà hors de la période du compteur : le compteur ne change pas.",
       "forceBlockedHint": "Le partenaire reste bloqué : le déblocage est une décision du super-administrateur."
+    },
+    "stats": {
+      "total": "Annulations partenaires",
+      "forceMajeureHint_one": "{{count}} en force majeure",
+      "forceMajeureHint_other": "{{count}} en force majeure",
+      "counted": "Comptabilisées",
+      "countedHint": "Sur {{months}} mois glissants",
+      "due": "Pénalités dues",
+      "waivedHint_one": "{{count}} pénalité levée",
+      "waivedHint_other": "{{count}} pénalités levées",
+      "threshold": "Seuil atteint",
+      "blockedHint_one": "{{count}} partenaire bloqué",
+      "blockedHint_other": "{{count}} partenaires bloqués"
     }
   },
   "establishments": {
@@ -631,6 +940,91 @@
     },
     "queueEmpty": "Aucun établissement en attente",
     "queueEmptyHint": "Toutes les fiches soumises ont été traitées.",
+    "create": {
+      "action": "Créer un établissement",
+      "title": "Créer un établissement",
+      "subtitle": "Fiche créée au nom d'un partenaire hébergeur, publiée immédiatement ou laissée en brouillon.",
+      "forPartner": "Pour {{name}}",
+      "steps": {
+        "partner": "Partenaire",
+        "fields": "Fiche",
+        "rooms": "Chambres et publication"
+      },
+      "searchPartner": "Société, nom, e-mail…",
+      "noPartner": "Aucun partenaire hébergeur actif ne correspond.",
+      "roomsHint": "Au moins un type de chambre : le prix affiché est celui du type actif le moins cher, la capacité la somme des unités.",
+      "publish": "Publier immédiatement",
+      "publishOn": "La fiche est validée et visible dans la recherche dès sa création.",
+      "publishOff": "La fiche reste en brouillon : le partenaire la complète (photos) puis la soumet.",
+      "confirmPublish": "Créer et publier",
+      "confirmDraft": "Créer en brouillon",
+      "donePublished": "« {{name}} » est créé et publié.",
+      "doneDraft": "« {{name}} » est créé en brouillon."
+    },
+    "edit": {
+      "title": "Modifier la fiche",
+      "subtitle": "Prix et capacité se règlent dans les types de chambre.",
+      "done": "Fiche mise à jour."
+    },
+    "form": {
+      "district": "Quartier",
+      "address": "Adresse",
+      "checkInTime": "Heure d'arrivée",
+      "checkOutTime": "Heure de départ",
+      "description": "Description",
+      "practicalInfo": "Informations pratiques",
+      "practicalInfoHint": "Accès, parking, services inclus…",
+      "hours": "Arrivée / départ",
+      "hoursValue": "à partir de {{checkIn}} · avant {{checkOut}}",
+      "errors": {
+        "name": "Nom requis (2 caractères au moins).",
+        "city": "Ville requise."
+      }
+    },
+    "rooms": {
+      "title": "Types de chambre",
+      "subtitle": "Unités réservables et prix de base par nuit.",
+      "add": "Ajouter un type",
+      "addTitle": "Nouveau type de chambre",
+      "editTitle": "Modifier « {{name}} »",
+      "name": "Nom",
+      "namePlaceholder": "Chambre Deluxe, Villa entière…",
+      "capacity": "Capacité",
+      "units": "Unités",
+      "unitsHint": "Nombre de chambres identiques réservables le même jour.",
+      "basePrice": "Prix / nuit (FCFA)",
+      "active": "Ouvert à la réservation",
+      "activeHint": "Un type inactif n'apparaît plus dans la recherche.",
+      "inactive": "Inactif",
+      "unitsCount_one": "{{count}} unité",
+      "unitsCount_other": "{{count}} unités",
+      "perNight": "{{amount}} / nuit",
+      "empty": "Aucun type de chambre.",
+      "invalid": "Chaque type doit avoir un nom, une capacité et un nombre d'unités d'au moins 1.",
+      "added": "Type de chambre ajouté.",
+      "saved": "Type de chambre enregistré.",
+      "deleted": "Type de chambre supprimé.",
+      "deleteTitle": "Supprimer « {{name}} » ?",
+      "deleteBody": "Un type déjà réservé par le passé est seulement désactivé ; la suppression est refusée s'il a des réservations actives."
+    },
+    "availability": {
+      "link": "Disponibilités",
+      "title": "Disponibilités",
+      "subtitle": "Occupation jour par jour de chaque type de chambre, tous établissements confondus.",
+      "from": "Du",
+      "to": "au",
+      "rangeInvalid": "Plage invalide : la date de début doit précéder la date de fin.",
+      "rangeTooLong": "{{max}} jours au plus.",
+      "legend": {
+        "free": "Libre",
+        "partial": "Partiellement réservé",
+        "full": "Complet",
+        "closed": "Fermé"
+      },
+      "open": "Ouvert à la réservation",
+      "tooltipAvailable": "{{count}} disponible(s) sur {{units}}",
+      "tooltipBooked": "{{count}} réservé(s)"
+    },
     "searchPlaceholder": "Nom, partenaire, ville…",
     "allCategories": "Toutes les catégories",
     "allCities": "Toutes les villes",
@@ -696,6 +1090,17 @@
       "eventValidateBody": "« {{name}} » est publié et ouvert à la billetterie.",
       "eventRejectTitle": "Événement refusé",
       "eventRejectBody": "« {{name}} » n'a pas été validé. Motif : {{reason}}"
+    },
+    "stats": {
+      "total": "Établissements",
+      "avgPriceHint": "Prix moyen : {{amount}} / nuit",
+      "online": "En ligne",
+      "capacityHint": "{{capacity}} voyageurs en capacité",
+      "pending": "À valider",
+      "pendingHint": "Plus ancienne : {{age}}",
+      "suspended": "Suspendus",
+      "disabledHint_one": "{{count}} désactivé",
+      "disabledHint_other": "{{count}} désactivés"
     }
   },
   "events": {
@@ -704,7 +1109,14 @@
     "searchPlaceholder": "Titre, organisateur, lieu…",
     "featuredAll": "Tous les événements",
     "featuredOnly": "Mis en avant sur l'accueil",
+    "featuredNot": "Non mis en avant",
     "featureLabel": "Mettre en avant « {{name}} » sur l'accueil",
+    "participants": {
+      "action": "Participants",
+      "label": "Exporter les participants de « {{name}} »",
+      "csv": "Participants (CSV)",
+      "xlsx": "Participants (Excel)"
+    },
     "pendingAlert_one": "{{count}} événement attend votre validation",
     "pendingAlert_other": "{{count}} événements attendent votre validation",
     "reviewNote": "Dernier retour de l'équipe",
@@ -748,6 +1160,19 @@
       "roomsCount_one": "{{count}} chambre",
       "roomsCount_other": "{{count}} chambres",
       "saved": "Quota enregistré pour {{name}}."
+    },
+    "stats": {
+      "total": "Événements",
+      "featuredHint_one": "{{count}} mis en avant",
+      "featuredHint_other": "{{count}} mis en avant",
+      "published": "En vente",
+      "soldOutHint_one": "{{count}} complet",
+      "soldOutHint_other": "{{count}} complets",
+      "pending": "À valider",
+      "pendingHint": "Billetterie fermée jusqu'à validation",
+      "revenue": "Chiffre d'affaires billetterie",
+      "ticketsHint": "{{sold}} billets vendus · {{percent}} de la capacité",
+      "soldHint": "{{sold}} billets vendus"
     }
   },
   "media": {
@@ -820,6 +1245,15 @@
       "subtitle": "Moins de {{count}} photos : la fiche ne peut pas être validée.",
       "photos_one": "{{count}} photo",
       "photos_other": "{{count}} photos"
+    },
+    "stats": {
+      "total": "Médias",
+      "kindsHint": "{{photos}} photos · {{videos}} vidéos",
+      "pending": "En attente de modération",
+      "issuesHint_one": "{{count}} non conforme",
+      "issuesHint_other": "{{count}} non conformes",
+      "approved": "Acceptés",
+      "rejected": "Refusés"
     }
   },
   "rentals": {
@@ -942,6 +1376,26 @@
       "noVersions": "Aucune modification.",
       "replacedOn": "Remplacée le {{date}}"
     },
+    "documents": {
+      "confirmation": "Confirmation (PDF)",
+      "receipt": "Reçu (PDF)",
+      "unavailable": {
+        "confirmation": "Confirmation indisponible : la réservation n'est pas encore payée.",
+        "receipt": "Reçu indisponible : aucun paiement encaissé pour cette réservation."
+      }
+    },
+    "deadlines": {
+      "title": "Dates limites",
+      "subtitle": "Calculées par l'API à partir de l'heure d'arrivée et des règles de la réservation.",
+      "changeUntil": "Modification libre jusqu'au",
+      "lockedFrom": "Verrouillée à partir du",
+      "tiers": "Paliers d'annulation par le client",
+      "tier": "Jusqu'au {{until}} : {{penalty}}",
+      "noPenalty": "sans pénalité",
+      "serviceFee": "frais de service retenus",
+      "percentOfStay": "{{percent}} du séjour retenu",
+      "percentOfTotal": "{{percent}} du total retenu"
+    },
     "modify": {
       "title": "Modification exceptionnelle",
       "description": "Changez les dates ou le nombre de voyageurs hors des délais habituels.",
@@ -998,6 +1452,18 @@
         "title": "Nouvel hébergement",
         "body": "{{reference}} : vous êtes relogé à {{name}}, aux mêmes dates."
       }
+    },
+    "stats": {
+      "total": "Réservations",
+      "collectedHint": "{{amount}} encaissés",
+      "confirmed": "Confirmées",
+      "completedHint_one": "{{count}} terminée",
+      "completedHint_other": "{{count}} terminées",
+      "pending": "En attente",
+      "pendingHint": "{{amount}} en jeu",
+      "cancelled": "Annulées",
+      "partnerHint_one": "Dont {{count}} par le partenaire",
+      "partnerHint_other": "Dont {{count}} par le partenaire"
     }
   },
   "payments": {
@@ -1015,6 +1481,14 @@
     "allKinds": "Tous les types",
     "allMethods": "Tous les moyens",
     "exportAccounting": "Export comptable",
+    "exportXlsx": "Export comptable (Excel)",
+    "exportDialog": {
+      "subtitle": "Un classeur Excel de la période choisie (mois en cours par défaut).",
+      "from": "Du",
+      "to": "Au",
+      "invalid": "La date de début doit précéder la date de fin.",
+      "sheets": "Feuilles : Paiements, Remboursements, Reversements, Pénalités."
+    },
     "feeShort": "dont {{amount}} de frais",
     "penaltiesShort": "{{gross}} − {{penalties}} de pénalités",
     "approvalCount": "Validé {{done}}/{{total}}",
@@ -1041,6 +1515,7 @@
       "refunded": "Remboursé",
       "anomalies": "Anomalies de rapprochement",
       "anomaliesHint": "Doublons détectés",
+      "openRefunds": "Remboursements en cours",
       "payoutsDone": "Reversé",
       "refundsDone": "Remboursé",
       "upcoming": "Programmé ou en cours",
@@ -1213,6 +1688,20 @@
         "title": "Réclamation transmise",
         "body": "{{number}} : une réclamation client vous a été transmise."
       }
+    },
+    "stats": {
+      "total": "Réclamations",
+      "inProgressHint_one": "{{count}} en cours",
+      "inProgressHint_other": "{{count}} en cours",
+      "open": "Nouvelles",
+      "urgentHint_one": "{{count}} urgente non résolue",
+      "urgentHint_other": "{{count}} urgentes non résolues",
+      "unassignedHint_one": "{{count}} non assignée",
+      "unassignedHint_other": "{{count}} non assignées",
+      "overdue": "Délai de réponse dépassé",
+      "overdueHint": "Plus de {{hours}} h sans première réponse",
+      "resolved": "Résolues",
+      "satisfactionHint": "Satisfaction moyenne : {{value}}/5"
     }
   },
   "assistant": {
@@ -1454,7 +1943,12 @@
       "claimReceived": "Réclamation reçue",
       "claimReply": "Réponse à une réclamation",
       "passwordReset": "Réinitialisation du mot de passe",
-      "payoutDone": "Reversement effectué"
+      "payoutDone": "Reversement effectué",
+      "verifyEmail": "Vérification de l'adresse e-mail",
+      "resetPassword": "Réinitialisation du mot de passe",
+      "staffInvitation": "Invitation d'un membre de l'équipe",
+      "leaseSignatureCode": "Code de signature du bail",
+      "rentReminder": "Rappel de loyer"
     },
     "triggers": {
       "accountCreated": "À l'inscription d'un client",

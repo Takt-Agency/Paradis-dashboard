@@ -16,6 +16,7 @@ import { formatAmount, formatDate, formatDateRange, formatDateTime } from '@/lib
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { AuditTrail } from '../components/AuditTrail'
 import { CancelBookingDialog, ModifyBookingDialog, RehouseDialog } from '../components/operations/BookingDialogs'
+import { BookingDeadlinesCard, BookingDocumentButtons } from '../components/operations/BookingDocuments'
 import { Thumb } from '../components/Thumb'
 import { ADMIN_QK, useCan, useDialog } from '../hooks'
 import { ADMIN_PATHS } from '../nav'
@@ -54,8 +55,10 @@ function BookingDetail({ booking: b }: { booking: Booking }) {
         }
         breadcrumb={[{ label: t('bookings.title'), to: ADMIN_PATHS.bookings }, { label: b.reference }]}
         actions={
-          manage && (
-            <>
+          <>
+            <BookingDocumentButtons booking={b} />
+            {manage && (
+              <>
               {active && (
                 <Button variant="outline" size="sm" icon={faPen} onClick={() => dialog.open('modify')}>
                   {t('bookings.actions.modify')}
@@ -71,8 +74,9 @@ function BookingDetail({ booking: b }: { booking: Booking }) {
                   {t('bookings.actions.cancel')}
                 </Button>
               )}
-            </>
-          )
+              </>
+            )}
+          </>
         }
       />
 
@@ -150,6 +154,8 @@ function BookingDetail({ booking: b }: { booking: Booking }) {
               </CardBody>
             </Card>
           )}
+
+          <BookingDeadlinesCard booking={b} />
 
           <Card>
             <CardHeader title={t('bookings.detail.versions')} subtitle={t('bookings.detail.versionsHint')} />

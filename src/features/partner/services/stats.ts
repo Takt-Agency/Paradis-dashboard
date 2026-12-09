@@ -1,32 +1,61 @@
-import { addDays, subDays } from 'date-fns'
+import { addDays, differenceInCalendarDays, parseISO, subDays } from 'date-fns'
 import type { Booking } from '@/domain/types'
 import { RULES } from '@/domain/rules'
 import { api } from '@/lib/api'
 import { applications, bookings, claims, establishments, events, findUser, leases, rents } from '@/mocks/db'
-import { mockResponse, USE_MOCKS } from '@/mocks/mock'
+import { mockFieldsError, mockResponse, USE_MOCKS } from '@/mocks/mock'
+import { downloadCsv } from '../lib/csv'
 import { dayKey } from '../lib/dates'
+import { downloadApiFile } from '../lib/download'
 import { PARTNER_PATHS } from '../nav'
-import type { PartnerStats, PeriodKey } from '../types'
+import type { DateRange, PartnerStats, PeriodKey, StatsPeriod } from '../types'
 import { bookedNights } from './availability'
 import { partnerPayouts } from './finance'
 import { effectiveRentStatus } from './rentals'
 
-// Indicateurs du tableau de bord partenaire (CDC §15.1)
+// Indicateurs du tableau de bord partenaire (CDC §15.1) : période préréglée ou plage personnalisée (≤ 400 jours)
 
 export const PERIOD_DAYS: Record<PeriodKey, number> = { '7d': 7, '30d': 30, '90d': 90, '12m': 365 }
+
+/** Plage la plus longue acceptée par `?from&to` */
+export const MAX_RANGE_DAYS = 400
 
 const ACTIVE: Booking['status'][] = ['confirmed', 'modified']
 const OCCUPYING: Booking['status'][] = ['confirmed', 'modified', 'completed']
 const OCCUPANCY_DAYS = 30
 
-export async function fetchPartnerStats(partnerId: string, period: PeriodKey): Promise<PartnerStats> {
+/** Plage par défaut d'une période personnalisée : le mois en cours */
+export const currentMonthRange = (now = new Date()): DateRange => ({ from: `${dayKey(now).slice(0, 7)}-01`, to: dayKey(now) })
+
+/** Paramètres de `GET /partner/stats` et de son export */
+export const statsParams = (period: StatsPeriod, range: DateRange) => (period === 'custom' ? { from: range.from, to: range.to } : { period })
+
+/** Plage de jours d'une période (préréglage : se termine aujourd'hui) */
+export function periodRange(period: StatsPeriod, range: DateRange, now = new Date()): DateRange {
+  if (period === 'custom') return range
+  return { from: dayKey(subDays(now, PERIOD_DAYS[period] - 1)), to: dayKey(now) }
+}
+
+/** Validation locale d'une plage personnalisée : même règle que l'API (`to` ≥ `from`, ≤ 400 jours) */
+export function rangeError(range: DateRange): 'required' | 'order' | 'tooLong' | undefined {
+  if (!range.from || !range.to) return 'required'
+  if (range.to < range.from) return 'order'
+  if (differenceInCalendarDays(parseISO(range.to), parseISO(range.from)) + 1 > MAX_RANGE_DAYS) return 'tooLong'
+  return undefined
+}
+
+export async function fetchPartnerStats(partnerId: string, period: StatsPeriod, range: DateRange = currentMonthRange()): Promise<PartnerStats> {
   const now = new Date()
-  const from = subDays(now, PERIOD_DAYS[period])
   if (!USE_MOCKS) {
-    const { data } = await api.get<PartnerStats>('/stats/partner', { params: { from: from.toISOString(), to: now.toISOString() } })
+    const { data } = await api.get<PartnerStats>('/partner/stats', { params: statsParams(period, range) })
     return data
   }
-  const inPeriod = (iso?: string) => Boolean(iso) && new Date(iso!) >= from && new Date(iso!) <= now
+  const err = period === 'custom' ? rangeError(range) : undefined
+  if (err) return mockFieldsError('validation', { to: err })
+  const effective = periodRange(period, range, now)
+  const from = parseISO(effective.from)
+  const to = addDays(parseISO(effective.to), 1)
+  const inPeriod = (iso?: string) => Boolean(iso) && new Date(iso!) >= from && new Date(iso!) < to
   const user = findUser(partnerId)
 
   /* Hébergement */
@@ -95,6 +124,8 @@ export async function fetchPartnerStats(partnerId: string, period: PeriodKey): P
   ]
 
   return mockResponse({
+    period,
+    range: { ...effective, days: differenceInCalendarDays(to, from) },
     bookings: {
       total: periodBookings.length,
       modified: periodBookings.filter((b) => b.status === 'modified' || b.versions.length > 0).length,
@@ -117,4 +148,16 @@ export async function fetchPartnerStats(partnerId: string, period: PeriodKey): P
     cancellations: { count: user?.partner?.cancellationCount ?? 0, tolerance: user?.partner?.cancellationTolerance ?? RULES.partnerCancellationTolerance },
     todo,
   })
+}
+
+/** Export Excel du tableau de bord (`GET /partner/stats/export.xlsx`, mêmes paramètres) — en démo, un CSV des indicateurs */
+export async function exportPartnerStats(partnerId: string, period: StatsPeriod, range: DateRange, labels: { header: string[]; rows: (s: PartnerStats) => (string | number)[][] }) {
+  const effective = periodRange(period, range)
+  const name = `tableau-de-bord_${effective.from}_${effective.to}`
+  if (USE_MOCKS) {
+    const s = await fetchPartnerStats(partnerId, period, range)
+    downloadCsv(`${name}.csv`, labels.header, labels.rows(s))
+    return
+  }
+  await downloadApiFile('/partner/stats/export.xlsx', statsParams(period, range), `${name}.xlsx`)
 }

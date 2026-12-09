@@ -1,8 +1,9 @@
 import type { Attachment, Claim, ClaimCategory } from '@/domain/types'
-import { api } from '@/lib/api'
+import { api, fetchAll, fetchPage, type ListParams, type Paginated } from '@/lib/api'
 import { ROUTES } from '@/lib/routes'
 import { claims, findUser, fullName } from '@/mocks/db'
-import { mockError, mockId, mockResponse, USE_MOCKS } from '@/mocks/mock'
+import { inFilter, mockError, mockId, mockPage, mockResponse, USE_MOCKS } from '@/mocks/mock'
+import { DEFAULT_CLAIM_ATTACHMENT_RULES, mimeOf, type ClaimAttachmentRules } from '../components/attachmentRules'
 import { claimReadAt } from '../mocks'
 import { CLIENT_PATHS } from '../nav'
 import { pushNotification } from './notify'
@@ -26,7 +27,37 @@ export async function fetchMyClaims(userId: string): Promise<MyClaim[]> {
     const list = claims.filter((c) => c.clientId === userId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     return mockResponse(list.map(withUnread))
   }
-  const { data } = await api.get<MyClaim[]>('/claims')
+  const list = await fetchAll<MyClaim>('/me/claims')
+  return list.map((c) => ({ ...c, messages: c.messages ?? [] })).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+}
+
+/** Une page de « Mes réclamations » : filtre statut(s) (?status=open,inProgress), recherche (numéro, sujet), dernière activité en premier */
+export async function fetchMyClaimsPage(userId: string, params: ListParams): Promise<Paginated<MyClaim>> {
+  if (USE_MOCKS) {
+    const list = claims.filter((c) => c.clientId === userId && inFilter(params.status, c.status)).map(withUnread)
+    return mockPage(list, params, { search: (c) => [c.number, c.subject], sorters: { updatedAt: (c) => c.updatedAt }, defaultSort: '-updatedAt' })
+  }
+  const page = await fetchPage<MyClaim>('/me/claims', params)
+  return { ...page, items: page.items.map((c) => ({ ...c, messages: c.messages ?? [] })) }
+}
+
+export type MyClaimsSummary = { total: number; byStatus: Partial<Record<Claim['status'], number>>; open: number; unread: number }
+
+/** Répartition des réclamations du client (cartes KPI), indépendante des filtres */
+export async function fetchMyClaimsSummary(userId: string): Promise<MyClaimsSummary> {
+  if (USE_MOCKS) {
+    const mine = claims.filter((c) => c.clientId === userId)
+    const byStatus: MyClaimsSummary['byStatus'] = {}
+    for (const c of mine) byStatus[c.status] = (byStatus[c.status] ?? 0) + 1
+    const closed: Claim['status'][] = ['resolved', 'closed', 'rejected']
+    return mockResponse({
+      total: mine.length,
+      byStatus,
+      open: mine.filter((c) => !closed.includes(c.status)).length,
+      unread: mine.filter(hasUnreadReply).length,
+    })
+  }
+  const { data } = await api.get<MyClaimsSummary>('/me/claims/summary')
   return data
 }
 
@@ -39,8 +70,34 @@ export async function fetchClaim(userId: string, id: string): Promise<MyClaim> {
     claimReadAt[c.id] = new Date().toISOString()
     return mockResponse(result)
   }
-  const { data } = await api.get<MyClaim>(`/claims/${id}`)
+  const { data } = await api.get<MyClaim>(`/me/claims/${id}`)
   return data
+}
+
+/* ---------- Règles des pièces jointes (GET /public/rules → claimAttachments) ---------- */
+
+export async function fetchClaimAttachmentRules(): Promise<ClaimAttachmentRules> {
+  if (USE_MOCKS) return mockResponse(DEFAULT_CLAIM_ATTACHMENT_RULES, 100)
+  const { data } = await api.get<{ claimAttachments?: Partial<ClaimAttachmentRules> }>('/public/rules')
+  return { ...DEFAULT_CLAIM_ATTACHMENT_RULES, ...data.claimAttachments }
+}
+
+/* ---------- Mode API : pièces jointes envoyées au stockage puis contrôlées par le serveur ---------- */
+
+/** Envoie chaque pièce jointe (aperçu local) : déclaration → envoi direct au stockage → contrôle serveur. Renvoie les uploadIds. */
+async function uploadAttachments(attachments: Attachment[]): Promise<string[]> {
+  const ids: string[] = []
+  for (const a of attachments) {
+    const blob = await (await fetch(a.url)).blob()
+    // L'extension connue fait foi (HEIC / MOV mal typés par le navigateur), sinon le type du blob
+    const contentType = mimeOf({ name: a.name, type: blob.type }) || 'application/octet-stream'
+    const { data } = await api.post<{ uploadId: string; upload: { method: 'PUT'; url: string } }>('/uploads', { purpose: 'claimAttachment', fileName: a.name, contentType, size: blob.size })
+    const put = await fetch(data.upload.url, { method: 'PUT', headers: { 'Content-Type': contentType }, body: blob })
+    if (!put.ok) throw Object.assign(new Error('uploadRejected'), { code: 'uploadRejected' })
+    await api.post(`/uploads/${data.uploadId}/complete`)
+    ids.push(data.uploadId)
+  }
+  return ids
 }
 
 export type NewClaimInput = {
@@ -79,7 +136,14 @@ export async function createClaim(userId: string, input: NewClaimInput): Promise
     for (const agent of ['u-support', 'u-admin']) pushNotification(agent, 'adminNewClaim', { number: claim.number, subject: claim.subject }, `${ROUTES.admin}/reclamations`)
     return mockResponse(claim, 700)
   }
-  const { data } = await api.post<Claim>('/claims', input)
+  const attachmentUploadIds = await uploadAttachments(input.attachments)
+  const { data } = await api.post<Claim>('/me/claims', {
+    category: input.category,
+    subject: input.subject.trim(),
+    body: input.message.trim(),
+    related: input.related ? { kind: input.related.kind, id: input.related.id } : undefined,
+    attachmentUploadIds: attachmentUploadIds.length ? attachmentUploadIds : undefined,
+  })
   return data
 }
 
@@ -98,8 +162,9 @@ export async function replyToClaim(userId: string, id: string, input: { body: st
     claimReadAt[c.id] = now
     return mockResponse(c, 400)
   }
-  const { data } = await api.post<Claim>(`/claims/${id}/messages`, input)
-  return data
+  const attachmentUploadIds = await uploadAttachments(input.attachments)
+  await api.post(`/me/claims/${id}/messages`, { body: input.body.trim(), attachmentUploadIds: attachmentUploadIds.length ? attachmentUploadIds : undefined })
+  return fetchClaim(userId, id)
 }
 
 export async function rateClaim(userId: string, id: string, satisfaction: number): Promise<Claim> {
@@ -109,6 +174,6 @@ export async function rateClaim(userId: string, id: string, satisfaction: number
     c.satisfaction = Math.min(5, Math.max(1, Math.round(satisfaction)))
     return mockResponse(c, 300)
   }
-  const { data } = await api.post<Claim>(`/claims/${id}/satisfaction`, { satisfaction })
-  return data
+  await api.post(`/me/claims/${id}/rating`, { satisfaction: Math.min(5, Math.max(1, Math.round(satisfaction))) })
+  return fetchClaim(userId, id)
 }

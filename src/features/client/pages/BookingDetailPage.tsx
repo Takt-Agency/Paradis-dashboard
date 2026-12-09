@@ -1,5 +1,5 @@
 import { faCalendarXmark, faCreditCard, faPenToSquare } from '@fortawesome/free-regular-svg-icons'
-import { faClockRotateLeft, faDownload, faLifeRing, faLocationDot, faReceipt } from '@fortawesome/free-solid-svg-icons'
+import { faClockRotateLeft, faFilePdf, faLifeRing, faLocationDot, faReceipt } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
@@ -17,23 +17,26 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { QueryState } from '@/components/ui/QueryState'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useToast } from '@/components/ui/Toast'
-import { RULES } from '@/domain/rules'
 import type { Booking } from '@/domain/types'
 import { cn } from '@/lib/cn'
-import { formatAmount, formatDate, formatDateRange, formatDateTime, formatPercent } from '@/lib/format'
+import { USE_MOCKS } from '@/lib/env'
+import { formatAmount, formatDate, formatDateRange, formatDateTime } from '@/lib/format'
 import { AmountRows } from '../components/AmountRows'
+import { bookingPolicy, bookingWindow, penaltyAmount as penaltyAmountOf, penaltyLabel } from '../components/bookingPolicy'
 import { Countdown } from '../components/Countdown'
 import { Cover } from '../components/Cover'
 import { PaymentModal } from '../components/PaymentModal'
-import { bookingActions, nightsBetween } from '../lib/booking'
+import { nightsBetween } from '../lib/booking'
 import { downloadFile } from '../lib/download'
 import { useNow } from '../lib/useNow'
 import { CLIENT_PATHS } from '../nav'
-import { cancelBooking, fetchBooking, payBooking, quoteBookingCancel } from '../services/bookings'
+import { cancelBooking, downloadBookingPdf, fetchBooking, hasConfirmation, hasReceipt, payBooking, quoteBookingCancel } from '../services/bookings'
+import type { PaymentDetails } from '../services/rentals'
 import { clientKeys, notificationsKey } from '../services/keys'
+import { errorCode } from '../services/notify'
 import { fetchRefundMethod } from '../services/profile'
 
-// Détail d'une réservation (CDC §13.3) : prix, paiement, conditions d'annulation, versions, actions selon les délais 72 h / 48 h
+// Détail d'une réservation (CDC §13.3) : prix, paiement, conditions d'annulation, versions, actions selon les règles propres à la réservation (policy / deadlines)
 export function BookingDetailPage() {
   const { id = '' } = useParams()
   const user = useCurrentUser()
@@ -60,7 +63,7 @@ function BookingDetail({ booking: b }: { booking: Booking }) {
   const toast = useToast()
   const queryClient = useQueryClient()
   const now = useNow(30_000)
-  const acts = bookingActions(b, now)
+  const win = bookingWindow(b, now)
   const nights = nightsBetween(b.checkIn, b.checkOut)
   const [cancelOpen, setCancelOpen] = useState(false)
   const [payOpen, setPayOpen] = useState(false)
@@ -71,9 +74,21 @@ function BookingDetail({ booking: b }: { booking: Booking }) {
     void queryClient.invalidateQueries({ queryKey: clientKeys.all(user.id) })
     void queryClient.invalidateQueries({ queryKey: notificationsKey(user.id) })
   }
-  const paid = ['paid', 'partiallyRefunded', 'refunded'].includes(b.paymentStatus)
+  // Documents PDF générés par le back-end (409 invalidState tant que la réservation n'est pas payée) ; fichiers texte en démo
+  const [downloading, setDownloading] = useState<'confirmation' | 'receipt' | null>(null)
+  const downloadPdf = async (kind: 'confirmation' | 'receipt') => {
+    setDownloading(kind)
+    try {
+      await downloadBookingPdf(b, kind)
+    } catch (error) {
+      toast.error(errorCode(error) === 'invalidState' ? t('documents.notAvailable') : t('errors.generic'))
+    } finally {
+      setDownloading(null)
+    }
+  }
 
   const downloadConfirmation = () => {
+    if (!USE_MOCKS) return void downloadPdf('confirmation')
     downloadFile(
       `confirmation-${b.reference}.txt`,
       [
@@ -93,6 +108,7 @@ function BookingDetail({ booking: b }: { booking: Booking }) {
     toast.success(t('documents.downloaded'))
   }
   const downloadReceipt = () => {
+    if (!USE_MOCKS) return void downloadPdf('receipt')
     downloadFile(
       `recu-${b.reference}.txt`,
       [
@@ -111,7 +127,7 @@ function BookingDetail({ booking: b }: { booking: Booking }) {
   }
 
   const pay = useMutation({
-    mutationFn: (method: 'mobileMoney' | 'card') => payBooking(user.id, b.id, { method }),
+    mutationFn: (details: PaymentDetails) => payBooking(user.id, b.id, details),
     onSuccess: () => {
       refresh()
       toast.success(t('bookingDetail.paidToast'))
@@ -134,11 +150,13 @@ function BookingDetail({ booking: b }: { booking: Booking }) {
         breadcrumb={[{ label: t('nav.bookings'), to: CLIENT_PATHS.bookings }, { label: b.reference }]}
         actions={
           <>
-            <Button variant="outline" size="sm" icon={faDownload} onClick={downloadConfirmation}>
-              {t('bookingDetail.downloadConfirmation')}
-            </Button>
-            {paid && (
-              <Button variant="outline" size="sm" icon={faReceipt} onClick={downloadReceipt}>
+            {hasConfirmation(b) && (
+              <Button variant="outline" size="sm" icon={faFilePdf} onClick={downloadConfirmation} loading={downloading === 'confirmation'} title={t('documents.pdf')}>
+                {t('bookingDetail.downloadConfirmation')}
+              </Button>
+            )}
+            {hasReceipt(b) && (
+              <Button variant="outline" size="sm" icon={faReceipt} onClick={downloadReceipt} loading={downloading === 'receipt'} title={t('documents.pdf')}>
                 {t('bookingDetail.downloadReceipt')}
               </Button>
             )}
@@ -172,6 +190,8 @@ function BookingDetail({ booking: b }: { booking: Booking }) {
             <Alert tone="warning" title={t(`bookingDetail.cancelledBy.${b.cancellation.by}`, { date: formatDateTime(b.cancellation.at) })}>
               {b.cancellation.reason && <p>{t('bookingDetail.cancelReason', { reason: b.cancellation.reason })}</p>}
               {b.cancellation.by === 'client' && b.cancellation.penalty > 0 && <p>{t('bookingDetail.cancelPenalty', { amount: formatAmount(b.cancellation.penalty) })}</p>}
+              {b.cancellation.refundAmount !== undefined && <p>{t('bookingDetail.cancelRefund', { amount: formatAmount(b.cancellation.refundAmount) })}</p>}
+              {(b.status === 'refunding' || b.status === 'refunded') && <p>{t(`bookingDetail.refundState.${b.status}`)}</p>}
             </Alert>
           )}
 
@@ -242,49 +262,53 @@ function BookingDetail({ booking: b }: { booking: Booking }) {
           <Card>
             <CardHeader title={t('bookingDetail.actions.title')} />
             <CardBody className="space-y-4 pt-4">
-              {acts.window === 'free' && acts.active && (
+              {win.active && (
                 <>
-                  <div className="rounded-xl bg-mist-blue p-3 text-sm">
-                    <p className="text-navy-500">{t('bookingDetail.actions.freeUntil', { date: formatDateTime(acts.freeDeadline) })}</p>
-                    <p className="mt-1 font-semibold text-navy-700">
-                      <Countdown target={acts.freeDeadline} now={now} />
-                    </p>
-                  </div>
-                  <div className="grid gap-2">
-                    {acts.canChange && (
-                      <Button to={CLIENT_PATHS.bookingChange(b.id)} icon={faPenToSquare}>
-                        {t('bookingDetail.actions.change')}
-                      </Button>
+                  <ul className="space-y-2 text-sm">
+                    <li className={cn('rounded-xl p-3', win.canChange ? 'bg-mist-blue' : 'bg-navy-50 text-navy-400')}>
+                      <p className={win.canChange ? 'text-navy-500' : undefined}>
+                        {win.canChange ? t('bookingDetail.actions.changeUntil', { date: formatDateTime(win.deadlines.changeUntil) }) : t('bookingDetail.actions.changeClosed', { date: formatDateTime(win.deadlines.changeUntil) })}
+                      </p>
+                      {win.canChange && (
+                        <p className="mt-1 font-semibold text-navy-700">
+                          <Countdown target={win.deadlines.changeUntil} now={now} />
+                        </p>
+                      )}
+                    </li>
+                    {win.tier && (
+                      <li className={cn('rounded-xl p-3', win.tier.penalty.type === 'none' ? 'bg-emerald-50 text-emerald-900' : 'bg-amber-50 text-amber-900')}>
+                        <p>
+                          {win.tier.penalty.type === 'none'
+                            ? t('bookingDetail.actions.freeCancelUntil', { date: formatDateTime(win.tier.until) })
+                            : t('bookingDetail.actions.penaltyCancelUntil', { penalty: penaltyLabel(t, win.tier.penalty), date: formatDateTime(win.tier.until) })}
+                        </p>
+                        {win.tier.penalty.type !== 'none' && <p className="mt-1 text-xs opacity-80">{t('bookingDetail.actions.penaltyEstimate', { amount: formatAmount(win.penalty) })}</p>}
+                        <p className="mt-1 text-xs opacity-80">
+                          <Countdown target={win.tier.until} now={now} className="font-semibold" /> {t('bookingDetail.actions.beforeNextTier')}
+                        </p>
+                      </li>
                     )}
-                    <Button variant="outline" icon={faCalendarXmark} onClick={() => setCancelOpen(true)} className="text-red-600">
-                      {t('bookingDetail.actions.cancel')}
-                    </Button>
-                  </div>
+                  </ul>
+                  {win.locked ? (
+                    <Alert tone="info" title={t('bookingDetail.actions.lockedTitle')}>
+                      {t('bookingDetail.actions.lockedSince', { date: formatDateTime(win.deadlines.lockedFrom) })}
+                    </Alert>
+                  ) : (
+                    <div className="grid gap-2">
+                      {win.canChange && (
+                        <Button to={CLIENT_PATHS.bookingChange(b.id)} icon={faPenToSquare}>
+                          {t('bookingDetail.actions.change')}
+                        </Button>
+                      )}
+                      <Button variant={win.penalty > 0 ? 'danger' : 'outline'} icon={faCalendarXmark} onClick={() => setCancelOpen(true)} className={win.penalty > 0 ? undefined : 'text-red-600'}>
+                        {win.penalty > 0 ? t('bookingDetail.actions.cancelWithPenalty') : t('bookingDetail.actions.cancel')}
+                      </Button>
+                    </div>
+                  )}
                 </>
               )}
-              {acts.window === 'penalty' && acts.active && (
-                <>
-                  <Alert tone="warning" title={t('bookingDetail.actions.penaltyTitle', { rate: formatPercent(RULES.clientLatePenaltyRate) })}>
-                    {t('bookingDetail.actions.penaltyBody', {
-                      amount: formatAmount(Math.round(b.stayAmount * RULES.clientLatePenaltyRate)),
-                      date: formatDateTime(acts.cancelDeadline),
-                    })}
-                  </Alert>
-                  <p className="text-sm text-navy-500">
-                    <Countdown target={acts.cancelDeadline} now={now} className="font-semibold text-navy-700" /> {t('bookingDetail.actions.beforeLock')}
-                  </p>
-                  <Button variant="danger" icon={faCalendarXmark} className="w-full" onClick={() => setCancelOpen(true)}>
-                    {t('bookingDetail.actions.cancelWithPenalty')}
-                  </Button>
-                </>
-              )}
-              {acts.window === 'locked' && acts.active && (
-                <Alert tone="info" title={t('bookingDetail.actions.lockedTitle')}>
-                  {t('bookingDetail.actions.lockedBody', { hours: RULES.cancellationLimitHours })}
-                </Alert>
-              )}
-              {!acts.active && <p className="text-sm text-navy-500">{t('bookingDetail.actions.none')}</p>}
-              <Button to={`${CLIENT_PATHS.newClaim}?reservation=${b.id}`} variant={acts.window === 'locked' && acts.active ? 'secondary' : 'ghost'} icon={faLifeRing} className="w-full">
+              {!win.active && <p className="text-sm text-navy-500">{t('bookingDetail.actions.none')}</p>}
+              <Button to={`${CLIENT_PATHS.newClaim}?reservation=${b.id}`} variant={win.locked && win.active ? 'secondary' : 'ghost'} icon={faLifeRing} className="w-full">
                 {t('bookingDetail.actions.claim')}
               </Button>
             </CardBody>
@@ -304,54 +328,56 @@ function BookingDetail({ booking: b }: { booking: Booking }) {
         ]}
         total={b.total}
         defaultPhone={user.phone}
-        onPay={(details) => pay.mutateAsync(details.method)}
+        onPay={(details) => pay.mutateAsync(details)}
       />
     </>
   )
 }
 
-/** Conditions d'annulation avec les dates limites calculées depuis l'heure d'arrivée */
+/** Conditions d'annulation de cette réservation : dates limites issues de ses propres règles (policy / deadlines) */
 function CancellationPolicy({ booking: b, now }: { booking: Booking; now: Date }) {
   const { t } = useTranslation('client')
-  const acts = bookingActions(b, now)
+  const win = bookingWindow(b, now)
+  const policy = bookingPolicy(b)
   const steps = [
-    { key: 'free', title: t('policy.free.title', { date: formatDateTime(acts.freeDeadline) }), body: t('policy.free.body', { hours: RULES.clientFreeChangeHours }) },
     {
-      key: 'penalty',
-      title: t('policy.penalty.title', { from: formatDateTime(acts.freeDeadline), to: formatDateTime(acts.cancelDeadline) }),
-      body: t('policy.penalty.body', { rate: formatPercent(RULES.clientLatePenaltyRate) }),
+      key: 'change',
+      title: t('policy.change', { date: formatDateTime(win.deadlines.changeUntil) }),
+      body: t('policy.changeBody'),
+      current: win.active && win.canChange,
+      color: 'text-turquoise-500',
     },
-    { key: 'locked', title: t('policy.locked.title', { date: formatDateTime(acts.cancelDeadline) }), body: t('policy.locked.body', { hours: RULES.cancellationLimitHours }) },
+    ...win.deadlines.tiers.map((tier) => ({
+      key: `tier-${tier.hoursBefore}`,
+      title:
+        tier.penalty.type === 'none'
+          ? t('policy.tierFree', { date: formatDateTime(tier.until) })
+          : t('policy.tierPenalty', { penalty: penaltyLabel(t, tier.penalty), date: formatDateTime(tier.until) }),
+      body: tier.penalty.type === 'none' ? t('policy.tierFreeBody') : t('policy.tierPenaltyBody', { amount: formatAmount(win.penalty && win.tier === tier ? win.penalty : penaltyAmountOf(tier.penalty, b)) }),
+      current: win.active && win.tier === tier,
+      color: tier.penalty.type === 'none' ? 'text-emerald-500' : 'text-amber-500',
+    })),
+    { key: 'locked', title: t('policy.lockedFrom', { date: formatDateTime(win.deadlines.lockedFrom) }), body: t('policy.lockedBody2'), current: win.active && win.locked, color: 'text-red-500' },
   ]
   return (
     <Card>
       <CardHeader title={t('policy.title')} subtitle={t('policy.subtitle')} />
       <CardBody className="pt-4">
         <ol className="space-y-3">
-          {steps.map((s) => {
-            const current = acts.active && acts.window === s.key
-            return (
-              <li
-                key={s.key}
-                aria-current={current ? 'step' : undefined}
-                className={cn('flex gap-3 rounded-xl p-3 ring-1 ring-inset', current ? 'bg-mist-blue ring-turquoise-500' : 'ring-navy-100/70')}
-              >
-                <FontAwesomeIcon
-                  icon={faClockRotateLeft}
-                  className={cn('mt-1 shrink-0', s.key === 'free' ? 'text-emerald-500' : s.key === 'penalty' ? 'text-amber-500' : 'text-red-500')}
-                />
-                <div className="text-sm">
-                  <p className="font-semibold text-navy-700">
-                    {s.title}
-                    {current && <span className="ml-2 rounded-full bg-turquoise-500 px-2 py-0.5 text-[0.6875rem] font-bold text-white">{t('policy.now')}</span>}
-                  </p>
-                  <p className="mt-0.5 text-navy-500">{s.body}</p>
-                </div>
-              </li>
-            )
-          })}
+          {steps.map((s) => (
+            <li key={s.key} aria-current={s.current ? 'step' : undefined} className={cn('flex gap-3 rounded-xl p-3 ring-1 ring-inset', s.current ? 'bg-mist-blue ring-turquoise-500' : 'ring-navy-100/70')}>
+              <FontAwesomeIcon icon={faClockRotateLeft} className={cn('mt-1 shrink-0', s.color)} />
+              <div className="text-sm">
+                <p className="font-semibold text-navy-700">
+                  {s.title}
+                  {s.current && <span className="ml-2 rounded-full bg-turquoise-500 px-2 py-0.5 text-[0.6875rem] font-bold text-white">{t('policy.now')}</span>}
+                </p>
+                <p className="mt-0.5 text-navy-500">{s.body}</p>
+              </div>
+            </li>
+          ))}
         </ol>
-        <p className="mt-4 text-xs text-navy-400">{t('policy.serviceFeeNote')}</p>
+        <p className="mt-4 text-xs text-navy-400">{policy.clientRefundServiceFee ? t('policy.serviceFeeRefunded') : t('policy.serviceFeeNote')}</p>
       </CardBody>
     </Card>
   )
@@ -396,8 +422,8 @@ function CancelDialog({ booking: b, open, onClose, onDone }: { booking: Booking;
             className="rounded-2xl bg-surface p-4"
             rows={[
               { label: t('cancel.paid'), amount: b.total },
-              ...(q.penalty > 0 ? [{ label: t('cancel.penalty', { rate: formatPercent(RULES.clientLatePenaltyRate) }), amount: q.penalty, sign: '−' as const, tone: 'danger' as const }] : []),
-              { label: t('cancel.serviceFee'), amount: q.serviceFee, sign: '−' as const, tone: 'muted' as const },
+              ...(q.penalty > 0 ? [{ label: t('cancel.penaltyTier', { penalty: q.tier ? penaltyLabel(t, q.tier.penalty) : formatAmount(q.penalty) }), amount: q.penalty, sign: '−' as const, tone: 'danger' as const }] : []),
+              ...(q.refundServiceFee ? [] : [{ label: t('cancel.serviceFee'), amount: q.serviceFee, sign: '−' as const, tone: 'muted' as const }]),
               { label: t('cancel.refund'), amount: q.refund, strong: true, tone: 'success' as const },
             ]}
           />

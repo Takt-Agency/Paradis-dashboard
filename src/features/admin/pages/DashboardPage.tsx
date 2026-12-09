@@ -31,22 +31,28 @@ import {
   faCircleCheck,
   faChartSimple,
   faCalendarDays,
+  faFileExcel,
 } from '@fortawesome/free-solid-svg-icons'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from '@/auth/AuthProvider'
+import { Alert } from '@/components/ui/Alert'
+import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { QueryState } from '@/components/ui/QueryState'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { useToast } from '@/components/ui/Toast'
 import { formatAmount, formatDate, formatNumber, formatPercent } from '@/lib/format'
-import { PERIODS, PeriodSelect } from '../components/dashboard/PeriodSelect'
+import { DashboardPeriodPicker } from '../components/dashboard/DashboardPeriodPicker'
+import { PERIODS } from '../components/dashboard/PeriodSelect'
 import { StatSection } from '../components/dashboard/StatSection'
 import { TrendChart, TrendLegend } from '../components/dashboard/TrendChart'
 import { ValidationQueue, type QueueGroup } from '../components/dashboard/ValidationQueue'
 import { ADMIN_QK, useCan, useUrlFilters } from '../hooks'
 import { ADMIN_PATHS } from '../nav'
-import { fetchAdminStats, type AdminStats } from '../services/stats'
+import { exportAdminStats, fetchAdminStats, isValidRange, statsParams, type AdminStats, type StatsQuery } from '../services/stats'
 import type { StatsPeriod } from '../types'
 
 const P = ADMIN_PATHS
@@ -55,13 +61,31 @@ const P = ADMIN_PATHS
 export function DashboardPage() {
   const { t } = useTranslation('admin')
   const user = useCurrentUser()
-  const { filters, setFilter } = useUrlFilters({ period: '30d' })
+  const toast = useToast()
+  const { filters, setFilters } = useUrlFilters({ period: '30d', from: '', to: '' })
+  const custom = filters.period === 'custom'
   const period = (PERIODS.includes(filters.period as StatsPeriod) ? filters.period : '30d') as StatsPeriod
+  const rangeOk = custom && isValidRange(filters.from, filters.to)
+  // Plage personnalisée incomplète ou invalide : la dernière requête valide reste affichée
+  const statsQuery: StatsQuery = rangeOk ? { period: 'custom', from: filters.from, to: filters.to } : { period }
   const query = useQuery({
-    queryKey: [ADMIN_QK, 'stats', period],
-    queryFn: () => fetchAdminStats(period),
+    queryKey: [ADMIN_QK, 'stats', statsParams(statsQuery)],
+    queryFn: () => fetchAdminStats(statsQuery),
     placeholderData: keepPreviousData,
+    enabled: !custom || rangeOk,
   })
+  const [exporting, setExporting] = useState(false)
+  const exportXlsx = async () => {
+    setExporting(true)
+    try {
+      await exportAdminStats(statsQuery)
+    } catch {
+      toast.error(t('dashboard.exportError'))
+    } finally {
+      setExporting(false)
+    }
+  }
+  const rangeError = custom && filters.from && filters.to && !rangeOk ? t('dashboard.rangeInvalid') : undefined
 
   return (
     <>
@@ -69,12 +93,27 @@ export function DashboardPage() {
         icon={faChartSimple}
         title={t('dashboard.title')}
         subtitle={t('dashboard.subtitle', { name: user.firstName })}
-        actions={<PeriodSelect value={period} onChange={(p) => setFilter('period', p)} />}
-        meta={query.data && t('dashboard.range', { from: formatDate(query.data.from), to: formatDate(query.data.to) })}
+        actions={
+          <div className="flex flex-wrap items-start justify-end gap-2">
+            <DashboardPeriodPicker
+              value={{ period: custom ? 'custom' : period, from: filters.from, to: filters.to }}
+              onChange={(v) => setFilters({ period: v.period, from: v.from, to: v.to })}
+              error={rangeError}
+            />
+            <Button variant="outline" icon={faFileExcel} loading={exporting} disabled={custom && !rangeOk} onClick={exportXlsx}>
+              {t('dashboard.exportXlsx')}
+            </Button>
+          </div>
+        }
+        meta={query.data && t('dashboard.range', { from: formatDate(query.data.range?.from ?? query.data.from), to: formatDate(query.data.range?.to ?? query.data.to) })}
       />
-      <QueryState query={query} skeleton={<DashboardSkeleton />}>
-        {(stats) => <DashboardContent stats={stats} />}
-      </QueryState>
+      {custom && !rangeOk && !query.data ? (
+        <Alert tone="info">{t('dashboard.rangeHint')}</Alert>
+      ) : (
+        <QueryState query={query} skeleton={<DashboardSkeleton />}>
+          {(stats) => <DashboardContent stats={stats} />}
+        </QueryState>
+      )}
     </>
   )
 }
